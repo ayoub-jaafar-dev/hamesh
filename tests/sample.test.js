@@ -115,7 +115,12 @@ describe("sample data: hand-computed reference values", () => {
     assert.equal(f[1].line, "ads");
     close(f[1].delta, (29200 + 27000 + 25000) / 332000 * 100 - (18700 + 19700 + 20700) / 282000 * 100);
     close(f[3].revenueGrowth, (332000 - 282000) / 282000 * 100);
-    close(f[3].cashGrowth, (-54100 - 31000) / 31000 * 100);
+    // Cash flow flips from +31,000 to −54,100: no % (it would read −274.5%), shown as from → to.
+    assert.equal(f[3].cashGrowth, null);
+    assert.equal(f[3].gap, null);
+    assert.equal(f[3].cashFrom, 31000);
+    assert.equal(f[3].cashTo, -54100);
+    assert.equal(f[3].perMonth, false);
   });
   test("trailing 6 / 12 totals", () => {
     const t6 = trailing(months, 6), t12 = trailing(months, 12);

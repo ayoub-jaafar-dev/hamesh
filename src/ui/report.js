@@ -2,7 +2,8 @@
 // Each function returns an HTML string built from pure calc results. No state is kept here.
 
 import {
-  COST_LINES, LAYERS, trailing, waterfall, costShares, cashFlow, compare, growth, netMargin,
+  COST_LINES, LAYERS, QUARTER_MONTHS, trailing, waterfall, costShares, cashFlow, compare, netMargin,
+  isPartialQuarter, periodGrowth, cashChange,
 } from "../calc.js";
 import { formatMoney, formatNumber, formatPct, formatGrowth, formatDelta, direction } from "../format.js";
 import { t, tHtml, esc, quarterLabel } from "../i18n.js";
@@ -33,6 +34,22 @@ function ptsHtml(v) {
   const d = formatDelta(v);
   return d === "—" ? bdi(d) : `${bdi(d)}\u00a0${esc(t("q.pts"))}`;
 }
+/** "partial: 1/3 months" tag for a quarter with fewer than 3 months of data, else "". */
+export function partialTag(q) {
+  if (!isPartialQuarter(q)) return "";
+  return `<span class="partial-tag">${tHtml("q.partial", { n: bdi(String(q.totals.monthCount)), total: bdi(String(QUARTER_MONTHS)) })}</span>`;
+}
+/** Plain-text quarter label with the partial mark, for <option>s. */
+export function quarterOptionLabel(q) {
+  const label = quarterLabel(q.id);
+  return isPartialQuarter(q) ? `${label} (${t("q.partial", { n: q.totals.monthCount, total: QUARTER_MONTHS })})` : label;
+}
+/** "from +31,000 DH to −54,100 DH" (HTML), with " per month" when amounts are monthly averages. */
+function fromToHtml(ctx, c) {
+  return tHtml("cash.fromTo", { from: bdi(signedMoneyText(ctx, c.from)), to: bdi(signedMoneyText(ctx, c.to)) }) +
+    (c.perMonth ? esc(t("unit.perMonth")) : "");
+}
+
 const signClass = (v) => (typeof v !== "number" ? "" : Math.round(v) > 0 ? "is-pos" : Math.round(v) < 0 ? "is-neg" : "");
 
 // ---------- 1. Overview ----------
@@ -77,6 +94,15 @@ function findingSentence(ctx, f) {
     case "cashNegative":
       return tHtml("diag.cashNegative", { value: money(ctx, f.value) });
     case "cashLagging":
+      if (f.cashGrowth === null) {
+        // Sign flip / previous cash ≤ 0: a % would mislead (e.g. −274.5%), show the amounts.
+        return tHtml("diag.cashLaggingAmount", {
+          revenueGrowth: bdi(formatGrowth(f.revenueGrowth)),
+          from: bdi(signedMoneyText(ctx, f.cashFrom)),
+          to: bdi(signedMoneyText(ctx, f.cashTo)),
+          unit: f.perMonth ? esc(t("unit.perMonth")) : "",
+        });
+      }
       return tHtml("diag.cashLagging", { revenueGrowth: bdi(formatGrowth(f.revenueGrowth)), cashGrowth: bdi(formatGrowth(f.cashGrowth)) });
     case "lowCollection":
       return tHtml("diag.lowCollection", { value: P(f.value) });
@@ -87,40 +113,66 @@ function findingSentence(ctx, f) {
   }
 }
 
-/** Where a finding's "see in…" link goes. */
-function findingTarget(f) {
+/** Where a finding's "see in…" link goes. `qid` = the quarter the diagnosis is about. */
+function findingTarget(f, qid, isLatest) {
   switch (f.type) {
-    case "costUp": return { kind: "waterfall", target: `wf:${LAYER_OF_LINE[f.line]}` };
+    case "costUp": return { kind: "waterfall", target: `wf:${LAYER_OF_LINE[f.line]}:${qid}` };
     case "marginDown": return { kind: "table", target: "q:layer-net" };
     case "cashNegative":
     case "cashLagging":
-    case "lowCollection": return { kind: "table", target: "cash:latest" };
+    case "lowCollection": return { kind: "table", target: isLatest ? "cash:latest" : `cash:${qid}` };
     case "deliveryDown": return { kind: "table", target: "grid:delivered" };
     default: return null;
   }
 }
 
-/** @returns {{ title: string, html: string }} */
+/**
+ * Which two quarters the diagnosis compares.
+ * Latest quarter complete → latest vs the one before. Latest partial (fewer than 3 months
+ * with data) → the last two complete quarters; if there are not two, latest vs previous
+ * using monthly averages (compare() already uses them for revenue and cash growth).
+ * @returns {{ prev: object, curr: object, partial: object|null, mode: "normal"|"skip"|"avg" } | null}
+ */
+export function diagnosisPair(quarters) {
+  const qs = quarters || [];
+  if (qs.length < 2) return null;
+  const latest = qs[qs.length - 1];
+  if (!isPartialQuarter(latest)) return { prev: qs[qs.length - 2], curr: latest, partial: null, mode: "normal" };
+  const complete = qs.filter((q) => !isPartialQuarter(q));
+  if (complete.length >= 2) return { prev: complete[complete.length - 2], curr: complete[complete.length - 1], partial: latest, mode: "skip" };
+  return { prev: qs[qs.length - 2], curr: latest, partial: latest, mode: "avg" };
+}
+
+/** @returns {{ title: string, html: string, currId: string|null }} */
 export function renderDiagnosis(ctx) {
   const qs = ctx.quarters;
-  if (qs.length < 2) {
-    return { title: t("nav.diagnosis"), html: `<p class="info-line">${tHtml("diag.needTwo")}</p>` };
+  const pair = diagnosisPair(qs);
+  if (!pair) {
+    return { title: t("nav.diagnosis"), html: `<p class="info-line">${tHtml("diag.needTwo")}</p>`, currId: null };
   }
-  const prev = qs[qs.length - 2];
-  const curr = qs[qs.length - 1];
+  const { prev, curr, partial, mode } = pair;
+  const isLatest = curr === qs[qs.length - 1];
   const title = t("diag.title", { curr: quarterLabel(curr.id), prev: quarterLabel(prev.id) });
+  const note = partial
+    ? `<p class="info-line partial-note">${tHtml(mode === "skip" ? "diag.partialSkip" : "diag.partialAvg", {
+        quarter: esc(quarterLabel(partial.id)),
+        n: bdi(String(partial.totals.monthCount)),
+        total: bdi(String(QUARTER_MONTHS)),
+      })}</p>`
+    : "";
   const findings = compare(prev.totals, curr.totals, THRESHOLD);
   if (findings.length === 0) {
     return {
       title,
-      html: `<div class="findings"><article class="finding is-healthy">
+      currId: curr.id,
+      html: `${note}<div class="findings"><article class="finding is-healthy">
         <p class="badge"><span aria-hidden="true">✓</span></p>
         <p class="finding-text">${tHtml("diag.healthy")}</p></article></div>`,
     };
   }
   const cards = findings.map((f) => {
     const hintKey = f.type === "costUp" ? `hint.${f.line}` : `hint.${f.type}`;
-    const tg = findingTarget(f);
+    const tg = findingTarget(f, curr.id, isLatest);
     const link = tg
       ? `<button type="button" class="link-btn" data-goto="${esc(tg.target)}">${esc(t(tg.kind === "waterfall" ? "diag.seeWaterfall" : "diag.seeTable"))}</button>`
       : "";
@@ -131,7 +183,7 @@ export function renderDiagnosis(ctx) {
       ${link}
     </article>`;
   });
-  return { title, html: `<div class="findings">${cards.join("")}</div>` };
+  return { title, currId: curr.id, html: `${note}<div class="findings">${cards.join("")}</div>` };
 }
 
 // ---------- 3. Waterfall ----------
@@ -246,14 +298,16 @@ export function renderQuarters(ctx) {
   const printHide = (i) => (n > 4 && i < n - 4 ? " print-hide" : "");
   const latest = (i) => (i === n - 1 ? " is-latest" : "");
   const sums = qs.map((q) => ({ wf: waterfall(q.totals), cs: costShares(q.totals), rev: q.totals.revenue }));
+  const anyPartial = qs.some((q) => isPartialQuarter(q));
 
   const head = `<tr><th scope="col">${esc(t("q.metric"))}</th>${qs
-    .map((q, i) => `<th scope="col" class="num-cell${latest(i)}${printHide(i)}">${esc(quarterLabel(q.id))}</th>`)
+    .map((q, i) => `<th scope="col" class="num-cell${latest(i)}${printHide(i)}">${esc(quarterLabel(q.id))}${partialTag(q)}</th>`)
     .join("")}</tr>`;
 
   const revRow = `<tr data-row="revenue"><th scope="row">${esc(t("layer.revenue"))}</th>${qs
     .map((q, i) => {
-      const g = i === 0 ? null : growth(sums[i - 1].rev, sums[i].rev);
+      // Monthly averages, so a partial quarter (e.g. 1 month) is not shown as a fake drop.
+      const g = i === 0 ? null : periodGrowth(qs[i - 1].totals, q.totals, "revenue");
       return `<td class="num-cell${latest(i)}${printHide(i)}"><span class="cell-val">${money(ctx, sums[i].rev)}</span>${i === 0 ? "" : pill(g, "growth")}</td>`;
     })
     .join("")}</tr>`;
@@ -285,7 +339,7 @@ export function renderQuarters(ctx) {
       <tbody>${groupRow(t("q.margins"))}${marginRows}</tbody>
       <tbody>${groupRow(t("q.costs"))}${costRows}</tbody>
     </table></div>
-    <p class="table-legend">${tHtml("q.legend")}</p>`;
+    <p class="table-legend">${tHtml("q.legend")}${anyPartial ? ` ${tHtml("q.avgNote")}` : ""}</p>`;
 }
 
 // ---------- 5. Cash flow vs P&L ----------
@@ -295,13 +349,13 @@ function quarterCashRows(ctx) {
     const wf = waterfall(q.totals);
     const cf = cashFlow(q.totals);
     const prev = i > 0 ? qs[i - 1] : null;
-    const prevCf = prev ? cashFlow(prev.totals) : null;
     return {
       id: q.id,
+      q,
       profit: wf[wf.length - 1].amount,
       cash: cf.net,
-      revGrowth: prev ? growth(prev.totals.revenue, q.totals.revenue) : null,
-      cashGrowth: prev ? growth(prevCf.net, cf.net) : null,
+      revGrowth: prev ? periodGrowth(prev.totals, q.totals, "revenue") : null,
+      cashChange: prev ? cashChange(prev.totals, q.totals) : null,
       collection: cf.collectionRate,
     };
   });
@@ -321,7 +375,7 @@ export function renderCash(ctx) {
   const profitNeg = last.profit < 0;
 
   const latestCard = `<div class="cash-card" data-target="cash:latest">
-      <h3>${esc(quarterLabel(last.id))}</h3>
+      <h3>${esc(quarterLabel(last.id))}${partialTag(last.q)}</h3>
       <div class="mini-bar">
         <div class="mini-head"><span>${esc(t("cash.profit"))}</span><span class="${profitNeg ? "is-neg" : ""}">${money(ctx, last.profit)}</span></div>
         <div class="mini-track" aria-hidden="true"><div class="mini-fill ${profitNeg ? "cash-neg" : "profit"}" style="inline-size:${w(last.profit)}%"></div></div>
@@ -343,7 +397,7 @@ export function renderCash(ctx) {
     `<span class="${r.profit < 0 ? "is-neg" : ""}">${money(ctx, r.profit)}</span>`,
     `<span class="${signClass(r.cash)}">${bdi(signedMoneyText(ctx, r.cash))}</span>`,
     bdi(formatGrowth(r.revGrowth)),
-    bdi(formatGrowth(r.cashGrowth)),
+    !r.cashChange ? bdi(formatGrowth(null)) : r.cashChange.pct !== null ? bdi(formatGrowth(r.cashChange.pct)) : `<span class="from-to">${fromToHtml(ctx, r.cashChange)}</span>`,
     collectionHtml(r),
   ];
   const table = `<div class="cash-table-wrap"><div class="table-scroll" tabindex="0" role="region" aria-labelledby="cash-title">
@@ -351,7 +405,7 @@ export function renderCash(ctx) {
       <caption class="visually-hidden">${esc(t("cash.title"))}</caption>
       <thead><tr><th scope="col">${esc(t("wf.period"))}</th>${cols.map((c) => `<th scope="col" class="num-cell">${esc(t(c))}</th>`).join("")}</tr></thead>
       <tbody>${rows
-        .map((r, i) => `<tr${i === rows.length - 1 ? ' class="is-latest"' : ""}><th scope="row">${esc(quarterLabel(r.id))}</th>${cellsOf(r)
+        .map((r, i) => `<tr data-q="${esc(r.id)}"${i === rows.length - 1 ? ' class="is-latest"' : ""}><th scope="row">${esc(quarterLabel(r.id))}${partialTag(r.q)}</th>${cellsOf(r)
           .map((c) => `<td class="num-cell">${c}</td>`)
           .join("")}</tr>`)
         .join("")}</tbody>
@@ -359,7 +413,7 @@ export function renderCash(ctx) {
 
   const blocks = `<div class="cash-blocks">${[...rows]
     .reverse()
-    .map((r) => `<article class="cash-block"><h3>${esc(quarterLabel(r.id))}</h3><dl>${cellsOf(r)
+    .map((r) => `<article class="cash-block" data-q="${esc(r.id)}"><h3>${esc(quarterLabel(r.id))}${partialTag(r.q)}</h3><dl>${cellsOf(r)
       .map((c, j) => `<dt>${esc(t(cols[j]))}</dt><dd>${c}</dd>`)
       .join("")}</dl></article>`)
     .join("")}</div>`;

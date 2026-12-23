@@ -60,15 +60,29 @@ quarter check which layer shrank.
     each with its months and totals.
   - `trailing(months, n)` → the n calendar months ending at the latest month that has data
     (inclusive), returns totals + `monthCount` (how many of the n had data).
+- **Partial quarter**: a quarter with fewer than 3 months having data (`isPartialQuarter(q)`,
+  usually the quarter in progress). `perMonth(totals, key)` = `totals[key] / monthCount`
+  (divide by 1 when monthCount is 0 or missing).
 - **Growth** `growth(prev, curr)` → `(curr − prev) / |prev| * 100`, null if prev is 0.
+  `periodGrowth(prevTotals, currTotals, key)` = growth of the monthly averages, used for every
+  quarter-over-quarter revenue growth so a partial quarter is not shown as a fake drop.
+- **Cash-flow change** `cashChange(prevTotals, currTotals)` → `{ pct, from, to, perMonth }`.
+  `pct` is the growth % only when the previous cash-flow net is > 0 and the new one is ≥ 0
+  (0 when unchanged); on a sign flip or a previous net ≤ 0 it is null and the UI shows
+  "from {from} to {to}" instead (a % like −274.5% would mislead). `from`/`to` are quarter totals
+  when both periods have the same month count, else monthly averages (`perMonth: true`).
 - **Diagnosis** `compare(prevTotals, currTotals, threshold = 2)` → list of findings, sorted
   critical first:
   - For each cost line whose share rose by ≥ threshold percentage points:
     `{ level: "warning", type: "costUp", line, from, to, delta }`.
   - Net margin pct dropped ≥ threshold pts: `{ level: "warning", type: "marginDown", ... }`.
   - Current cash flow net < 0: `{ level: "critical", type: "cashNegative", value }`.
-  - Revenue growth − cash-flow-net growth > 20 pts (cash not following revenue), when both
-    computable: `{ level: "warning", type: "cashLagging", revenueGrowth, cashGrowth }`.
+  - Cash not following revenue: `{ level: "warning", type: "cashLagging", revenueGrowth,
+    cashGrowth, gap, cashFrom, cashTo, perMonth }`, with `revenueGrowth` from `periodGrowth`
+    and the cash values from `cashChange`. When `cashChange.pct` is a number: fires if
+    revenueGrowth − pct > 20 pts. When it is null (sign flip / previous ≤ 0): fires if cash got
+    worse (`to < from`) while revenue did not fall (revenueGrowth ≥ 0); then `cashGrowth` and
+    `gap` are null and the sentence shows "from → to".
   - Collection rate < 80%: `{ level: "info", type: "lowCollection", value }`.
   - Delivery rate dropped ≥ 5 pts: `{ level: "warning", type: "deliveryDown", from, to }`.
   - Nothing found → `[]` (UI shows a "healthy" message).
@@ -91,10 +105,14 @@ quarter check which layer shrank.
    visual bars from revenue down to net, each layer amount + % of revenue.
 5. **Quarter comparison** table: rows = layers (and cost shares), columns = quarters, with
    delta in pts vs previous quarter, colored up/down. This is the core "every 3 months, sit
-   down and check" view.
+   down and check" view. A partial quarter carries a "partial: n/3 months" tag (also in the
+   waterfall quarter selector and the cash-flow table) and revenue growth uses monthly averages.
 6. **Cash flow vs P&L**: per quarter, net profit vs cash-flow net, revenue growth vs
    cash-flow growth, collection rate. Plain-language explanation of the difference.
-7. **Diagnosis**: findings for latest quarter vs previous, each rendered as a sentence in the
+7. **Diagnosis**: findings for latest quarter vs previous (if the latest quarter is partial:
+   the last two complete quarters, with a note saying the latest is not complete; if there are
+   not two complete quarters, latest vs previous on monthly averages, with a note), each
+   rendered as a sentence in the
    current language with a concrete "investigate here" hint per type/line (e.g. ads up →
    check CPA/creatives/ROAS; shipping up → returns rate, delivery partner; productCost up →
    supplier price, landing cost; cashNegative → stock purchases, money stuck at delivery

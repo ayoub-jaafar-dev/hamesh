@@ -637,6 +637,22 @@ Months ar: يناير، فبراير، مارس، أبريل، ماي، يوني
 
 ---
 
+### Partial quarters & cash-flow change (added in v1.1)
+| key | Darija | English |
+|---|---|---|
+| q.partial | ناقص: {n} من {total} شهور | partial: {n}/{total} months |
+| q.avgNote | الربع الناقص كيتقارن بالمعدل ديال الشهر، ماشي بالمجموع. | A partial quarter is compared by its monthly average, not its total. |
+| diag.partialSkip | {quarter} باقي ما كملش ({n} من {total} شهور فيهم أرقام)، داكشي علاش كنقارنو آخر جوج أرباع كاملين. | {quarter} is not complete yet ({n} of {total} months with data), so this compares the last two complete quarters. |
+| diag.partialAvg | {quarter} باقي ما كملش ({n} من {total} شهور فيهم أرقام)، داكشي علاش الشيفر دافير والكاش كيتقارنو بالمعدل ديال الشهر. النتيجة تقدر تبدل حتى يكمل الربع. | {quarter} is not complete yet ({n} of {total} months with data), so revenue and cash are compared as monthly averages. Results may change until the quarter is complete. |
+| diag.cashLaggingAmount | الشيفر دافير تبدل بـ {revenueGrowth}، والكاش فلو مشى من {from} لـ {to}{unit}. الفلوس ما تابعاش المبيعات. | Revenue changed by {revenueGrowth} while cash flow went from {from} to {to}{unit}. Cash isn't keeping up with sales. |
+| unit.perMonth | " فالشهر" | " per month" |
+| cash.fromTo | من {from} لـ {to} | from {from} to {to} |
+| cash.cashGrowth (renamed) | تبدل الكاش فلو | Cash flow change |
+
+The partial tag is a small `--warning` coloured line under the quarter label (`.partial-tag`).
+When the cash-flow change has no meaningful % (sign flip or previous ≤ 0), the cell and the
+diagnosis show the two signed amounts ("from +31,000 DH to −54,100 DH") instead.
+
 ## 7. Accessibility checklist
 - [ ] Landmarks: `header`, `nav aria-label`, `main`, each section `<section aria-labelledby>`, `footer`.
 - [ ] Skip link "Skip to my numbers" / "دوز للأرقام ديالي" first in tab order, visible on focus.

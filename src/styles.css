@@ -593,6 +593,10 @@ a:hover { color: var(--accent-hover); }
 .cell-val { display: block; font-size: var(--fs-md); }
 .q-table tr.is-net .cell-val, .q-table tr.is-net th { font-weight: var(--fw-bold); }
 .table-legend { font-size: var(--fs-xs); color: var(--muted); margin-block-start: var(--sp-2); }
+/* Partial quarter (fewer than 3 months with data): small tag under the quarter label. */
+.partial-tag { display: block; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--warning); white-space: nowrap; }
+.partial-note { margin-block-end: var(--sp-4); }
+.from-to { white-space: nowrap; }
 
 .pill {
   display: inline-flex;
