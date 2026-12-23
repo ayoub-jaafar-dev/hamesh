@@ -597,6 +597,11 @@ a:hover { color: var(--accent-hover); }
 .partial-tag { display: block; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--warning); white-space: nowrap; }
 .partial-note { margin-block-end: var(--sp-4); }
 .from-to { white-space: nowrap; }
+/* Narrow cash cards: let "from … to … per month" wrap (each amount stays whole: .num is nowrap). */
+.cash-block .from-to { white-space: normal; }
+/* A long quarter option ("… (partial: 2/3 months)") must not push the select out of the section. */
+.title-control { max-inline-size: 100%; min-inline-size: 0; }
+.title-control .select { min-inline-size: 0; max-inline-size: 100%; flex: 0 1 auto; }
 
 .pill {
   display: inline-flex;
