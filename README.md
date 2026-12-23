@@ -536,7 +536,7 @@ month,revenue,productCost,ads,shipping,tools,expenses,tax,cashIn,cashOut,orders,
 - An empty cell means "not entered" (different from `0`).
 - `;` works as a separator too (Excel in French locales). Numbers may use spaces or `,` as
   thousands separators, `.` or `,` as the decimal mark, and may carry `MAD`, `DH`, `$` or `€`.
-  Negative numbers are rejected.
+  Negative numbers are rejected (in CSV and in JSON imports).
 
 JSON export (`hamesh-YYYY-MM-DD.json`) is a full backup, including currency and language.
 

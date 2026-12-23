@@ -36,6 +36,7 @@
  *                 when perMonth is true, else quarter totals); gap: pts or null
  *  lowCollection: value                   (collection rate %)
  *  deliveryDown:  from, to, delta         (delivery rate %, delta in pts, negative)
+ *  noRevenue:     costs                   (current revenue is 0: sum of cost lines, money)
  */
 
 /** Ordered numeric fields of a Month, with their UI group. @type {ReadonlyArray<FieldDef>} */
@@ -124,6 +125,15 @@ export function periodGrowth(prevTotals, currTotals, key) {
  * else monthly averages (perMonth: true).
  * @returns {{ pct: number|null, from: number, to: number, perMonth: boolean }}
  */
+/**
+ * True when a period has any cash data (cashIn or cashOut entered and not 0). Without it,
+ * cash findings and cash comparisons are skipped instead of reading "cash −100%" or
+ * "0% collected" for numbers that were simply not typed yet.
+ */
+export function hasCashData(totals) {
+  return num(totals?.cashIn) !== 0 || num(totals?.cashOut) !== 0;
+}
+
 export function cashChange(prevTotals, currTotals) {
   const same = monthsOf(prevTotals) === monthsOf(currTotals);
   const net = (t) => num(t?.cashIn) - num(t?.cashOut);
@@ -338,6 +348,12 @@ export function compare(prevTotals, currTotals, threshold = 2) {
     out.push({ level: "warning", type: "marginDown", from: mFrom, to: mTo, delta: mTo - mFrom });
   }
 
+  // Current revenue is 0: shares and margins can't be computed, so say it instead of "healthy".
+  if (num(currTotals?.revenue) === 0 && num(currTotals?.monthCount) > 0) {
+    const costs = COST_LINES.reduce((s, l) => s + num(currTotals?.[l]), 0);
+    out.push({ level: "warning", type: "noRevenue", costs });
+  }
+
   // Current cash flow negative.
   if (curr.cashFlow.net < 0) out.push({ level: "critical", type: "cashNegative", value: curr.cashFlow.net });
 
@@ -346,7 +362,7 @@ export function compare(prevTotals, currTotals, threshold = 2) {
   //  - otherwise (sign flip / previous ≤ 0): cash got worse while revenue did not fall.
   const revenueGrowth = periodGrowth(prevTotals, currTotals, "revenue");
   const cc = cashChange(prevTotals, currTotals);
-  if (revenueGrowth !== null) {
+  if (revenueGrowth !== null && hasCashData(prevTotals) && hasCashData(currTotals)) {
     const base = { level: "warning", type: "cashLagging", revenueGrowth, cashFrom: cc.from, cashTo: cc.to, perMonth: cc.perMonth };
     if (cc.pct !== null) {
       if (revenueGrowth - cc.pct > 20) out.push({ ...base, cashGrowth: cc.pct, gap: revenueGrowth - cc.pct });
@@ -356,7 +372,7 @@ export function compare(prevTotals, currTotals, threshold = 2) {
   }
 
   // Low collection.
-  if (curr.cashFlow.collectionRate !== null && curr.cashFlow.collectionRate < 80) {
+  if (hasCashData(currTotals) && curr.cashFlow.collectionRate !== null && curr.cashFlow.collectionRate < 80) {
     out.push({ level: "info", type: "lowCollection", value: curr.cashFlow.collectionRate });
   }
 

@@ -409,6 +409,9 @@ function importErrorText(err) {
     case "badMonth":
       return t("err.month", { value: d.value ?? "" });
     case "badCell":
+      if (d.month) {
+        return t("err.cellJson", { month: monthLabel(d.month), column: FIELD_KEYS.includes(d.column) ? t(`field.${d.column}`) : d.column ?? "?", value: d.value ?? "" });
+      }
       return t("err.cell", { line: d.line ?? "?", column: FIELD_KEYS.includes(d.column) ? t(`field.${d.column}`) : d.column ?? "?", value: d.value ?? "" });
     case "noMonths":
       return t("err.noMonths");
@@ -453,7 +456,7 @@ async function importFile(file) {
     if (!ok) return;
   }
   replaceMonths(months, currency);
-  showToast(t("toast.imported", { n: months.length }));
+  showToast(months.length === 1 ? t("toast.importedOne") : t("toast.imported", { n: months.length }));
 }
 
 function replaceMonths(months, currency) {
@@ -541,7 +544,9 @@ function goTo(target) {
     if (key === "latest") flash($(`[data-target="cash:latest"]`));
     else flash($$(`.cash-table tr[data-q="${key}"], .cash-block[data-q="${key}"]`).find((el) => el.offsetParent !== null));
   } else if (kind === "grid") {
-    toggleGroup("funnel", true);
+    // Open the group that holds this field (revenue → P&L, delivered → COD funnel).
+    const group = FIELDS.find((f) => f.key === key)?.group;
+    if (group) toggleGroup(group, true);
     flash($(`.grid tr[data-field="${key}"]`));
   }
 }

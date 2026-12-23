@@ -3,7 +3,7 @@
 
 import {
   COST_LINES, LAYERS, QUARTER_MONTHS, trailing, waterfall, costShares, cashFlow, compare, netMargin,
-  isPartialQuarter, periodGrowth, cashChange,
+  isPartialQuarter, periodGrowth, cashChange, hasCashData,
 } from "../calc.js";
 import { formatMoney, formatNumber, formatPct, formatGrowth, formatDelta, direction } from "../format.js";
 import { t, tHtml, esc, quarterLabel } from "../i18n.js";
@@ -108,6 +108,8 @@ function findingSentence(ctx, f) {
       return tHtml("diag.lowCollection", { value: P(f.value) });
     case "deliveryDown":
       return tHtml("diag.deliveryDown", { from: P(f.from), to: P(f.to) });
+    case "noRevenue":
+      return tHtml("diag.noRevenue", { costs: money(ctx, f.costs) });
     default:
       return "";
   }
@@ -122,6 +124,7 @@ function findingTarget(f, qid, isLatest) {
     case "cashLagging":
     case "lowCollection": return { kind: "table", target: isLatest ? "cash:latest" : `cash:${qid}` };
     case "deliveryDown": return { kind: "table", target: "grid:delivered" };
+    case "noRevenue": return { kind: "table", target: "grid:revenue" };
     default: return null;
   }
 }
@@ -349,14 +352,17 @@ function quarterCashRows(ctx) {
     const wf = waterfall(q.totals);
     const cf = cashFlow(q.totals);
     const prev = i > 0 ? qs[i - 1] : null;
+    // No cash typed for this quarter (e.g. a month just started): show "—", not 0 / −100% / 0%.
+    const hasCash = hasCashData(q.totals);
     return {
       id: q.id,
       q,
+      hasCash,
       profit: wf[wf.length - 1].amount,
       cash: cf.net,
       revGrowth: prev ? periodGrowth(prev.totals, q.totals, "revenue") : null,
-      cashChange: prev ? cashChange(prev.totals, q.totals) : null,
-      collection: cf.collectionRate,
+      cashChange: prev && hasCash && hasCashData(prev.totals) ? cashChange(prev.totals, q.totals) : null,
+      collection: hasCash ? cf.collectionRate : null,
     };
   });
 }
@@ -381,7 +387,7 @@ export function renderCash(ctx) {
         <div class="mini-track" aria-hidden="true"><div class="mini-fill ${profitNeg ? "cash-neg" : "profit"}" style="inline-size:${w(last.profit)}%"></div></div>
       </div>
       <div class="mini-bar">
-        <div class="mini-head"><span>${esc(t("cash.net"))}</span><span class="${signClass(last.cash)}">${bdi(signedMoneyText(ctx, last.cash))}</span></div>
+        <div class="mini-head"><span>${esc(t("cash.net"))}</span>${last.hasCash ? `<span class="${signClass(last.cash)}">${bdi(signedMoneyText(ctx, last.cash))}</span>` : bdi(formatGrowth(null))}</div>
         <div class="mini-track" aria-hidden="true"><div class="mini-fill ${last.cash < 0 ? "cash-neg" : "cash-pos"}" style="inline-size:${w(last.cash)}%"></div></div>
       </div>
       <div class="meter-wrap">
@@ -395,7 +401,7 @@ export function renderCash(ctx) {
   const cols = ["cash.profit", "cash.net", "cash.revGrowth", "cash.cashGrowth", "cash.collection"];
   const cellsOf = (r) => [
     `<span class="${r.profit < 0 ? "is-neg" : ""}">${money(ctx, r.profit)}</span>`,
-    `<span class="${signClass(r.cash)}">${bdi(signedMoneyText(ctx, r.cash))}</span>`,
+    r.hasCash ? `<span class="${signClass(r.cash)}">${bdi(signedMoneyText(ctx, r.cash))}</span>` : bdi(formatGrowth(null)),
     bdi(formatGrowth(r.revGrowth)),
     !r.cashChange ? bdi(formatGrowth(null)) : r.cashChange.pct !== null ? bdi(formatGrowth(r.cashChange.pct)) : `<span class="from-to">${fromToHtml(ctx, r.cashChange)}</span>`,
     collectionHtml(r),

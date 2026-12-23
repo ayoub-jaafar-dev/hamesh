@@ -76,7 +76,12 @@ quarter check which layer shrank.
   - For each cost line whose share rose by ≥ threshold percentage points:
     `{ level: "warning", type: "costUp", line, from, to, delta }`.
   - Net margin pct dropped ≥ threshold pts: `{ level: "warning", type: "marginDown", ... }`.
+  - Current revenue is 0 (with months having data): `{ level: "warning", type: "noRevenue",
+    costs }` (sum of cost lines), so a quarter with costs and no sales is never "healthy".
   - Current cash flow net < 0: `{ level: "critical", type: "cashNegative", value }`.
+  - Cash findings need cash data (`hasCashData(totals)`: cashIn or cashOut ≠ 0): cashLagging
+    needs it in both periods, lowCollection in the current one. The UI shows "—" for the cash
+    cells of a quarter without cash data.
   - Cash not following revenue: `{ level: "warning", type: "cashLagging", revenueGrowth,
     cashGrowth, gap, cashFrom, cashTo, perMonth }`, with `revenueGrowth` from `periodGrowth`
     and the cash values from `cashChange`. When `cashChange.pct` is a number: fires if

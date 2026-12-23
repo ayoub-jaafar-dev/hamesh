@@ -7,7 +7,8 @@
 //   "badShape"  – JSON is not a state object / months array, or a month is not an object
 //   "badMonth"  – a month id is not "YYYY-MM"
 //   "badHeader" – CSV header has no "month" column, or the file is empty
-//   "badCell"   – a CSV number cell cannot be parsed, or is negative
+//   "badCell"   – a number cannot be parsed, or is negative: CSV { line, column, value },
+//                 JSON { month, column, value }
 //
 // ---- CSV number rule (importCSV) -------------------------------------------------------
 // Separator: ";" if the header line contains ";" , otherwise ",". Cells may be "quoted"
@@ -142,6 +143,9 @@ function normalizeMonth(raw, strict) {
   const m = emptyMonth(id);
   for (const k of FIELD_KEYS) {
     const v = coerceNumber(raw[k]);
+    // Import (strict): a negative or non-numeric value is an error, as in CSV, so a bad file
+    // never silently replaces the user's numbers with empty cells. Load (lenient): → null.
+    if (v === undefined && strict) throw new ImportError("badCell", { month: id, column: k, value: preview(raw[k]) });
     m[k] = v === undefined ? null : v;
   }
   return m;
@@ -223,9 +227,9 @@ export function exportJSON(state) {
 
 /**
  * Parse and validate a JSON export (full state, or a bare months array).
- * Numbers given as strings are coerced; invalid values (negative, garbage) become null;
- * unknown fields are ignored; months are deduped (last wins) and sorted.
- * @throws {ImportError} badJson | badShape | badMonth
+ * Numbers given as strings are coerced; a negative or non-numeric value throws badCell
+ * (same rule as CSV); unknown fields are ignored; months are deduped (last wins) and sorted.
+ * @throws {ImportError} badJson | badShape | badMonth | badCell
  */
 export function importJSON(text) {
   let raw;

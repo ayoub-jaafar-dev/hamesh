@@ -1,6 +1,6 @@
 # Darija strings — review sheet
 
-Every user-facing string in `src/i18n.js` (192 keys), in the order they appear in the file.
+Every user-facing string in `src/i18n.js` (196 keys), in the order they appear in the file.
 
 How to review: read the **Darija** column. If a sentence sounds unnatural, wrong or too formal, write
 your correction in the **Notes** column (or open an issue). Do not change anything inside `{curly braces}`:
@@ -94,111 +94,115 @@ those are placeholders the app fills in (numbers, month names, field names).
 | 82 | `diag.cashLagging` | الشيفر دافير تبدل بـ {revenueGrowth} والكاش فلو تبدل بـ {cashGrowth}. الفلوس ما تابعاش المبيعات. | Revenue changed by {revenueGrowth} while cash flow changed by {cashGrowth}. Cash isn't keeping up with sales. | |
 | 83 | `diag.lowCollection` | غير {value} من الشيفر دافير اللي وصلك كاش. | Only {value} of your revenue reached you as cash. | |
 | 84 | `diag.deliveryDown` | نسبة الكوموندات اللي توصلات نزلات من {from} حتى {to}. | Delivery rate dropped from {from} to {to}. | |
-| 85 | `diag.healthy` | ما بان حتى مشكل كبير بين هاد الربع واللي قبلو. كمل تراقب كل 3 شهور. | No big problem between this quarter and the last. Keep checking every 3 months. | |
-| 86 | `diag.cashLaggingAmount` | الشيفر دافير تبدل بـ {revenueGrowth}، والكاش فلو مشى من {from} لـ {to}{unit}. الفلوس ما تابعاش المبيعات. | Revenue changed by {revenueGrowth} while cash flow went from {from} to {to}{unit}. Cash isn't keeping up with sales. | |
-| 87 | `diag.partialSkip` | {quarter} باقي ما كملش ({n} من {total} شهور فيهم أرقام)، داكشي علاش كنقارنو آخر جوج أرباع كاملين. | {quarter} is not complete yet ({n} of {total} months with data), so this compares the last two complete quarters. | |
-| 88 | `diag.partialAvg` | {quarter} باقي ما كملش ({n} من {total} شهور فيهم أرقام)، داكشي علاش الشيفر دافير والكاش كيتقارنو بالمعدل ديال الشهر. النتيجة تقدر تبدل حتى يكمل الربع. | {quarter} is not complete yet ({n} of {total} months with data), so revenue and cash are compared as monthly averages. Results may change until the quarter is complete. | |
-| 89 | `unit.perMonth` |  فالشهر |  per month | |
-| 90 | `hint.productCost` | شوف ثمن الفورنيسور واش طلع، مصاريف الجلب والديوانة، والسلعة اللي تخسرات ولا ضاعت. | Check supplier prices, import and customs (landing cost), and damaged or lost stock. | |
-| 91 | `hint.ads` | شوف الـ CPA (شحال كتخلص على كل كوموند)، واش الكريياتيف عياو، والـ ROAS ديال كل كومبانيا. | Check CPA (cost per order), tired creatives, and ROAS per campaign. | |
-| 92 | `hint.shipping` | شوف نسبة الروتور، الثمن ديال كل كوليا، وواش شركة الليفريزون بدلات التعريفة. | Check the return rate, price per parcel, and whether the delivery company changed rates. | |
-| 93 | `hint.tools` | راجع الأبونمونات: شي أبليكاسيون ما بقيتيش خدام بيها؟ شي حاجة كتخلصها جوج مرات؟ | Review subscriptions: apps you no longer use? Anything paid twice? | |
-| 94 | `hint.expenses` | شوف الخلصة، الكرا والفريلانسرز: واش المصاريف كبرو قبل ما تكبر المبيعات؟ | Check salaries, rent and freelancers: did costs grow before sales did? | |
-| 95 | `hint.tax` | هضر مع محاسب باش تفهم علاش تبدلات الضرائب وتكون مقاد مع القانون. | Talk to an accountant to understand why taxes changed and stay compliant. | |
-| 96 | `hint.marginDown` | شوف المارج طبقة بطبقة ومقارنة الأرباع: شمن مصروف كبر كثر، وبدا منو. | Look at the waterfall and the quarter table: find the cost that grew most and start there. | |
-| 97 | `hint.cashNegative` | شوف شرا السلعة (شريتي ستوك كبير؟) والفلوس اللي باقا عند شركة الليفريزون ما خلصاتكش. | Check stock purchases (did you buy a lot of stock?) and money still held by the delivery company. | |
-| 98 | `hint.cashLagging` | الفلوس تقدر تكون محبوسة فالستوك ولا عند شركة الليفريزون. قارن الكاش اللي دخل مع الكوموندات اللي توصلات. | Cash may be stuck in stock or at the delivery company. Compare cash in with delivered orders. | |
-| 99 | `hint.lowCollection` | طلب من شركة الليفريزون الكشف ديال الحساب وقارنو مع الكوموندات اللي توصلات. | Ask the delivery company for your statement and match it to delivered orders. | |
-| 100 | `hint.deliveryDown` | شوف الكونفيرماسيون (واش الكليان جديين؟)، المدن اللي فيها بزاف ديال الروتور، والوقت ديال الليفريزون. | Check confirmation quality, cities with many returns, and delivery times. | |
-| 101 | `wf.title` | المارج طبقة بطبقة | Margin, layer by layer | |
-| 102 | `wf.subtitle` | منين كيمشي كل درهم من الشيفر دافير. | Where each unit of revenue goes. | |
-| 103 | `wf.period` | الربع | Quarter | |
-| 104 | `q.title` | مقارنة الأرباع | Quarter comparison | |
-| 105 | `q.subtitle` | كل 3 شهور، گلس وشوف شمن طبقة اللي تنقصات. | Every 3 months, sit down and check which layer shrank. | |
-| 106 | `q.margins` | المارجات (% من الشيفر دافير) | Margins (% of revenue) | |
-| 107 | `q.costs` | المصاريف (% من الشيفر دافير) | Costs (% of revenue) | |
-| 108 | `q.pts` | نقطة | pts | |
-| 109 | `q.legend` | الأخضر = مزيان ليك، الحمر = خايب. فالمصاريف، إلا طلعو راه خايب. | Green = better for you, red = worse. For costs, going up is worse. | |
-| 110 | `q.aria.better` | {dir} {delta} نقطة، أحسن | {dir} {delta} points, better | |
-| 111 | `q.aria.worse` | {dir} {delta} نقطة، كفس | {dir} {delta} points, worse | |
-| 112 | `q.aria.growthBetter` | {dir} {delta}، أحسن | {dir} {delta}, better | |
-| 113 | `q.aria.growthWorse` | {dir} {delta}، كفس | {dir} {delta}, worse | |
-| 114 | `q.aria.flat` | ما تبدل والو | no change | |
-| 115 | `q.up` | طلع | up | |
-| 116 | `q.down` | نزل | down | |
-| 117 | `q.metric` | الطبقة | Layer | |
-| 118 | `q.partial` | ناقص: {n} من {total} شهور | partial: {n}/{total} months | |
-| 119 | `q.avgNote` | الربع الناقص كيتقارن بالمعدل ديال الشهر، ماشي بالمجموع. | A partial quarter is compared by its monthly average, not its total. | |
-| 120 | `cash.title` | الكاش فلو مقابل البيلون | Cash flow vs P&L | |
-| 121 | `cash.profit` | الربح فالورق | Profit on paper | |
-| 122 | `cash.net` | الكاش اللي تحرك | Cash that moved | |
-| 123 | `cash.revGrowth` | نمو الشيفر دافير | Revenue growth | |
-| 124 | `cash.cashGrowth` | تبدل الكاش فلو | Cash flow change | |
-| 125 | `cash.fromTo` | من {from} لـ {to} | from {from} to {to} | |
-| 126 | `cash.collection` | نسبة التحصيل | Collection rate | |
-| 127 | `cash.low` | ناقصة | low | |
-| 128 | `cash.explain` | البيلون كيقول ليك شحال ربحتي فالحساب. الكاش فلو كيقول ليك شحال دخل لجيبك بصح. يقدرو يختالفو: الفلوس تقدر تكون باقا عند شركة الليفريزون، ولا محبوسة فالستوك اللي شريتي. بيزنس مزيان خاص الربح والكاش يكبرو بجوج. | The P&L tells you what you earned on paper. Cash flow tells you what actually reached your pocket. They can differ: money can still be at the delivery company, or locked in stock you bought. A healthy business grows both together. | |
-| 129 | `numbers.title` | الأرقام ديالي | My numbers | |
-| 130 | `numbers.subtitle` | دخل الأرقام ديال كل شهر بـ {currency}. كيتسجلو بوحدهم. | Enter each month's numbers in {currency}. They save automatically. | |
-| 131 | `numbers.addMonth` | + زيد شهر | + Add month | |
-| 132 | `numbers.deleteMonth` | مسح {month} | Delete {month} | |
-| 133 | `numbers.renameMonth` | بدل الشهر | Change month | |
-| 134 | `numbers.swipe` | سحب للجنب باش تشوف كاع الشهور | Swipe sideways to see all months | |
-| 135 | `numbers.saved` | تسجل فهاد الجهاز · {time} | Saved on this device at {time} | |
-| 136 | `numbers.saveFailed` | ما قدرناش نسجلو فهاد البراوزر. صدر JSON باش ما تضيعش الأرقام. | Couldn't save in this browser. Export JSON so you don't lose your numbers. | |
-| 137 | `numbers.invalid` | {field}، {month}: دخل رقم 0 ولا كثر. | {field}, {month}: enter a number 0 or more. | |
-| 138 | `numbers.duplicate` | هاد الشهر ديجا كاين. | This month already exists. | |
-| 139 | `numbers.field` | الخانة | Field | |
-| 140 | `numbers.cellLabel` | {field}، {month} | {field}, {month} | |
-| 141 | `cur.MAD` | الدرهم (DH) | dirhams (DH) | |
-| 142 | `cur.USD` | الدولار ($) | dollars ($) | |
-| 143 | `cur.EUR` | الأورو (€) | euros (€) | |
-| 144 | `btn.example` | جرب بأرقام مثال | Load example data | |
-| 145 | `btn.start` | بدا بالأرقام ديالي | Start with my numbers | |
-| 146 | `btn.import` | استورد | Import | |
-| 147 | `btn.export` | صدر | Export | |
-| 148 | `btn.exportJson` | JSON (نسخة احتياطية) | JSON (backup) | |
-| 149 | `btn.exportCsv` | CSV (إكسيل، Google Sheets) | CSV (Excel, Google Sheets) | |
-| 150 | `btn.clear` | مسح كلشي | Clear all | |
-| 151 | `btn.cancel` | لا، رجع | Cancel | |
-| 152 | `btn.undo` | رجعها | Undo | |
-| 153 | `btn.delete` | مسح | Delete | |
-| 154 | `btn.replace` | بدل الأرقام | Replace numbers | |
-| 155 | `btn.close` | سد | Close | |
-| 156 | `empty.title` | عرف واش البيزنس ديالك رابح بصح | Find out if your shop really makes money | |
-| 157 | `empty.intro` | شهر واحد كيكذب بسبب الستوك. شوف 3، 6 و12 شهر. | One month lies because of stock. Look at 3, 6 and 12 months. | |
-| 158 | `empty.step1.t` | دخل الأرقام ديال كل شهر | Enter each month's numbers | |
-| 159 | `empty.step1.d` | الشيفر دافير والمصاريف من البيلون، والفلوس اللي دخلات وخرجات. | Revenue and costs from your P&L, plus the money that came in and went out. | |
-| 160 | `empty.step2.t` | شوف المارج طبقة بطبقة | See your margin layer by layer | |
-| 161 | `empty.step2.d` | منين كيمشي كل درهم: البرودوي، الأدز، الليفريزون… | Where each unit goes: product, ads, shipping… | |
-| 162 | `empty.step3.t` | قارن كل 3 شهور | Compare every 3 months | |
-| 163 | `empty.step3.d` | شوف شمن طبقة تنقصات وفين خاصك تقلب. | See which layer shrank and where to look. | |
-| 164 | `confirm.clear.t` | تمسح كاع الأرقام؟ | Clear all your numbers? | |
-| 165 | `confirm.clear.b` | غادي يتمسحو كاع الشهور من هاد الجهاز. ما يمكنش ترجعهم إلا إلا صدرتي نسخة. | All months will be deleted from this device. You can't get them back unless you exported a copy. | |
-| 166 | `confirm.clear.export` | صدر JSON قبل | Export JSON first | |
-| 167 | `confirm.clear.ok` | مسح كلشي | Clear all | |
-| 168 | `confirm.delete.t` | تمسح {month}؟ | Delete {month}? | |
-| 169 | `confirm.delete.b` | غادي تمسح كاع الأرقام ديال هاد الشهر. | All numbers for this month will be deleted. | |
-| 170 | `confirm.import.t` | تبدل الأرقام اللي عندك؟ | Replace your current numbers? | |
-| 171 | `confirm.import.b` | الملف غادي ياخد بلاصة الأرقام اللي كاينين دابا. | The file will replace the numbers you have now. | |
-| 172 | `confirm.example.b` | أرقام المثال غادي ياخدو بلاصة الأرقام اللي كاينين دابا. | The example will replace the numbers you have now. | |
-| 173 | `toast.cleared` | تمسحو كاع الأرقام. | All numbers cleared. | |
-| 174 | `toast.deleted` | تمسح {month}. | {month} deleted. | |
-| 175 | `toast.example` | تزادو 12 شهر ديال المثال. | 12 example months loaded. | |
-| 176 | `toast.imported` | دخلو {n} شهور من الفيشي (تبدلو الأرقام القدام). | {n} months imported (replaced your previous numbers). | |
-| 177 | `toast.exported` | تصدر الملف. | File exported. | |
-| 178 | `toast.importError` | ما قدرناش نقراو الملف: {reason} | Couldn't read the file: {reason} | |
-| 179 | `err.format` | ماشي JSON ولا CSV ديال هامش. | Not a Hamesh JSON or CSV file. | |
-| 180 | `err.version` | نسخة ديال الملف ما معروفاش. | Unknown file version. | |
-| 181 | `err.noMonths` | ما لقينا حتى شهر فالملف. | No months found in the file. | |
-| 182 | `err.month` | «{value}» ماشي شهر صحيح (كتب YYYY-MM). | “{value}” is not a valid month (use YYYY-MM). | |
-| 183 | `err.cell` | السطر {line}، {column}: «{value}» ماشي رقم 0 ولا كثر. | Line {line}, {column}: “{value}” is not a number 0 or more. | |
-| 184 | `privacy` | الأرقام ديالك ما كيخرجوش من هاد الجهاز. كيتسجلو غير فالبراوزر ديالك. | Your numbers never leave this device. They are stored only in your browser. | |
-| 185 | `disclaimer` | هامش أداة باش تفهم الأرقام ديالك، ماشي استشارة محاسبة ولا ضرائب. للقرارات المهمة، سول محاسب. | Hamesh helps you read your numbers. It is not accounting or tax advice. For important decisions, ask an accountant. | |
-| 186 | `opensource` | مجاني ومفتوح المصدر. | Free and open source. | |
-| 187 | `opensource.link` | الكود فـ GitHub | Code on GitHub | |
-| 188 | `version` | v1 | v1 | |
-| 189 | `print.generated` | تقرير تصاوب نهار {date} | Report generated {date} | |
-| 190 | `print.currency` | العملة: {currency} | Currency: {currency} | |
-| 191 | `quarter.label` | الربع {q} - {year} | Q{q} {year} | |
-| 192 | `months` | يناير,فبراير,مارس,أبريل,ماي,يونيو,يوليوز,غشت,شتنبر,أكتوبر,نونبر,دجنبر | January,February,March,April,May,June,July,August,September,October,November,December | |
+| 85 | `diag.noRevenue` | الشيفر دافير ديال هاد الربع 0، داكشي علاش ما نقدروش نحسبو المارج. المصاريف ديالو: {costs}. | Revenue this quarter is 0, so margins can't be computed. Costs this quarter: {costs}. | |
+| 86 | `diag.healthy` | ما بان حتى مشكل كبير بين هاد الربع واللي قبلو. كمل تراقب كل 3 شهور. | No big problem between this quarter and the last. Keep checking every 3 months. | |
+| 87 | `diag.cashLaggingAmount` | الشيفر دافير تبدل بـ {revenueGrowth}، والكاش فلو مشى من {from} لـ {to}{unit}. الفلوس ما تابعاش المبيعات. | Revenue changed by {revenueGrowth} while cash flow went from {from} to {to}{unit}. Cash isn't keeping up with sales. | |
+| 88 | `diag.partialSkip` | {quarter} باقي ما كملش ({n} من {total} شهور فيهم أرقام)، داكشي علاش كنقارنو آخر جوج أرباع كاملين. | {quarter} is not complete yet ({n} of {total} months with data), so this compares the last two complete quarters. | |
+| 89 | `diag.partialAvg` | {quarter} باقي ما كملش ({n} من {total} شهور فيهم أرقام)، داكشي علاش الشيفر دافير والكاش كيتقارنو بالمعدل ديال الشهر. النتيجة تقدر تبدل حتى يكمل الربع. | {quarter} is not complete yet ({n} of {total} months with data), so revenue and cash are compared as monthly averages. Results may change until the quarter is complete. | |
+| 90 | `unit.perMonth` |  فالشهر |  per month | |
+| 91 | `hint.productCost` | شوف ثمن الفورنيسور واش طلع، مصاريف الجلب والديوانة، والسلعة اللي تخسرات ولا ضاعت. | Check supplier prices, import and customs (landing cost), and damaged or lost stock. | |
+| 92 | `hint.ads` | شوف الـ CPA (شحال كتخلص على كل كوموند)، واش الكريياتيف عياو، والـ ROAS ديال كل كومبانيا. | Check CPA (cost per order), tired creatives, and ROAS per campaign. | |
+| 93 | `hint.shipping` | شوف نسبة الروتور، الثمن ديال كل كوليا، وواش شركة الليفريزون بدلات التعريفة. | Check the return rate, price per parcel, and whether the delivery company changed rates. | |
+| 94 | `hint.tools` | راجع الأبونمونات: شي أبليكاسيون ما بقيتيش خدام بيها؟ شي حاجة كتخلصها جوج مرات؟ | Review subscriptions: apps you no longer use? Anything paid twice? | |
+| 95 | `hint.expenses` | شوف الخلصة، الكرا والفريلانسرز: واش المصاريف كبرو قبل ما تكبر المبيعات؟ | Check salaries, rent and freelancers: did costs grow before sales did? | |
+| 96 | `hint.tax` | هضر مع محاسب باش تفهم علاش تبدلات الضرائب وتكون مقاد مع القانون. | Talk to an accountant to understand why taxes changed and stay compliant. | |
+| 97 | `hint.marginDown` | شوف المارج طبقة بطبقة ومقارنة الأرباع: شمن مصروف كبر كثر، وبدا منو. | Look at the waterfall and the quarter table: find the cost that grew most and start there. | |
+| 98 | `hint.cashNegative` | شوف شرا السلعة (شريتي ستوك كبير؟) والفلوس اللي باقا عند شركة الليفريزون ما خلصاتكش. | Check stock purchases (did you buy a lot of stock?) and money still held by the delivery company. | |
+| 99 | `hint.cashLagging` | الفلوس تقدر تكون محبوسة فالستوك ولا عند شركة الليفريزون. قارن الكاش اللي دخل مع الكوموندات اللي توصلات. | Cash may be stuck in stock or at the delivery company. Compare cash in with delivered orders. | |
+| 100 | `hint.lowCollection` | طلب من شركة الليفريزون الكشف ديال الحساب وقارنو مع الكوموندات اللي توصلات. | Ask the delivery company for your statement and match it to delivered orders. | |
+| 101 | `hint.deliveryDown` | شوف الكونفيرماسيون (واش الكليان جديين؟)، المدن اللي فيها بزاف ديال الروتور، والوقت ديال الليفريزون. | Check confirmation quality, cities with many returns, and delivery times. | |
+| 102 | `hint.noRevenue` | تأكد واش دخلتي الشيفر دافير ديال كل شهر (المبيعات ديال الكوموندات اللي توصلات). إلا كان بصح 0، شوف علاش المصاريف خدامة بلا مبيعات. | Check that each month's revenue (delivered orders) is entered. If it really is 0, find out why costs are running without sales. | |
+| 103 | `wf.title` | المارج طبقة بطبقة | Margin, layer by layer | |
+| 104 | `wf.subtitle` | منين كيمشي كل درهم من الشيفر دافير. | Where each unit of revenue goes. | |
+| 105 | `wf.period` | الربع | Quarter | |
+| 106 | `q.title` | مقارنة الأرباع | Quarter comparison | |
+| 107 | `q.subtitle` | كل 3 شهور، گلس وشوف شمن طبقة اللي تنقصات. | Every 3 months, sit down and check which layer shrank. | |
+| 108 | `q.margins` | المارجات (% من الشيفر دافير) | Margins (% of revenue) | |
+| 109 | `q.costs` | المصاريف (% من الشيفر دافير) | Costs (% of revenue) | |
+| 110 | `q.pts` | نقطة | pts | |
+| 111 | `q.legend` | الأخضر = مزيان ليك، الحمر = خايب. فالمصاريف، إلا طلعو راه خايب. | Green = better for you, red = worse. For costs, going up is worse. | |
+| 112 | `q.aria.better` | {dir} {delta} نقطة، أحسن | {dir} {delta} points, better | |
+| 113 | `q.aria.worse` | {dir} {delta} نقطة، كفس | {dir} {delta} points, worse | |
+| 114 | `q.aria.growthBetter` | {dir} {delta}، أحسن | {dir} {delta}, better | |
+| 115 | `q.aria.growthWorse` | {dir} {delta}، كفس | {dir} {delta}, worse | |
+| 116 | `q.aria.flat` | ما تبدل والو | no change | |
+| 117 | `q.up` | طلع | up | |
+| 118 | `q.down` | نزل | down | |
+| 119 | `q.metric` | الطبقة | Layer | |
+| 120 | `q.partial` | ناقص: {n} من {total} شهور | partial: {n}/{total} months | |
+| 121 | `q.avgNote` | الربع الناقص كيتقارن بالمعدل ديال الشهر، ماشي بالمجموع. | A partial quarter is compared by its monthly average, not its total. | |
+| 122 | `cash.title` | الكاش فلو مقابل البيلون | Cash flow vs P&L | |
+| 123 | `cash.profit` | الربح فالورق | Profit on paper | |
+| 124 | `cash.net` | الكاش اللي تحرك | Cash that moved | |
+| 125 | `cash.revGrowth` | نمو الشيفر دافير | Revenue growth | |
+| 126 | `cash.cashGrowth` | تبدل الكاش فلو | Cash flow change | |
+| 127 | `cash.fromTo` | من {from} لـ {to} | from {from} to {to} | |
+| 128 | `cash.collection` | نسبة التحصيل | Collection rate | |
+| 129 | `cash.low` | ناقصة | low | |
+| 130 | `cash.explain` | البيلون كيقول ليك شحال ربحتي فالحساب. الكاش فلو كيقول ليك شحال دخل لجيبك بصح. يقدرو يختالفو: الفلوس تقدر تكون باقا عند شركة الليفريزون، ولا محبوسة فالستوك اللي شريتي. بيزنس مزيان خاص الربح والكاش يكبرو بجوج. | The P&L tells you what you earned on paper. Cash flow tells you what actually reached your pocket. They can differ: money can still be at the delivery company, or locked in stock you bought. A healthy business grows both together. | |
+| 131 | `numbers.title` | الأرقام ديالي | My numbers | |
+| 132 | `numbers.subtitle` | دخل الأرقام ديال كل شهر بـ {currency}. كيتسجلو بوحدهم. | Enter each month's numbers in {currency}. They save automatically. | |
+| 133 | `numbers.addMonth` | + زيد شهر | + Add month | |
+| 134 | `numbers.deleteMonth` | مسح {month} | Delete {month} | |
+| 135 | `numbers.renameMonth` | بدل الشهر | Change month | |
+| 136 | `numbers.swipe` | سحب للجنب باش تشوف كاع الشهور | Swipe sideways to see all months | |
+| 137 | `numbers.saved` | تسجل فهاد الجهاز · {time} | Saved on this device at {time} | |
+| 138 | `numbers.saveFailed` | ما قدرناش نسجلو فهاد البراوزر. صدر JSON باش ما تضيعش الأرقام. | Couldn't save in this browser. Export JSON so you don't lose your numbers. | |
+| 139 | `numbers.invalid` | {field}، {month}: دخل رقم 0 ولا كثر. | {field}, {month}: enter a number 0 or more. | |
+| 140 | `numbers.duplicate` | هاد الشهر ديجا كاين. | This month already exists. | |
+| 141 | `numbers.field` | الخانة | Field | |
+| 142 | `numbers.cellLabel` | {field}، {month} | {field}, {month} | |
+| 143 | `cur.MAD` | الدرهم (DH) | dirhams (DH) | |
+| 144 | `cur.USD` | الدولار ($) | dollars ($) | |
+| 145 | `cur.EUR` | الأورو (€) | euros (€) | |
+| 146 | `btn.example` | جرب بأرقام مثال | Load example data | |
+| 147 | `btn.start` | بدا بالأرقام ديالي | Start with my numbers | |
+| 148 | `btn.import` | استورد | Import | |
+| 149 | `btn.export` | صدر | Export | |
+| 150 | `btn.exportJson` | JSON (نسخة احتياطية) | JSON (backup) | |
+| 151 | `btn.exportCsv` | CSV (إكسيل، Google Sheets) | CSV (Excel, Google Sheets) | |
+| 152 | `btn.clear` | مسح كلشي | Clear all | |
+| 153 | `btn.cancel` | لا، رجع | Cancel | |
+| 154 | `btn.undo` | رجعها | Undo | |
+| 155 | `btn.delete` | مسح | Delete | |
+| 156 | `btn.replace` | بدل الأرقام | Replace numbers | |
+| 157 | `btn.close` | سد | Close | |
+| 158 | `empty.title` | عرف واش البيزنس ديالك رابح بصح | Find out if your shop really makes money | |
+| 159 | `empty.intro` | شهر واحد كيكذب بسبب الستوك. شوف 3، 6 و12 شهر. | One month lies because of stock. Look at 3, 6 and 12 months. | |
+| 160 | `empty.step1.t` | دخل الأرقام ديال كل شهر | Enter each month's numbers | |
+| 161 | `empty.step1.d` | الشيفر دافير والمصاريف من البيلون، والفلوس اللي دخلات وخرجات. | Revenue and costs from your P&L, plus the money that came in and went out. | |
+| 162 | `empty.step2.t` | شوف المارج طبقة بطبقة | See your margin layer by layer | |
+| 163 | `empty.step2.d` | منين كيمشي كل درهم: البرودوي، الأدز، الليفريزون… | Where each unit goes: product, ads, shipping… | |
+| 164 | `empty.step3.t` | قارن كل 3 شهور | Compare every 3 months | |
+| 165 | `empty.step3.d` | شوف شمن طبقة تنقصات وفين خاصك تقلب. | See which layer shrank and where to look. | |
+| 166 | `confirm.clear.t` | تمسح كاع الأرقام؟ | Clear all your numbers? | |
+| 167 | `confirm.clear.b` | غادي يتمسحو كاع الشهور من هاد الجهاز. ما يمكنش ترجعهم إلا إلا صدرتي نسخة. | All months will be deleted from this device. You can't get them back unless you exported a copy. | |
+| 168 | `confirm.clear.export` | صدر JSON قبل | Export JSON first | |
+| 169 | `confirm.clear.ok` | مسح كلشي | Clear all | |
+| 170 | `confirm.delete.t` | تمسح {month}؟ | Delete {month}? | |
+| 171 | `confirm.delete.b` | غادي تمسح كاع الأرقام ديال هاد الشهر. | All numbers for this month will be deleted. | |
+| 172 | `confirm.import.t` | تبدل الأرقام اللي عندك؟ | Replace your current numbers? | |
+| 173 | `confirm.import.b` | الملف غادي ياخد بلاصة الأرقام اللي كاينين دابا. | The file will replace the numbers you have now. | |
+| 174 | `confirm.example.b` | أرقام المثال غادي ياخدو بلاصة الأرقام اللي كاينين دابا. | The example will replace the numbers you have now. | |
+| 175 | `toast.cleared` | تمسحو كاع الأرقام. | All numbers cleared. | |
+| 176 | `toast.deleted` | تمسح {month}. | {month} deleted. | |
+| 177 | `toast.example` | تزادو 12 شهر ديال المثال. | 12 example months loaded. | |
+| 178 | `toast.imported` | دخلو {n} شهور من الفيشي (تبدلو الأرقام القدام). | {n} months imported (replaced your previous numbers). | |
+| 179 | `toast.importedOne` | دخل شهر واحد من الفيشي (تبدلو الأرقام القدام). | 1 month imported (replaced your previous numbers). | |
+| 180 | `toast.exported` | تصدر الملف. | File exported. | |
+| 181 | `toast.importError` | ما قدرناش نقراو الملف: {reason} | Couldn't read the file: {reason} | |
+| 182 | `err.format` | ماشي JSON ولا CSV ديال هامش. | Not a Hamesh JSON or CSV file. | |
+| 183 | `err.version` | نسخة ديال الملف ما معروفاش. | Unknown file version. | |
+| 184 | `err.noMonths` | ما لقينا حتى شهر فالملف. | No months found in the file. | |
+| 185 | `err.month` | «{value}» ماشي شهر صحيح (كتب YYYY-MM). | “{value}” is not a valid month (use YYYY-MM). | |
+| 186 | `err.cell` | السطر {line}، {column}: «{value}» ماشي رقم 0 ولا كثر. | Line {line}, {column}: “{value}” is not a number 0 or more. | |
+| 187 | `err.cellJson` | {month}، {column}: «{value}» ماشي رقم 0 ولا كثر. | {month}, {column}: “{value}” is not a number 0 or more. | |
+| 188 | `privacy` | الأرقام ديالك ما كيخرجوش من هاد الجهاز. كيتسجلو غير فالبراوزر ديالك. | Your numbers never leave this device. They are stored only in your browser. | |
+| 189 | `disclaimer` | هامش أداة باش تفهم الأرقام ديالك، ماشي استشارة محاسبة ولا ضرائب. للقرارات المهمة، سول محاسب. | Hamesh helps you read your numbers. It is not accounting or tax advice. For important decisions, ask an accountant. | |
+| 190 | `opensource` | مجاني ومفتوح المصدر. | Free and open source. | |
+| 191 | `opensource.link` | الكود فـ GitHub | Code on GitHub | |
+| 192 | `version` | v1 | v1 | |
+| 193 | `print.generated` | تقرير تصاوب نهار {date} | Report generated {date} | |
+| 194 | `print.currency` | العملة: {currency} | Currency: {currency} | |
+| 195 | `quarter.label` | الربع {q} - {year} | Q{q} {year} | |
+| 196 | `months` | يناير,فبراير,مارس,أبريل,ماي,يونيو,يوليوز,غشت,شتنبر,أكتوبر,نونبر,دجنبر | January,February,March,April,May,June,July,August,September,October,November,December | |
