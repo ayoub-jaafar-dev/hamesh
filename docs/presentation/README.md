@@ -1,0 +1,22 @@
+# Hamesh presentation deck
+
+The slides behind the presentation videos in [`../video/`](../video/), in Darija (`?lang=ar`,
+default) and English (`?lang=en`). Every number comes from the app's example data
+(`src/sample.js`), and the screenshots in `img/` are taken from the app itself.
+
+- **Watch it live**: open `index.html?lang=ar` (or `?lang=en`) through any static server, e.g.
+  `npm start` at the repo root, then <http://localhost:8080/docs/presentation/?lang=ar>. It plays
+  by itself (about 2 minutes) and loops.
+- **Edit the text**: `deck.js` (`T` holds the Darija and English strings; `SLIDES` the layout and
+  timing in seconds).
+- **Refresh the screenshots** after a UI change (serve the repo on port 8080 first):
+  `node docs/presentation/capture-screenshots.cjs`
+- **Render the videos** (needs Playwright with Chromium, and ffmpeg):
+
+  ```bash
+  node docs/presentation/render-video.cjs ar docs/video/hamesh-presentation-darija.mp4
+  node docs/presentation/render-video.cjs en docs/video/hamesh-presentation-english.mp4
+  ```
+
+Fonts: Noto Sans Arabic and Inter (SIL Open Font License 1.1, see `fonts/LICENSE-*.txt`), used only
+by this deck; the app itself loads no web fonts.

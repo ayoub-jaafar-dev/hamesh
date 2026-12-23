@@ -30,9 +30,13 @@
  *  costUp:        line, from, to, delta   (shares in %, delta in pts)
  *  marginDown:    from, to, delta         (net margin %, delta in pts, negative)
  *  cashNegative:  value                   (current cash-flow net, money)
- *  cashLagging:   revenueGrowth, cashGrowth, gap  (% , %, pts)
+ *  cashLagging:   revenueGrowth, cashGrowth, gap, cashFrom, cashTo, perMonth
+ *                 revenueGrowth: % (per-month averages); cashGrowth: % or null when a % would
+ *                 mislead (see cashChange) — then read cashFrom → cashTo (money; per month
+ *                 when perMonth is true, else quarter totals); gap: pts or null
  *  lowCollection: value                   (collection rate %)
  *  deliveryDown:  from, to, delta         (delivery rate %, delta in pts, negative)
+ *  noRevenue:     costs                   (current revenue is 0: sum of cost lines, money)
  */
 
 /** Ordered numeric fields of a Month, with their UI group. @type {ReadonlyArray<FieldDef>} */
@@ -84,6 +88,61 @@ export function emptyMonth(id) {
 /** A month "has data" when revenue is entered. */
 export function hasData(month) {
   return !!month && typeof month.revenue === "number" && Number.isFinite(month.revenue);
+}
+
+/** Months in a full quarter. A quarter with fewer months having data is "partial". */
+export const QUARTER_MONTHS = 3;
+
+/** True when a quarter has fewer than 3 months with data (e.g. the quarter in progress). */
+export function isPartialQuarter(quarter) {
+  return !!quarter && num(quarter.totals?.monthCount) < QUARTER_MONTHS;
+}
+
+/** Months to divide by for a per-month average: monthCount, or 1 when unknown/0. */
+function monthsOf(totals) {
+  const n = num(totals?.monthCount);
+  return n > 0 ? n : 1;
+}
+
+/** Monthly average of one field of a totals object (see monthsOf). */
+export function perMonth(totals, key) {
+  return num(totals?.[key]) / monthsOf(totals);
+}
+
+/**
+ * Growth % of the monthly average of `key` from prev to curr, so a partial quarter
+ * (e.g. 1 month) is compared fairly with a full one. Equal month counts → same as growth().
+ */
+export function periodGrowth(prevTotals, currTotals, key) {
+  return growth(perMonth(prevTotals, key), perMonth(currTotals, key));
+}
+
+/**
+ * How cash-flow net changed between two periods.
+ * A % is only meaningful when the previous cash flow was positive and the new one is not
+ * negative; otherwise (sign flip, previous ≤ 0) pct is null and the change must be shown as
+ * "from → to". Amounts are quarter totals when both periods have the same month count,
+ * else monthly averages (perMonth: true).
+ * @returns {{ pct: number|null, from: number, to: number, perMonth: boolean }}
+ */
+/**
+ * True when a period has any cash data (cashIn or cashOut entered and not 0). Without it,
+ * cash findings and cash comparisons are skipped instead of reading "cash −100%" or
+ * "0% collected" for numbers that were simply not typed yet.
+ */
+export function hasCashData(totals) {
+  return num(totals?.cashIn) !== 0 || num(totals?.cashOut) !== 0;
+}
+
+export function cashChange(prevTotals, currTotals) {
+  const same = monthsOf(prevTotals) === monthsOf(currTotals);
+  const net = (t) => num(t?.cashIn) - num(t?.cashOut);
+  const from = same ? net(prevTotals) : net(prevTotals) / monthsOf(prevTotals);
+  const to = same ? net(currTotals) : net(currTotals) / monthsOf(currTotals);
+  let pct = null;
+  if (from === to) pct = 0;
+  else if (from > 0 && to >= 0) pct = growth(from, to);
+  return { pct, from, to, perMonth: !same };
 }
 
 /** Month ids sorted ascending (YYYY-MM sorts lexicographically). Returns a new array. */
@@ -289,18 +348,31 @@ export function compare(prevTotals, currTotals, threshold = 2) {
     out.push({ level: "warning", type: "marginDown", from: mFrom, to: mTo, delta: mTo - mFrom });
   }
 
+  // Current revenue is 0: shares and margins can't be computed, so say it instead of "healthy".
+  if (num(currTotals?.revenue) === 0 && num(currTotals?.monthCount) > 0) {
+    const costs = COST_LINES.reduce((s, l) => s + num(currTotals?.[l]), 0);
+    out.push({ level: "warning", type: "noRevenue", costs });
+  }
+
   // Current cash flow negative.
   if (curr.cashFlow.net < 0) out.push({ level: "critical", type: "cashNegative", value: curr.cashFlow.net });
 
-  // Cash not following revenue.
-  const revenueGrowth = growth(num(prevTotals?.revenue), num(currTotals?.revenue));
-  const cashGrowth = growth(prev.cashFlow.net, curr.cashFlow.net);
-  if (revenueGrowth !== null && cashGrowth !== null && revenueGrowth - cashGrowth > 20) {
-    out.push({ level: "warning", type: "cashLagging", revenueGrowth, cashGrowth, gap: revenueGrowth - cashGrowth });
+  // Cash not following revenue (monthly averages, so a partial period compares fairly).
+  //  - cash % comparable: revenue growth beats cash growth by > 20 pts;
+  //  - otherwise (sign flip / previous ≤ 0): cash got worse while revenue did not fall.
+  const revenueGrowth = periodGrowth(prevTotals, currTotals, "revenue");
+  const cc = cashChange(prevTotals, currTotals);
+  if (revenueGrowth !== null && hasCashData(prevTotals) && hasCashData(currTotals)) {
+    const base = { level: "warning", type: "cashLagging", revenueGrowth, cashFrom: cc.from, cashTo: cc.to, perMonth: cc.perMonth };
+    if (cc.pct !== null) {
+      if (revenueGrowth - cc.pct > 20) out.push({ ...base, cashGrowth: cc.pct, gap: revenueGrowth - cc.pct });
+    } else if (revenueGrowth >= 0 && cc.to < cc.from) {
+      out.push({ ...base, cashGrowth: null, gap: null });
+    }
   }
 
   // Low collection.
-  if (curr.cashFlow.collectionRate !== null && curr.cashFlow.collectionRate < 80) {
+  if (hasCashData(currTotals) && curr.cashFlow.collectionRate !== null && curr.cashFlow.collectionRate < 80) {
     out.push({ level: "info", type: "lowCollection", value: curr.cashFlow.collectionRate });
   }
 

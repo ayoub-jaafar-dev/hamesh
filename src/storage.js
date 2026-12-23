@@ -7,7 +7,8 @@
 //   "badShape"  – JSON is not a state object / months array, or a month is not an object
 //   "badMonth"  – a month id is not "YYYY-MM"
 //   "badHeader" – CSV header has no "month" column, or the file is empty
-//   "badCell"   – a CSV number cell cannot be parsed, or is negative
+//   "badCell"   – a number cannot be parsed, or is negative: CSV { line, column, value },
+//                 JSON { month, column, value }
 //
 // ---- CSV number rule (importCSV) -------------------------------------------------------
 // Separator: ";" if the header line contains ";" , otherwise ",". Cells may be "quoted"
@@ -38,6 +39,23 @@ export class ImportError extends Error {
     this.code = code;
     this.details = details;
   }
+}
+
+/** Max length of a raw value echoed back in an import error (it is shown to the user). */
+export const PREVIEW_MAX = 40;
+
+/**
+ * A short, always-string preview of an untrusted raw value, for ImportError details.
+ * Never throws (objects such as {"toString":1} cannot be converted by String()).
+ */
+export function preview(v) {
+  let s;
+  try {
+    s = typeof v === "string" ? v : JSON.stringify(v) ?? String(v);
+  } catch {
+    s = "?";
+  }
+  return s.length > PREVIEW_MAX ? `${s.slice(0, PREVIEW_MAX)}…` : s;
 }
 
 /** @returns {{ version: 1, lang: "ar"|"en", currency: "MAD"|"USD"|"EUR", months: import("./calc.js").Month[] }} */
@@ -119,12 +137,15 @@ function normalizeMonth(raw, strict) {
   }
   const id = typeof raw.id === "string" ? raw.id.trim() : raw.id;
   if (!isMonthId(id)) {
-    if (strict) throw new ImportError("badMonth", { value: raw.id });
+    if (strict) throw new ImportError("badMonth", { value: preview(raw.id) });
     return null;
   }
   const m = emptyMonth(id);
   for (const k of FIELD_KEYS) {
     const v = coerceNumber(raw[k]);
+    // Import (strict): a negative or non-numeric value is an error, as in CSV, so a bad file
+    // never silently replaces the user's numbers with empty cells. Load (lenient): → null.
+    if (v === undefined && strict) throw new ImportError("badCell", { month: id, column: k, value: preview(raw[k]) });
     m[k] = v === undefined ? null : v;
   }
   return m;
@@ -206,9 +227,9 @@ export function exportJSON(state) {
 
 /**
  * Parse and validate a JSON export (full state, or a bare months array).
- * Numbers given as strings are coerced; invalid values (negative, garbage) become null;
- * unknown fields are ignored; months are deduped (last wins) and sorted.
- * @throws {ImportError} badJson | badShape | badMonth
+ * Numbers given as strings are coerced; a negative or non-numeric value throws badCell
+ * (same rule as CSV); unknown fields are ignored; months are deduped (last wins) and sorted.
+ * @throws {ImportError} badJson | badShape | badMonth | badCell
  */
 export function importJSON(text) {
   let raw;
@@ -245,10 +266,14 @@ function csvCell(v) {
   return /[",;\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-/** CSV with header `month,<FIELD_KEYS>`; null → empty cell; plain numbers with "." decimals. */
+/**
+ * CSV with header `month,<FIELD_KEYS>`; null → empty cell; plain numbers with "." decimals.
+ * Input is normalized first (like exportJSON), so every cell is a YYYY-MM id, a plain
+ * non-negative number or empty: no cell can start with = + - @ (spreadsheet formula injection).
+ */
 export function exportCSV(months) {
   const lines = [["month", ...FIELD_KEYS].join(",")];
-  for (const m of sortMonths(months || [])) {
+  for (const m of normalizeState({ months: Array.isArray(months) ? months : [] }, false).months) {
     lines.push([m.id, ...FIELD_KEYS.map((k) => (typeof m[k] === "number" && Number.isFinite(m[k]) ? plainNumber(m[k]) : null))].map(csvCell).join(","));
   }
   return lines.join("\n") + "\n";
@@ -319,13 +344,13 @@ export function importCSV(text) {
   const months = [];
   for (const { cells, line } of rows.slice(1)) {
     const id = (cells[monthCol] ?? "").trim();
-    if (!isMonthId(id)) throw new ImportError("badMonth", { line, value: id });
+    if (!isMonthId(id)) throw new ImportError("badMonth", { line, value: preview(id) });
     const m = emptyMonth(id);
     for (const k of FIELD_KEYS) {
       if (colOf[k] === undefined) continue;
       const raw = cells[colOf[k]] ?? "";
       const v = coerceNumber(raw);
-      if (v === undefined) throw new ImportError("badCell", { line, column: k, value: raw });
+      if (v === undefined) throw new ImportError("badCell", { line, column: k, value: preview(raw) });
       m[k] = v;
     }
     months.push(m);

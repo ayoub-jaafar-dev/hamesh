@@ -5,8 +5,8 @@
 import { FIELDS, FIELD_KEYS, emptyMonth, hasData, sortMonths, groupByQuarter, nextMonthId, monthIdOf, isMonthId } from "./calc.js";
 import { load, save, exportJSON, exportCSV, importJSON, importCSV, ImportError, CURRENCY_CODES } from "./storage.js";
 import { sampleMonths } from "./sample.js";
-import { t, setLang, getLang, monthLabel, quarterLabel, esc } from "./i18n.js";
-import { renderOverview, renderDiagnosis, renderWaterfall, renderQuarters, renderCash } from "./ui/report.js";
+import { t, setLang, getLang, monthLabel, esc } from "./i18n.js";
+import { renderOverview, renderDiagnosis, renderWaterfall, renderQuarters, renderCash, quarterOptionLabel } from "./ui/report.js";
 import { buildGrid, parseCell, rawValue, displayValue, cellId, GROUPS } from "./ui/grid.js";
 import { showToast, confirmDialog } from "./ui/feedback.js";
 
@@ -139,7 +139,7 @@ function renderWaterfallSection(ctx = context()) {
   const ids = ctx.quarters.map((q) => q.id);
   if (!ids.includes(ui.wfQuarter)) ui.wfQuarter = ids[ids.length - 1] ?? null;
   sel.innerHTML = ctx.quarters
-    .map((q) => `<option value="${q.id}"${q.id === ui.wfQuarter ? " selected" : ""}>${esc(quarterLabel(q.id))}</option>`)
+    .map((q) => `<option value="${q.id}"${q.id === ui.wfQuarter ? " selected" : ""}>${esc(quarterOptionLabel(q))}</option>`)
     .join("");
   const q = ctx.quarters.find((x) => x.id === ui.wfQuarter);
   $("#waterfall-body").innerHTML = renderWaterfall(ctx, q, ui.wfAnimate);
@@ -257,6 +257,7 @@ function toggleGroup(g, force) {
 function addMonth() {
   const sorted = sortMonths(state.months);
   const id = sorted.length ? nextMonthId(sorted[sorted.length - 1].id) : monthIdOf();
+  if (!isMonthId(id)) return; // past 9999-12 there is no valid next month
   state.months = sortMonths([...state.months, emptyMonth(id)]);
   renderGrid();
   renderReport();
@@ -408,6 +409,9 @@ function importErrorText(err) {
     case "badMonth":
       return t("err.month", { value: d.value ?? "" });
     case "badCell":
+      if (d.month) {
+        return t("err.cellJson", { month: monthLabel(d.month), column: FIELD_KEYS.includes(d.column) ? t(`field.${d.column}`) : d.column ?? "?", value: d.value ?? "" });
+      }
       return t("err.cell", { line: d.line ?? "?", column: FIELD_KEYS.includes(d.column) ? t(`field.${d.column}`) : d.column ?? "?", value: d.value ?? "" });
     case "noMonths":
       return t("err.noMonths");
@@ -438,7 +442,13 @@ async function importFile(file) {
     }
     if (!months.length) throw new ImportError("noMonths");
   } catch (err) {
-    showToast(t("toast.importError", { reason: importErrorText(err) }), { sticky: true });
+    let reason;
+    try {
+      reason = importErrorText(err);
+    } catch {
+      reason = t("err.format");
+    }
+    showToast(t("toast.importError", { reason }), { sticky: true });
     return;
   }
   if (anyValue()) {
@@ -446,7 +456,7 @@ async function importFile(file) {
     if (!ok) return;
   }
   replaceMonths(months, currency);
-  showToast(t("toast.imported", { n: months.length }));
+  showToast(months.length === 1 ? t("toast.importedOne") : t("toast.imported", { n: months.length }));
 }
 
 function replaceMonths(months, currency) {
@@ -510,25 +520,33 @@ function flash(el) {
   if (!el) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+  // Move keyboard / screen-reader focus with the scroll, so it is not left on the link.
+  if (!el.matches("a[href], button, input, select, textarea, [tabindex]")) el.tabIndex = -1;
+  el.focus({ preventScroll: true });
   el.classList.add("flash");
   setTimeout(() => el.classList.remove("flash"), 1500);
 }
 function goTo(target) {
-  const [kind, key] = target.split(":");
+  const [kind, key, qid] = target.split(":");
   if (kind === "wf") {
+    // The finding's quarter (may be an earlier complete quarter when the latest is partial).
     const ctx = context();
-    const latest = ctx.quarters[ctx.quarters.length - 1]?.id;
-    if (ui.wfQuarter !== latest) {
-      ui.wfQuarter = latest;
+    const ids = ctx.quarters.map((q) => q.id);
+    const want = ids.includes(qid) ? qid : ids[ids.length - 1];
+    if (ui.wfQuarter !== want) {
+      ui.wfQuarter = want;
       renderWaterfallSection(ctx);
     }
     flash($(`.wf-row[data-layer="${key}"]`));
   } else if (kind === "q") {
     flash($(`.q-table tr[data-row="${key}"]`));
   } else if (kind === "cash") {
-    flash($(`[data-target="cash:latest"]`));
+    if (key === "latest") flash($(`[data-target="cash:latest"]`));
+    else flash($$(`.cash-table tr[data-q="${key}"], .cash-block[data-q="${key}"]`).find((el) => el.offsetParent !== null));
   } else if (kind === "grid") {
-    toggleGroup("funnel", true);
+    // Open the group that holds this field (revenue → P&L, delivered → COD funnel).
+    const group = FIELDS.find((f) => f.key === key)?.group;
+    if (group) toggleGroup(group, true);
     flash($(`.grid tr[data-field="${key}"]`));
   }
 }

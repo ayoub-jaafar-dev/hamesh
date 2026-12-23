@@ -593,6 +593,15 @@ a:hover { color: var(--accent-hover); }
 .cell-val { display: block; font-size: var(--fs-md); }
 .q-table tr.is-net .cell-val, .q-table tr.is-net th { font-weight: var(--fw-bold); }
 .table-legend { font-size: var(--fs-xs); color: var(--muted); margin-block-start: var(--sp-2); }
+/* Partial quarter (fewer than 3 months with data): small tag under the quarter label. */
+.partial-tag { display: block; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--warning); white-space: nowrap; }
+.partial-note { margin-block-end: var(--sp-4); }
+.from-to { white-space: nowrap; }
+/* Narrow cash cards: let "from … to … per month" wrap (each amount stays whole: .num is nowrap). */
+.cash-block .from-to { white-space: normal; }
+/* A long quarter option ("… (partial: 2/3 months)") must not push the select out of the section. */
+.title-control { max-inline-size: 100%; min-inline-size: 0; }
+.title-control .select { min-inline-size: 0; max-inline-size: 100%; flex: 0 1 auto; }
 
 .pill {
   display: inline-flex;
@@ -977,6 +986,8 @@ a:hover { color: var(--accent-hover); }
 /* ---------- 19. Print ---------- */
 @media print {
   @page { size: A4; margin: 14mm; }
+  /* 12 month columns do not fit A4 portrait (RTL clipped the latest months): print the grid in landscape. */
+  @page numbers { size: A4 landscape; margin: 12mm; }
   :root {
     --bg: #FFFFFF; --surface: #FFFFFF; --text: #000000; --muted: #333333;
     --border: #BBBBBB; --surface-2: #EEEEEE;
@@ -1006,7 +1017,7 @@ a:hover { color: var(--accent-hover); }
   .is-scrolled th::after { display: none !important; }
   .cash-table-wrap { display: block !important; }
   .cash-blocks { display: none !important; }
-  .numbers { break-before: page; }
+  .numbers { break-before: page; page: numbers; }
   .grid { font-size: 9pt; table-layout: auto; inline-size: 100% !important; }
   .grid-scroll { inline-size: auto; }
   .grid col.c-label, .grid col.c-month { inline-size: auto; }

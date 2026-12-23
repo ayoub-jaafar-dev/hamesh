@@ -1,51 +1,527 @@
-# Hamesh (هامش)
+# Hamesh · هامش
 
-A free, open-source tool for e-commerce sellers (Moroccan cash-on-delivery sellers first) to
-check their **margin layer by layer**, compare it **quarter over quarter**, and see whether
-their **cash flow** grows with their revenue.
+**شوف المارج ديالك طبقة بطبقة، وواش الكاش فلو كيكبر مع المبيعات.**
+**See your margin layer by layer, and whether your cash grows with your sales.**
 
-It is a static web page. There is no server, no account and no tracking: your numbers are
-stored only in your browser (`localStorage`) and never leave your device.
+أداة مجانية ومفتوحة المصدر للناس اللي كيبيعو أونلاين (خصوصا COD فالمغرب).
+A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers first).
 
-## The idea
+- 🇲🇦 [الدليل الكامل بالدارجة](#darija)
+- 🇬🇧 [Full guide in English](#english)
+- 🎬 Presentation video / فيديو تقديمي: [دارجة](docs/video/hamesh-presentation-darija.mp4) · [English](docs/video/hamesh-presentation-english.mp4)
+- 🛠️ [For developers](#developers)
 
-- **The P&L is not the cash flow.** The P&L says what you earned on paper. Cash flow says
-  what actually reached your pocket. Money can still be at the delivery company, or locked in
-  stock you bought. A healthy shop grows both together.
-- **One month lies.** Stock purchases, payout delays and returns make a single month
-  misleading. Hamesh shows the last **3, 6 and 12 months** side by side.
-- **Peel the margin layer by layer.** Revenue → after product cost (gross margin) → after
-  ads → after shipping & returns → after tools → operating profit → net profit. The
-  waterfall shows what each cost takes out of every 100 you sell.
-- **Every 3 months, sit down and check.** The quarter table shows which layer shrank, in
-  percentage points, and the diagnosis turns it into plain sentences with a concrete
-  "investigate here" hint (CPA and creatives for ads, return rate for shipping, supplier
-  price for product cost, stock and delivery-company payouts for negative cash flow…).
+---
 
-The interface is in Darija (Arabic script, right-to-left) and English. Currency can be MAD,
-USD or EUR (display only, no conversion).
+<a id="darija"></a>
 
-## Run it
+## الدليل بالدارجة
 
-You need Python 3 (for a tiny static server) and, for the tests, Node.js 18 or newer.
+### 1. شنو هو هامش؟
 
-```sh
+هامش صفحة ويب كتخدم فالبراوزر ديالك (Chrome، Firefox، Safari، Edge…)، فالبيسي ولا فالتيليفون.
+كتدخل فيها الأرقام ديال البيزنس ديالك شهر بشهر، وهي كتقول ليك:
+
+- **شحال كيبقى ليك فالأخير** من كل 100 درهم كتبيع، وفين مشات الباقي (البرودوي، الأدز،
+  الليفريزون والروتور، الأدوات، المصاريف الأخرى، الضرائب).
+- **شنو تبدل من ربع لربع** (كل 3 شهور): شمن مصروف كبر، وشمن طبقة من المارج تنقصات.
+- **واش الفلوس دخلات بصح**: الربح فالورق (البيلون) ماشي هو الكاش اللي دخل لجيبك.
+- **تشخيص بجمل واضحة**، مع «فين تقلب» لكل مشكل (مثلا: الأدز طلعو ← شوف الـ CPA والكريياتيف).
+
+علاش؟ حيت بزاف ديال البائعين كيشوفو المبيعات طالعة ويحسابليهم كلشي مزيان، والفلوس ما كايناش.
+هامش مبني على 3 قواعد:
+
+1. **البيلون ماشي هو الكاش فلو.** الفلوس تقدر تكون باقا عند شركة الليفريزون، ولا محبوسة فالستوك.
+2. **شهر واحد كيكذب.** الستوك والروتور كيخلطو الشهر. داكشي علاش كتشوف آخر 3، 6 و 12 شهر.
+3. **قشّر المارج طبقة بطبقة، وكل 3 شهور گلس وشوف شمن طبقة تنقصات.**
+
+### 2. شنو كيعطيك هامش، وشنو ما كيعطيكش
+
+| ✅ كيعطيك | ❌ ما كيعطيكش |
+|---|---|
+| المارج طبقة بطبقة، بالدرهم وبالنسبة | ماشي محاسب، وماشي استشارة ديال الضرائب |
+| مقارنة الأرباع بالنقط (أخضر = مزيان، حمر = خايب) | ما مربوطش مع Shopify ولا YouCan: كتدخل الأرقام بيدك |
+| الكاش فلو حدا الربح فالورق، ونسبة التحصيل | ما كيبدلش العملات (MAD، USD، EUR غير للعرض) |
+| تشخيص بالدارجة ولا بالإنجليزية، مع فين تقلب | ما كيسنكرونيزيش بين الأجهزة: خاصك تصدر وتستورد |
+| نسخة احتياطية JSON و CSV (إكسيل، Google Sheets) | ما كيصلحش الأرقام الغالطين: النتيجة على قد الأرقام اللي دخلتي |
+| بلا حساب، بلا تسجيل، بلا إشهار، مجاني | ما كيعطيكش نصائح باش تخلص ضرائب قل |
+
+### 3. الطريقة الساهلة: تحلو من الإنترنت
+
+إلا كان الموقع منشور، حل هاد الرابط فالبراوزر وصافي:
+
+**https://ayoub-jaafar-dev.github.io/hamesh/**
+
+ما خاصك تيليشارجي والو، ما خاصك حتى حساب. الأرقام اللي كتدخل كيتسجلو غير فالبراوزر ديالك،
+ما كيمشيو لحتى سيرفور.
+
+> ملاحظة: الرابط كيخدم غير ملي يكون المشروع (الريبو) **public** فـ GitHub والـ GitHub Pages
+> مفعّلة. إلا حليتيه وطلع ليك خطأ 404، استعمل الطريقة 2.
+
+### 4. الطريقة 2: تيليشارجيه وتخدمو فالبيسي ديالك (بلا إنترنت)
+
+هادي كتاخد 10 دقايق أول مرة. من بعد، كتخدم بزوج كليكات.
+
+#### 4.1 تيليشارجي الملفات
+
+1. حل صفحة المشروع: https://github.com/ayoub-jaafar-dev/hamesh
+2. ضغط على الزر الأخضر **Code**، ومن بعد على **Download ZIP**.
+3. لقا الملف `hamesh-main.zip` فـ «Téléchargements / Downloads».
+4. حل الـ ZIP:
+   - **Windows**: كليك يمين على الملف ← **Extraire tout… / Extract All…** ← **Extraire**.
+   - **Mac**: دوبل كليك على الملف، كيتحل بوحدو.
+5. دخل للدوسي اللي خرج حتى تشوف فيه الملف `index.html` والدوسي `src`.
+   (فـ Windows مرات كيكون دوسي `hamesh-main` وسط دوسي `hamesh-main` آخر: دخل حتى تلقا `index.html`.)
+
+#### 4.2 علاش ما يكفيش تضغط جوج مرات على `index.html`؟
+
+إلا حليتي `index.html` نيشان بدوبل كليك، غادي تطلع ليك **صفحة خاوية ولا ناقصة**. البراوزر كيمنع
+الملفات ديال الجافاسكريبت تخدم من `file://` باش يحميك. خاص الصفحة تتحل من «سيرفور صغير» فالبيسي
+ديالك. ما تخافش، هادشي ساهل، والسيرفور كيبقى غير عندك (ما كيبانش للناس).
+
+#### 4.3 دير Python (مرة وحدة فالعمر)
+
+Python برنامج مجاني، كنستعملوه غير باش نخدمو السيرفور الصغير.
+
+- **Windows**:
+  1. حل https://www.python.org/downloads/ وضغط على **Download Python 3…**.
+  2. حل الملف اللي تيليشارجيتي.
+  3. **مهم بزاف:** قبل ما تضغط Install، علّم على الخانة **Add python.exe to PATH** اللي لتحت.
+  4. ضغط **Install Now** وتسنا حتى يسالي.
+- **Mac**:
+  1. حل https://www.python.org/downloads/ وتيليشارجي النسخة ديال macOS.
+  2. حل الملف `.pkg` وتبع الخطوات (Continue… Install).
+- **Linux**: Python 3 غالبا كاين ديجا.
+
+باش تتأكد: حل «Invite de commandes / Command Prompt» (Windows) ولا «Terminal» (Mac)، وكتب:
+
+```bash
+python --version
+```
+
+فـ Mac كتب `python3 --version`. خاص يطلع ليك شي حاجة بحال `Python 3.12.1`.
+
+#### 4.4 خدم هامش
+
+**فـ Windows:**
+
+1. حل الدوسي اللي فيه `index.html` (بالـ Explorateur ديال Windows).
+2. ضغط مرة وحدة فوق، فالبلاصة اللي مكتوب فيها الطريق ديال الدوسي (la barre d'adresse).
+3. مسح داكشي اللي مكتوب، كتب `cmd` وضغط **Entrée**. غادي تتحل نافذة كحلة فهاد الدوسي.
+4. كتب هاد الأمر وضغط **Entrée**:
+
+   ```bash
+   python -m http.server 8080
+   ```
+
+   إلا قال ليك `python` ما معروفش، جرب:
+
+   ```bash
+   py -m http.server 8080
+   ```
+
+5. خلي هاد النافذة محلولة (إلا سديتيها، هامش كيحبس).
+
+**فـ Mac:**
+
+1. حل **Terminal** (Cmd + Espace، كتب Terminal، Entrée).
+2. كتب `cd ` (cd ومن بعدها espace)، ومن بعد جر الدوسي ديال هامش بالسوري وطلقو فوسط الـ Terminal،
+   وضغط **Entrée**.
+3. كتب هاد الأمر وضغط **Entrée**:
+
+   ```bash
+   python3 -m http.server 8080
+   ```
+
+4. خلي الـ Terminal محلول.
+
+**من بعد (Windows ولا Mac):** حل البراوزر وكتب فالخانة ديال العنوان:
+
+**http://localhost:8080**
+
+هاهو هامش خدام. 🎉
+
+- **باش تحبسو**: رجع للنافذة الكحلة وضغط **Ctrl + C** (ولا سدها).
+- **المرة الجاية**: عاود غير الخطوات ديال 4.4 (ما خاصكش تعاود تيليشارجي ولا تدير Python).
+- **ديما استعمل نفس العنوان** `http://localhost:8080`: البراوزر كيسجل الأرقام على حساب العنوان.
+  إلا بدلتي `8080` بـ `8081`، غادي تبان ليك الصفحة خاوية (الأرقام ما مشاوش، غير راهم فالعنوان القديم).
+
+### 5. كيفاش تخدم بهامش، خطوة بخطوة
+
+#### 5.1 أول مرة
+
+ملي تحل هامش أول مرة، كتبان ليك صفحة فيها 3 خطوات وجوج أزرار:
+
+- **«جرب بأرقام مثال»**: كيعمر 12 شهر ديال متجر COD مغربي (مثال، ماشي أرقام حقيقية). أحسن
+  طريقة باش تفهم الأداة فدقيقة. فالمثال، الربع الأخير فيه مشكل باين: الأدز طلعو، الروتور كثرو،
+  والكاش فلو ولّا ناقص (−54,100 DH) واخا المبيعات طلعو بـ +17.7%.
+- **«بدا بالأرقام ديالي»**: كيديك للجدول باش تدخل الأرقام ديالك.
+
+فالفوق على اليسار (فالدارجة)، كاين:
+
+- **دارجة / EN**: باش تبدل اللغة.
+- **MAD / USD / EUR**: العملة اللي كتبان مع الأرقام (غير للعرض، ما كيتحسب حتى تحويل).
+
+#### 5.2 دخل الأرقام ديالك («الأرقام ديالي»)
+
+الجدول: كل **سطر** خانة (شيفر دافير، الأدز…)، وكل **عمود** شهر.
+
+- **«+ زيد شهر»**: كيزيد الشهر اللي من بعد آخر شهر. (أول شهر كيكون الشهر الحالي.)
+- **بدل الشهر**: ضغط على سمية الشهر فوق العمود، واختار الشهر الصحيح.
+- **مسح شهر**: ضغط على البوبيل 🗑 تحت سمية الشهر (كيسولك قبل، وتقدر «رجعها» من بعد).
+- **علامة ؟** حدا كل خانة: كتشرح ليك شنو خاصك تحط فيها.
+- **كيتسجل بوحدو**: كل رقم كتكتبو كيتسجل دغيا فالبراوزر. ما كاينش زر «Enregistrer».
+- الأرقام تقدر تكتبهم `12000` ولا `12 000` ولا `12,000`. الفاصلة العشرية: `12.5` ولا `12,5`.
+  ما تكتبش `DH` وسط الخانة، وما كيتقبلش رقم سالب.
+- **خانة خاوية** ماشي هي **0**: خاوية = «ما دخلتيش هاد الرقم». شهر كيتحسب «فيه أرقام» غير إلا
+  دخلتي فيه **الشيفر دافير**.
+
+| الخانة | شنو تحط فيها (فهاد الشهر) |
+|---|---|
+| شيفر دافير | المبيعات ديال الكوموندات اللي **توصلات بصح**. ما تحسبش اللي رجعو ولا اللي باقين فالطريق. |
+| ثمن البرودوي | شحال كلفوك البرودويات **اللي تباعو** (الشرا + الجلب والديوانة). ماشي كاع السلعة اللي شريتي. |
+| الأدز | كاع الإشهار: فيسبوك/إنستا، تيك توك، غوغل، أنفلوانسرز. |
+| الليفريزون والروتور | مصاريف الليفريزون + فري ديال COD + شحال خسرتي فالكوموندات اللي رجعو. |
+| الأدوات والأبونمونات | Shopify/YouCan، الأبليكاسيونات، الدومين، الكونفيرماسيون… |
+| مصاريف أخرى | الخلصة، الكرا، الفريلانسرز، التصاور… |
+| الضرائب | الضرائب اللي خلصتي. إلا ما عرفتيش، سول محاسب. |
+| الفلوس اللي دخلات | الفلوس اللي **وصلاتك بصح**: تحويلات شركة الليفريزون، الكاش، الكارط. |
+| الفلوس اللي خرجات | **كاع** الفلوس اللي خرجو: شرا السلعة (حتى اللي باقا فالستوك)، الأدز، الخلصة… كلشي. |
+| الكوموندات / المكونفيرميين / اللي توصلات | (اختياري) عدد الكوموندات، باش تشوف نسبة الكونفيرماسيون والتوصيل. |
+
+نصيحة: خود الأرقام من الداشبورد ديال Shopify/YouCan، من الفاكتورات ديال شركة الليفريزون، ومن
+الكونط البنكي. ماشي مشكل إلا كانو تقريبيين، المهم تبقى ديما كتحسب بنفس الطريقة.
+
+#### 5.3 قرا النتائج
+
+الأقسام كيبانو فوق الجدول (وكاين أزرار فالفوق باش تمشي لكل قسم):
+
+1. **الملخص**: آخر 3، 6 و 12 شهر: الشيفر دافير، الربح الصافي %، والكاش فلو (أخضر = موجب،
+   حمر = ناقص). «غير 2 من 3 شهور فيهم أرقام» معناها ناقصين شهور.
+2. **التشخيص**: «شنو تبدل: الربع X مقارنة مع الربع Y». كل ملاحظة فيها:
+   - **عاجل** (حمر)، **رد البال** (صفر)، ولا **معلومة**؛
+   - جملة كتشرح شنو وقع بالأرقام؛
+   - **«فين تقلب»**: فين تبدا التحقيق؛
+   - زر «شوف فالجدول / فالمارج» كيديك للرقم.
+   إلا ما كاين حتى مشكل كبير، كتبان «ما بان حتى مشكل كبير».
+3. **المارج طبقة بطبقة**: من الشيفر دافير (100%) حتى الربح الصافي. كل طبقة كتبين شحال بقا،
+   والجزء المخطط هو اللي داه المصروف. على الجنب: «على كل 100 درهم كتبيع، كيبقاو ليك X درهم».
+   تقدر تختار الربع من القائمة.
+4. **مقارنة الأرباع**: جدول، كل عمود ربع. تحت كل رقم كاين التبدل بالنقط مقارنة مع الربع اللي
+   قبل: **أخضر = مزيان ليك، حمر = خايب**. فالمصاريف، إلا طلعو راه خايب.
+5. **الكاش فلو مقابل البيلون**: لكل ربع: الربح فالورق، الكاش اللي تحرك، نمو الشيفر دافير، تبدل
+   الكاش فلو، ونسبة التحصيل (شحال من الشيفر دافير وصلك كاش؛ تحت 80% كتبان «ناقصة»).
+
+**الربع الناقص:** إلا كان الربع الأخير فيه غير شهر ولا جوج (مثلا راك فنص الربع)، كيبان عليه
+«ناقص: 1 من 3 شهور». النمو ديال المبيعات والكاش كيتحسب **بالمعدل ديال الشهر** باش ما يبانش ليك
+نقص كذاب. والتشخيص كيقارن **آخر جوج أرباع كاملين**، وكيقول ليك هادشي.
+
+**الكاش من موجب لناقص:** إلا كان الكاش فلو +31,000 DH وولّا −54,100 DH، هامش ما كيعطيكش نسبة
+بحال −274.5% (ما عندها معنى)، كيكتب ليك «من +31,000 DH لـ −54,100 DH».
+
+#### 5.4 الروتين ديال كل 3 شهور (10 دقايق)
+
+1. كمل الأرقام ديال الشهور اللي فاتو.
+2. قرا **التشخيص** من الفوق للتحت. بدا بـ «عاجل».
+3. حل **مقارنة الأرباع** وشوف الطبقة اللي فيها أكبر حمر.
+4. شوف **الكاش فلو**: واش الكاش كيكبر مع المبيعات؟ إلا لا، شوف الستوك والفلوس اللي عند الليفريزون.
+5. اختار حاجة وحدة تصلحها هاد الربع، وصدر نسخة JSON.
+
+#### 5.5 النسخة الاحتياطية، النقل، والمسح
+
+- **«صدر» ← «JSON (نسخة احتياطية)»**: كيتيليشارجا ملف `hamesh-AAAA-MM-JJ.json` فيه كلشي.
+  دير هادشي مرة فالشهر على الأقل، وخبي الملف فشي بلاصة مزيانة (Google Drive، USB…).
+- **«صدر» ← «CSV»**: باش تحل الأرقام فـ Excel ولا Google Sheets.
+- **«استورد»**: اختار ملف JSON ولا CSV. **رد البال: كيبدل الأرقام اللي كاينين دابا** (كيسولك قبل).
+  بهادي تنقل الأرقام من بيسي لبيسي آخر، ولا من البيسي للتيليفون.
+- **«مسح كلشي»**: كيمسح كاع الشهور من هاد الجهاز (كيسولك قبل، وكيقترح عليك تصدر JSON قبل).
+
+#### 5.6 فالتيليفون والطباعة
+
+- فالتيليفون، الجداول كيتسحبو للجنب باش تشوف كاع الشهور.
+- **باش تطبع ولا تدير PDF**: Ctrl + P (Mac: Cmd + P) ← «Enregistrer en PDF». الطباعة كتخرج تقرير
+  نقي (بلا أزرار)، وجدول الأرقام كيخرج فصفحة بالعرض.
+
+### 6. الخصوصية والأمان
+
+- الأرقام ديالك **ما كيخرجوش من الجهاز ديالك**. ما كاين لا سيرفور، لا حساب، لا تتبع، لا إشهار.
+  الصفحة ما كتصيفط حتى طلب للإنترنت (كتستعمل الخطوط ديال الجهاز ديالك، والأيقونات راهم وسط الصفحة).
+- كيتسجلو فالبراوزر (`localStorage`). **إلا مسحتي البيانات ديال البراوزر، ولا خدمتي بـ «navigation
+  privée»، الأرقام كيمشيو.** داكشي علاش صدر JSON من وقت لوقت.
+- كل براوزر وكل عنوان عندو الأرقام ديالو: Chrome ماشي هو Firefox، و `localhost:8080` ماشي هو
+  الرابط ديال الإنترنت.
+- الصفحة محمية بـ Content-Security-Policy: ما كتقبل حتى سكريبت من برا، والملفات اللي كتستورد
+  كيتفحصو قبل ما يدخلو.
+- هامش ماشي استشارة محاسبة ولا ضرائب. للقرارات المهمة، سول محاسب.
+
+### 7. مشاكل وحلول
+
+| المشكل | الحل |
+|---|---|
+| الصفحة خاوية ولا بلا ستيل | حليتي `index.html` بدوبل كليك. استعمل `http://localhost:8080` (شوف 4.4). |
+| `'python' n'est pas reconnu…` | جرب `py -m http.server 8080`. إلا ما خدمش، عاود دير Python وعلّم **Add python.exe to PATH**. |
+| `Address already in use` / `OSError` | البور 8080 مشغول. سد النافذة القديمة، ولا استعمل `8081` (وحل `http://localhost:8081`). |
+| الأرقام ديالي مشاو! | واش نفس البراوزر؟ نفس العنوان والبور؟ ماشي navigation privée؟ إلا عندك JSON، دير «استورد». |
+| «ما قدرناش نقراو الملف» | الملف خاص يكون JSON ولا CSV ديال هامش. الشهر يتكتب `2026-03`، والأرقام ما يكونوش سالبين. الرسالة كتقول ليك السطر والخانة. |
+| بغيت نخدم بيه فبيسي آخر | صدر JSON، نقلو، وفالبيسي الآخر دير «استورد». |
+
+---
+
+<a id="english"></a>
+
+## Guide in English
+
+### 1. What is Hamesh?
+
+Hamesh is a web page that runs in your browser (Chrome, Firefox, Safari, Edge…), on a computer or a
+phone. You type your shop's numbers month by month, and it tells you:
+
+- **how much you keep** from every 100 you sell, and where the rest goes (product cost, ads,
+  shipping & returns, tools, other expenses, taxes);
+- **what changed quarter over quarter** (every 3 months): which cost grew, which margin layer shrank;
+- **whether the money really came in**: profit on paper (P&L) is not the cash that reached you;
+- **a diagnosis in plain sentences**, each with "where to look" (e.g. ads went up → check CPA and
+  creatives).
+
+It is built on three rules:
+
+1. **The P&L is not the cash flow.** Money can still be at the delivery company, or locked in stock.
+2. **One month lies.** Stock purchases and returns distort a single month, so look at 3, 6 and 12 months.
+3. **Peel the margin layer by layer, and every 3 months check which layer shrank.**
+
+### 2. What it gives you, and what it doesn't
+
+| ✅ It gives you | ❌ It does not |
+|---|---|
+| Your margin layer by layer, in money and % | Replace an accountant or give tax advice |
+| Quarter comparison in points (green = better, red = worse) | Connect to Shopify or YouCan: you type the numbers |
+| Cash flow next to profit on paper, and the collection rate | Convert currencies (MAD, USD, EUR are display only) |
+| A diagnosis in Darija or English, with where to look | Sync between devices: you export and import |
+| JSON and CSV backups (Excel, Google Sheets) | Fix wrong numbers: the result is only as good as what you enter |
+| No account, no sign-up, no ads, free | Give tips to pay less tax |
+
+### 3. The easy way: open it online
+
+If the site is published, just open:
+
+**https://ayoub-jaafar-dev.github.io/hamesh/**
+
+Nothing to install, no account. Your numbers are stored only in your browser.
+
+> The link works only when the repository is **public** on GitHub and GitHub Pages is enabled.
+> If you get a 404 page, use method 2.
+
+### 4. Method 2: download it and run it on your computer (works offline)
+
+About 10 minutes the first time, then two clicks.
+
+#### 4.1 Download the files
+
+1. Open https://github.com/ayoub-jaafar-dev/hamesh
+2. Click the green **Code** button, then **Download ZIP**.
+3. Find `hamesh-main.zip` in your Downloads folder.
+4. Unzip it:
+   - **Windows**: right-click the file → **Extract All…** → **Extract**.
+   - **Mac**: double-click the file.
+5. Open the folder until you see `index.html` and the `src` folder. (On Windows there may be a
+   `hamesh-main` folder inside another `hamesh-main` folder.)
+
+#### 4.2 Why double-clicking `index.html` is not enough
+
+Opened directly (a `file://` address), the page stays **blank or broken**: browsers block
+JavaScript modules from `file://` for your safety. The page must be served by a small local server
+on your computer. It is easy, and it is only visible to you.
+
+#### 4.3 Install Python (once)
+
+Python is free; we only use it to run that small server.
+
+- **Windows**: go to https://www.python.org/downloads/, click **Download Python 3…**, open the
+  installer, **tick "Add python.exe to PATH"** at the bottom (important!), then **Install Now**.
+- **Mac**: download the macOS installer from https://www.python.org/downloads/, open the `.pkg`
+  and follow the steps.
+- **Linux**: Python 3 is usually already installed.
+
+To check, open Command Prompt (Windows) or Terminal (Mac) and type `python --version`
+(Mac: `python3 --version`). You should see something like `Python 3.12.1`.
+
+#### 4.4 Start Hamesh
+
+**Windows:**
+
+1. Open the folder that contains `index.html` in File Explorer.
+2. Click once in the address bar at the top (where the folder path is shown).
+3. Replace the text with `cmd` and press **Enter**. A black window opens in that folder.
+4. Type this and press **Enter**:
+
+   ```bash
+   python -m http.server 8080
+   ```
+
+   If `python` is not recognized, try:
+
+   ```bash
+   py -m http.server 8080
+   ```
+
+5. Keep this window open (closing it stops Hamesh).
+
+**Mac:**
+
+1. Open **Terminal** (Cmd + Space, type Terminal, Enter).
+2. Type `cd ` (with a space), drag the Hamesh folder into the Terminal window, press **Enter**.
+3. Type this and press **Enter**:
+
+   ```bash
+   python3 -m http.server 8080
+   ```
+
+4. Keep Terminal open.
+
+**Then (Windows or Mac):** open your browser and go to **http://localhost:8080**. Done. 🎉
+
+- **To stop**: go back to the black window and press **Ctrl + C** (or close it).
+- **Next time**: repeat step 4.4 only.
+- **Always use the same address** `http://localhost:8080`. The browser stores your numbers per
+  address: with `8081` instead of `8080` the page looks empty (your numbers are still under the
+  old address).
+
+### 5. Using Hamesh, step by step
+
+#### 5.1 First visit
+
+You see three steps and two buttons:
+
+- **Load example data**: fills in 12 months of a Moroccan COD shop (made-up numbers). The fastest
+  way to understand the tool. In the example, the last quarter has a visible problem: ads and returns
+  went up and cash flow turned negative (−54,100 DH) although sales grew +17.7%.
+- **Start with my numbers**: takes you to the table.
+
+At the top: **دارجة / EN** switches the language; **MAD / USD / EUR** sets the currency shown
+(display only, no conversion).
+
+#### 5.2 Enter your numbers ("My numbers")
+
+Each **row** is a field, each **column** is a month.
+
+- **+ Add month** adds the month after the last one (the first month is the current month).
+- **Change a month**: click the month name at the top of the column.
+- **Delete a month**: click the bin 🗑 under the month name (it asks first, and you can Undo).
+- **?** next to each field explains what to put in it.
+- **Autosave**: every number is saved immediately in your browser. There is no Save button.
+- Numbers can be typed `12000`, `12 000` or `12,000`; decimals `12.5` or `12,5`. Don't type `DH`
+  in a cell; negative numbers are refused.
+- **Empty is not 0**: empty means "not entered". A month counts as "with data" only when its
+  **revenue** is entered.
+
+| Field | What to put (for that month) |
+|---|---|
+| Revenue | Sales of orders **actually delivered**. Not returned orders, not orders still on the way. |
+| Product cost | Cost of the products **sold** (purchase + import and customs). Not all the stock you bought. |
+| Ad spend | All advertising: Facebook/Instagram, TikTok, Google, influencers. |
+| Shipping & returns | Delivery fees + COD fees + what you lost on returned orders. |
+| Tools & subscriptions | Shopify/YouCan, apps, domain, confirmation service… |
+| Other expenses | Salaries, rent, freelancers, photos… |
+| Taxes | Taxes paid. If unsure, ask an accountant. |
+| Cash in | Money that **really reached you**: delivery-company payouts, cash, card. |
+| Cash out | **All** money that left: stock purchases (even stock not sold yet), ads, salaries… everything. |
+| Orders / Confirmed / Delivered | (Optional) order counts, for the confirmation and delivery rates. |
+
+Tip: take the numbers from your Shopify/YouCan dashboard, the delivery company's invoices and your
+bank statement. Approximate is fine; just measure the same way every month.
+
+#### 5.3 Read the results
+
+The sections appear above the table (the buttons at the top jump to each one):
+
+1. **Overview**: last 3, 6 and 12 months: revenue, net margin %, cash flow (green = positive,
+   red = negative). "Only 2 of 3 months with data" means months are missing.
+2. **Diagnosis**: "What changed: quarter X vs quarter Y". Each finding has a level (**Urgent**,
+   **Watch**, **Note**), a sentence with the numbers, **"Investigate here"**, and a button that
+   takes you to the number. No big problem → "No big problem between this quarter and the last".
+3. **Margin, layer by layer**: from revenue (100%) down to net profit. The striped part of each bar
+   is what that cost took. On the side: "For every 100 you sell, X stays with you". Pick the
+   quarter from the list.
+4. **Quarter comparison**: one column per quarter, with the change in points vs the previous
+   quarter. **Green = better for you, red = worse.** For costs, going up is worse.
+5. **Cash flow vs P&L**: per quarter: profit on paper, cash that moved, revenue growth, cash flow
+   change, and collection rate (how much of revenue reached you as cash; under 80% shows "low").
+
+**Partial quarter:** if the latest quarter has only 1 or 2 months (you are mid-quarter), it is
+tagged "partial: 1/3 months". Revenue and cash growth are compared **per month on average**, so no
+fake drop appears, and the diagnosis compares **the last two complete quarters** and says so.
+
+**Cash flow from positive to negative:** if cash flow goes from +31,000 DH to −54,100 DH, Hamesh
+does not show a meaningless "−274.5%"; it writes "from +31,000 DH to −54,100 DH".
+
+#### 5.4 The every-3-months routine (10 minutes)
+
+1. Finish entering the past months.
+2. Read the **Diagnosis** top to bottom, starting with "Urgent".
+3. Open the **Quarter comparison** and find the layer with the most red.
+4. Check **Cash flow**: is cash growing with sales? If not, look at stock and money held by the
+   delivery company.
+5. Pick one thing to fix this quarter, and export a JSON backup.
+
+#### 5.5 Backup, moving, clearing
+
+- **Export → JSON (backup)** downloads `hamesh-YYYY-MM-DD.json` with everything. Do it at least
+  monthly and keep the file somewhere safe (Google Drive, USB stick…).
+- **Export → CSV** to open the numbers in Excel or Google Sheets.
+- **Import**: pick a JSON or CSV file. **It replaces your current numbers** (it asks first).
+  This is how you move your numbers to another computer, or to your phone.
+- **Clear all** deletes every month from this device (it asks first and offers to export JSON).
+
+#### 5.6 Phone and printing
+
+- On a phone, swipe the tables sideways to see all months.
+- **Print or PDF**: Ctrl + P (Mac: Cmd + P) → "Save as PDF". The print view is a clean report
+  (no buttons), and the numbers table prints on a landscape page.
+
+### 6. Privacy and security
+
+- Your numbers **never leave your device**: no server, no account, no tracking, no ads. The page
+  makes no network requests (it uses your device's own fonts; icons are built into the page).
+- Data is kept in your browser's `localStorage`. **Clearing browser data, or using a private
+  window, deletes it.** Export a JSON backup from time to time.
+- Each browser and each address has its own data: Chrome is not Firefox, and `localhost:8080` is not
+  the online link.
+- The page has a strict Content-Security-Policy (no outside scripts), and imported files are
+  validated before use.
+- Hamesh helps you read your numbers. It is not accounting or tax advice. For important decisions,
+  ask an accountant.
+
+### 7. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Blank or unstyled page | You opened `index.html` directly. Use `http://localhost:8080` (see 4.4). |
+| `'python' is not recognized…` | Try `py -m http.server 8080`. Otherwise reinstall Python and tick **Add python.exe to PATH**. |
+| `Address already in use` / `OSError` | Port 8080 is busy. Close the old window, or use `8081` (and open `http://localhost:8081`). |
+| My numbers are gone! | Same browser? Same address and port? Not a private window? If you have a JSON backup, use Import. |
+| "Couldn't read the file" | The file must be a Hamesh JSON or CSV. Months are written `2026-03`; numbers can't be negative. The message names the line and the field. |
+| I want to use it on another computer | Export JSON, copy the file, and Import it on the other computer. |
+
+---
+
+<a id="developers"></a>
+
+## For developers
+
+Static site: `index.html` + ES modules in `src/` + `src/styles.css`. No build step, no
+framework, no dependencies, no network requests. Specs: [SPEC.md](SPEC.md) (product and
+formulas), [DESIGN.md](DESIGN.md) (design system and all UI strings). Darija strings for review:
+[DARIJA_REVIEW.md](DARIJA_REVIEW.md).
+
+```bash
 npm start        # python3 -m http.server 8080
 ```
 
-Then open <http://localhost:8080>. Any static server works; ES modules need `http://`, not
-`file://`.
-
-Click **Load example data** to see 12 months of a realistic COD shop, or start typing your
-own numbers in **My numbers**.
-
-## Run the tests
-
-```sh
-npm test         # node --test tests/*.test.js
+```bash
+npm test         # node --test tests/*.test.js (Node 18+; CI uses Node 22)
 ```
 
-## CSV format
+### CSV format
 
 Export and import use the same format. The first line is the header; one row per month:
 
@@ -55,70 +531,47 @@ month,revenue,productCost,ads,shipping,tools,expenses,tax,cashIn,cashOut,orders,
 2026-02,66500,21600,13900,5900,2400,6000,950,61600,54100,478,335,243
 ```
 
-- `month` is required, as `YYYY-MM`. Every other column is optional and can be in any
-  order; unknown columns are ignored.
+- `month` is required, as `YYYY-MM`. Every other column is optional and can be in any order;
+  unknown columns are ignored.
 - An empty cell means "not entered" (different from `0`).
 - `;` works as a separator too (Excel in French locales). Numbers may use spaces or `,` as
   thousands separators, `.` or `,` as the decimal mark, and may carry `MAD`, `DH`, `$` or `€`.
-  Negative numbers are rejected.
-
-| column | what to put |
-|---|---|
-| revenue | Sales of orders actually **delivered** that month |
-| productCost | Cost of the products sold (purchase + import and customs) |
-| ads | Ad spend (Meta, TikTok, Google, influencers) |
-| shipping | Delivery fees + COD fees + cost of returned orders |
-| tools | Tools and subscriptions (Shopify/YouCan, apps, confirmation service…) |
-| expenses | Other business expenses (salaries, rent, freelancers…) |
-| tax | Taxes paid |
-| cashIn | Money that really arrived (delivery-company payouts, cash, card) |
-| cashOut | All money that really left (stock purchases, ads, salaries… everything) |
-| orders, confirmed, delivered | Optional COD funnel counts |
+  Negative numbers are rejected (in CSV and in JSON imports).
 
 JSON export (`hamesh-YYYY-MM-DD.json`) is a full backup, including currency and language.
 
-## Privacy
-
-- No network requests: no CDN, no fonts, no analytics.
-- Data is kept in your browser's `localStorage` under the key `hamesh:v1`. Clearing your
-  browser data deletes it, so export a JSON backup from time to time.
-
-Hamesh helps you read your numbers. It is not accounting or tax advice. For important
-decisions, ask an accountant.
-
-## Project layout
+### Project layout
 
 ```
-index.html          the page
-src/styles.css      design tokens and components (see DESIGN.md)
-src/app.js          state, rendering, events
-src/ui/             report sections, data grid, toasts and dialogs
-src/i18n.js         every UI string, Darija and English
-src/calc.js         calculation engine (pure functions)
-src/format.js       number, money and percentage formatting
-src/storage.js      localStorage, JSON and CSV import/export
-src/sample.js       example data
-tests/              node:test unit tests
-SPEC.md, DESIGN.md  product and design specs
+index.html            the page (CSP and referrer policy in <head>)
+src/styles.css        design tokens and components (see DESIGN.md)
+src/app.js            state, rendering, events
+src/ui/               report sections, data grid, toasts and dialogs
+src/i18n.js           every UI string, Darija and English
+src/calc.js           calculation engine (pure functions)
+src/format.js         number, money and percentage formatting
+src/storage.js        localStorage, JSON and CSV import/export (validated)
+src/sample.js         example data
+tests/                node:test unit tests
+docs/video/           presentation videos (Darija, English)
+docs/presentation/    the slide deck the videos are rendered from
 ```
 
-Pushing to `main` runs the tests and deploys the site to GitHub Pages
-(`.github/workflows/pages.yml`).
+### Security
 
-## بالدارجة
+- Content-Security-Policy meta tag: `default-src 'none'; script-src 'self'; style-src 'self'
+  'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'`, plus
+  `referrer: no-referrer`.
+- All imported or stored data is normalized (month ids `YYYY-MM`, numbers ≥ 0, unknown fields
+  dropped); every dynamic value inserted as HTML is escaped; CSV export cannot start a cell with
+  `= + - @`. Regression tests: `tests/security.test.js`.
+- CI (`.github/workflows/pages.yml`): no default token permissions, per-job least privilege,
+  actions pinned to commit SHAs, `persist-credentials: false`.
 
-**هامش** أداة مجانية ومفتوحة المصدر للناس اللي كيبيعو أونلاين (خصوصا COD فالمغرب). كتعاونك
-تشوف المارج ديالك طبقة بطبقة، تقارن كل 3 شهور شمن طبقة تنقصات، وتعرف واش الكاش فلو كيكبر مع
-المبيعات.
+### Deploy
 
-- البيلون ماشي هو الكاش فلو: الربح فالورق ماشي هو الفلوس اللي دخلات لجيبك.
-- شهر واحد كيكذب بسبب الستوك، داكشي علاش كنشوفو 3، 6 و12 شهر.
-- الأرقام ديالك ما كيخرجوش من الجهاز ديالك، كيتسجلو غير فالبراوزر.
-
-باش تخدمها: `npm start` ومن بعد حل <http://localhost:8080>. ضغط على «جرب بأرقام مثال» باش
-تشوف مثال ديال 12 شهر.
-
-هامش ماشي استشارة محاسبة ولا ضرائب. للقرارات المهمة، سول محاسب.
+Pushing to `main` runs the tests and deploys the site to GitHub Pages. On a free GitHub plan,
+Pages only serves **public** repositories; enable it in *Settings → Pages → Source: GitHub Actions*.
 
 ## License
 

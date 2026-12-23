@@ -96,7 +96,12 @@ export const STRINGS = {
     "diag.cashLagging": "الشيفر دافير تبدل بـ {revenueGrowth} والكاش فلو تبدل بـ {cashGrowth}. الفلوس ما تابعاش المبيعات.",
     "diag.lowCollection": "غير {value} من الشيفر دافير اللي وصلك كاش.",
     "diag.deliveryDown": "نسبة الكوموندات اللي توصلات نزلات من {from} حتى {to}.",
+    "diag.noRevenue": "الشيفر دافير ديال هاد الربع 0، داكشي علاش ما نقدروش نحسبو المارج. المصاريف ديالو: {costs}.",
     "diag.healthy": "ما بان حتى مشكل كبير بين هاد الربع واللي قبلو. كمل تراقب كل 3 شهور.",
+    "diag.cashLaggingAmount": "الشيفر دافير تبدل بـ {revenueGrowth}، والكاش فلو مشى من {from} لـ {to}{unit}. الفلوس ما تابعاش المبيعات.",
+    "diag.partialSkip": "{quarter} باقي ما كملش ({n} من {total} شهور فيهم أرقام)، داكشي علاش كنقارنو آخر جوج أرباع كاملين.",
+    "diag.partialAvg": "{quarter} باقي ما كملش ({n} من {total} شهور فيهم أرقام)، داكشي علاش الشيفر دافير والكاش كيتقارنو بالمعدل ديال الشهر. النتيجة تقدر تبدل حتى يكمل الربع.",
+    "unit.perMonth": " فالشهر",
 
     "hint.productCost": "شوف ثمن الفورنيسور واش طلع، مصاريف الجلب والديوانة، والسلعة اللي تخسرات ولا ضاعت.",
     "hint.ads": "شوف الـ CPA (شحال كتخلص على كل كوموند)، واش الكريياتيف عياو، والـ ROAS ديال كل كومبانيا.",
@@ -109,6 +114,7 @@ export const STRINGS = {
     "hint.cashLagging": "الفلوس تقدر تكون محبوسة فالستوك ولا عند شركة الليفريزون. قارن الكاش اللي دخل مع الكوموندات اللي توصلات.",
     "hint.lowCollection": "طلب من شركة الليفريزون الكشف ديال الحساب وقارنو مع الكوموندات اللي توصلات.",
     "hint.deliveryDown": "شوف الكونفيرماسيون (واش الكليان جديين؟)، المدن اللي فيها بزاف ديال الروتور، والوقت ديال الليفريزون.",
+    "hint.noRevenue": "تأكد واش دخلتي الشيفر دافير ديال كل شهر (المبيعات ديال الكوموندات اللي توصلات). إلا كان بصح 0، شوف علاش المصاريف خدامة بلا مبيعات.",
 
     "wf.title": "المارج طبقة بطبقة",
     "wf.subtitle": "منين كيمشي كل درهم من الشيفر دافير.",
@@ -127,12 +133,15 @@ export const STRINGS = {
     "q.up": "طلع",
     "q.down": "نزل",
     "q.metric": "الطبقة", // added (corner header)
+    "q.partial": "ناقص: {n} من {total} شهور",
+    "q.avgNote": "الربع الناقص كيتقارن بالمعدل ديال الشهر، ماشي بالمجموع.",
 
     "cash.title": "الكاش فلو مقابل البيلون",
     "cash.profit": "الربح فالورق",
     "cash.net": "الكاش اللي تحرك",
     "cash.revGrowth": "نمو الشيفر دافير",
-    "cash.cashGrowth": "نمو الكاش فلو",
+    "cash.cashGrowth": "تبدل الكاش فلو",
+    "cash.fromTo": "من {from} لـ {to}",
     "cash.collection": "نسبة التحصيل",
     "cash.low": "ناقصة",
     "cash.explain": "البيلون كيقول ليك شحال ربحتي فالحساب. الكاش فلو كيقول ليك شحال دخل لجيبك بصح. يقدرو يختالفو: الفلوس تقدر تكون باقا عند شركة الليفريزون، ولا محبوسة فالستوك اللي شريتي. بيزنس مزيان خاص الربح والكاش يكبرو بجوج.",
@@ -190,6 +199,7 @@ export const STRINGS = {
     "toast.deleted": "تمسح {month}.",
     "toast.example": "تزادو 12 شهر ديال المثال.",
     "toast.imported": "دخلو {n} شهور من الفيشي (تبدلو الأرقام القدام).",
+    "toast.importedOne": "دخل شهر واحد من الفيشي (تبدلو الأرقام القدام).",
     "toast.exported": "تصدر الملف.",
     "toast.importError": "ما قدرناش نقراو الملف: {reason}",
     "err.format": "ماشي JSON ولا CSV ديال هامش.",
@@ -197,6 +207,7 @@ export const STRINGS = {
     "err.noMonths": "ما لقينا حتى شهر فالملف.",
     "err.month": "«{value}» ماشي شهر صحيح (كتب YYYY-MM).", // added (ImportError badMonth)
     "err.cell": "السطر {line}، {column}: «{value}» ماشي رقم 0 ولا كثر.", // added (ImportError badCell)
+    "err.cellJson": "{month}، {column}: «{value}» ماشي رقم 0 ولا كثر.",
 
     privacy: "الأرقام ديالك ما كيخرجوش من هاد الجهاز. كيتسجلو غير فالبراوزر ديالك.",
     disclaimer: "هامش أداة باش تفهم الأرقام ديالك، ماشي استشارة محاسبة ولا ضرائب. للقرارات المهمة، سول محاسب.",
@@ -298,7 +309,12 @@ export const STRINGS = {
     "diag.cashLagging": "Revenue changed by {revenueGrowth} while cash flow changed by {cashGrowth}. Cash isn't keeping up with sales.",
     "diag.lowCollection": "Only {value} of your revenue reached you as cash.",
     "diag.deliveryDown": "Delivery rate dropped from {from} to {to}.",
+    "diag.noRevenue": "Revenue this quarter is 0, so margins can't be computed. Costs this quarter: {costs}.",
     "diag.healthy": "No big problem between this quarter and the last. Keep checking every 3 months.",
+    "diag.cashLaggingAmount": "Revenue changed by {revenueGrowth} while cash flow went from {from} to {to}{unit}. Cash isn't keeping up with sales.",
+    "diag.partialSkip": "{quarter} is not complete yet ({n} of {total} months with data), so this compares the last two complete quarters.",
+    "diag.partialAvg": "{quarter} is not complete yet ({n} of {total} months with data), so revenue and cash are compared as monthly averages. Results may change until the quarter is complete.",
+    "unit.perMonth": " per month",
 
     "hint.productCost": "Check supplier prices, import and customs (landing cost), and damaged or lost stock.",
     "hint.ads": "Check CPA (cost per order), tired creatives, and ROAS per campaign.",
@@ -311,6 +327,7 @@ export const STRINGS = {
     "hint.cashLagging": "Cash may be stuck in stock or at the delivery company. Compare cash in with delivered orders.",
     "hint.lowCollection": "Ask the delivery company for your statement and match it to delivered orders.",
     "hint.deliveryDown": "Check confirmation quality, cities with many returns, and delivery times.",
+    "hint.noRevenue": "Check that each month's revenue (delivered orders) is entered. If it really is 0, find out why costs are running without sales.",
 
     "wf.title": "Margin, layer by layer",
     "wf.subtitle": "Where each unit of revenue goes.",
@@ -329,12 +346,15 @@ export const STRINGS = {
     "q.up": "up",
     "q.down": "down",
     "q.metric": "Layer",
+    "q.partial": "partial: {n}/{total} months",
+    "q.avgNote": "A partial quarter is compared by its monthly average, not its total.",
 
     "cash.title": "Cash flow vs P&L",
     "cash.profit": "Profit on paper",
     "cash.net": "Cash that moved",
     "cash.revGrowth": "Revenue growth",
-    "cash.cashGrowth": "Cash flow growth",
+    "cash.cashGrowth": "Cash flow change",
+    "cash.fromTo": "from {from} to {to}",
     "cash.collection": "Collection rate",
     "cash.low": "low",
     "cash.explain": "The P&L tells you what you earned on paper. Cash flow tells you what actually reached your pocket. They can differ: money can still be at the delivery company, or locked in stock you bought. A healthy business grows both together.",
@@ -392,6 +412,7 @@ export const STRINGS = {
     "toast.deleted": "{month} deleted.",
     "toast.example": "12 example months loaded.",
     "toast.imported": "{n} months imported (replaced your previous numbers).",
+    "toast.importedOne": "1 month imported (replaced your previous numbers).",
     "toast.exported": "File exported.",
     "toast.importError": "Couldn't read the file: {reason}",
     "err.format": "Not a Hamesh JSON or CSV file.",
@@ -399,6 +420,7 @@ export const STRINGS = {
     "err.noMonths": "No months found in the file.",
     "err.month": "“{value}” is not a valid month (use YYYY-MM).",
     "err.cell": "Line {line}, {column}: “{value}” is not a number 0 or more.",
+    "err.cellJson": "{month}, {column}: “{value}” is not a number 0 or more.",
 
     privacy: "Your numbers never leave this device. They are stored only in your browser.",
     disclaimer: "Hamesh helps you read your numbers. It is not accounting or tax advice. For important decisions, ask an accountant.",
@@ -444,9 +466,9 @@ export function esc(s) {
 
 /** Wrap Latin runs (acronyms, product names) in <bdi lang="en"> inside Arabic text. */
 function isolateLatin(html) {
-  // Only touch text outside tags.
-  return html.replace(/(<[^>]*>)|([A-Za-z][A-Za-z0-9&;/.+-]*(?: [A-Z][A-Za-z0-9&;/.+-]*)*)/g, (m, tag, word) =>
-    tag ? tag : `<bdi lang="en">${word}</bdi>`,
+  // Only touch text outside tags and HTML entities (the input is already escaped).
+  return html.replace(/(<[^>]*>|&#?\w+;)|([A-Za-z][A-Za-z0-9/.+-]*(?: [A-Z][A-Za-z0-9/.+-]*)*)/g, (m, keep, word) =>
+    keep ? keep : `<bdi lang="en">${word}</bdi>`,
   );
 }
 
