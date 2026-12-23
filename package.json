@@ -1,0 +1,12 @@
+{
+  "name": "hamesh",
+  "version": "1.0.0",
+  "description": "Browser-only margin & cash-flow checker for e-commerce (COD) sellers",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "python3 -m http.server 8080"
+  }
+}

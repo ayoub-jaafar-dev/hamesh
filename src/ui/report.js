@@ -1,0 +1,369 @@
+// Hamesh — report sections (overview, diagnosis, waterfall, quarter table, cash vs P&L).
+// Each function returns an HTML string built from pure calc results. No state is kept here.
+
+import {
+  COST_LINES, LAYERS, trailing, waterfall, costShares, cashFlow, compare, growth, netMargin,
+} from "../calc.js";
+import { formatMoney, formatNumber, formatPct, formatGrowth, formatDelta, direction } from "../format.js";
+import { t, tHtml, esc, quarterLabel } from "../i18n.js";
+
+const EPS = 1e-9;
+const THRESHOLD = 2;
+
+/** Layer key → the cost line removed to reach it. */
+export const LINE_OF_LAYER = Object.fromEntries(LAYERS.map((k, i) => [k, COST_LINES[i]]));
+/** Cost line → the layer it produces. */
+export const LAYER_OF_LINE = Object.fromEntries(COST_LINES.map((l, i) => [l, LAYERS[i]]));
+
+// ---------- number helpers (always LTR-isolated) ----------
+export function bdi(text, cls = "") {
+  return `<bdi class="num${cls ? " " + cls : ""}">${esc(text)}</bdi>`;
+}
+export function money(ctx, v, opts) {
+  return bdi(formatMoney(v, ctx.currency, ctx.lang, opts));
+}
+/** Money with an explicit "+" for positives (cash flow). */
+export function signedMoneyText(ctx, v) {
+  const s = formatMoney(v, ctx.currency, ctx.lang);
+  return typeof v === "number" && Math.round(v) > 0 ? `+${s}` : s;
+}
+const pct = (v) => bdi(formatPct(v));
+/** "+2.3 pts": only the signed number is LTR-isolated, so in Arabic the unit reads after it ("+2.3 نقطة"). */
+function ptsHtml(v) {
+  const d = formatDelta(v);
+  return d === "—" ? bdi(d) : `${bdi(d)}\u00a0${esc(t("q.pts"))}`;
+}
+const signClass = (v) => (typeof v !== "number" ? "" : Math.round(v) > 0 ? "is-pos" : Math.round(v) < 0 ? "is-neg" : "");
+
+// ---------- 1. Overview ----------
+export function renderOverview(ctx) {
+  return [3, 6, 12]
+    .map((n) => {
+      const r = trailing(ctx.months, n);
+      const title = esc(t(`overview.last${n}`));
+      if (r.monthCount === 0) {
+        return `<article class="tile"><div class="tile-head"><h3 class="tile-title">${title}</h3></div>
+          <p class="tile-nodata">${esc(t("overview.noData"))}</p></article>`;
+      }
+      const full = r.monthCount >= n;
+      const cov = full
+        ? `<span class="coverage">${tHtml("overview.coverage", { n: bdi(String(r.monthCount)), total: bdi(String(n)) })}</span>`
+        : `<span class="coverage is-partial">${tHtml("overview.partial", { n: bdi(String(r.monthCount)), total: bdi(String(n)) })}</span>`;
+      const nm = netMargin(r.totals);
+      const cf = cashFlow(r.totals).net;
+      return `<article class="tile">
+        <div class="tile-head"><h3 class="tile-title">${title}</h3>${cov}</div>
+        <span class="tile-revenue">${money(ctx, r.totals.revenue)}<span class="visually-hidden"> ${esc(t("overview.revenue"))}</span></span>
+        <div class="tile-row"><span class="tile-label">${esc(t("overview.netMargin"))}</span>
+          <span class="tile-value ${typeof nm === "number" && nm < 0 ? "is-neg" : ""}">${pct(nm)}</span></div>
+        <div class="tile-row"><span class="tile-label">${esc(t("overview.cash"))}</span>
+          <span class="tile-value ${signClass(cf)}">${bdi(signedMoneyText(ctx, cf))}</span></div>
+      </article>`;
+    })
+    .join("");
+}
+
+// ---------- 2. Diagnosis ----------
+const LEVEL_GLYPH = { critical: "●", warning: "▲", info: "i" };
+
+function findingSentence(ctx, f) {
+  const P = (v) => pct(v);
+  const D = (v) => ptsHtml(v);
+  switch (f.type) {
+    case "costUp":
+      return tHtml("diag.costUp", { line: esc(t(`field.${f.line}`)), from: P(f.from), to: P(f.to), delta: D(f.delta) });
+    case "marginDown":
+      return tHtml("diag.marginDown", { from: P(f.from), to: P(f.to), delta: D(f.delta) });
+    case "cashNegative":
+      return tHtml("diag.cashNegative", { value: money(ctx, f.value) });
+    case "cashLagging":
+      return tHtml("diag.cashLagging", { revenueGrowth: bdi(formatGrowth(f.revenueGrowth)), cashGrowth: bdi(formatGrowth(f.cashGrowth)) });
+    case "lowCollection":
+      return tHtml("diag.lowCollection", { value: P(f.value) });
+    case "deliveryDown":
+      return tHtml("diag.deliveryDown", { from: P(f.from), to: P(f.to) });
+    default:
+      return "";
+  }
+}
+
+/** Where a finding's "see in…" link goes. */
+function findingTarget(f) {
+  switch (f.type) {
+    case "costUp": return { kind: "waterfall", target: `wf:${LAYER_OF_LINE[f.line]}` };
+    case "marginDown": return { kind: "table", target: "q:layer-net" };
+    case "cashNegative":
+    case "cashLagging":
+    case "lowCollection": return { kind: "table", target: "cash:latest" };
+    case "deliveryDown": return { kind: "table", target: "grid:delivered" };
+    default: return null;
+  }
+}
+
+/** @returns {{ title: string, html: string }} */
+export function renderDiagnosis(ctx) {
+  const qs = ctx.quarters;
+  if (qs.length < 2) {
+    return { title: t("nav.diagnosis"), html: `<p class="info-line">${tHtml("diag.needTwo")}</p>` };
+  }
+  const prev = qs[qs.length - 2];
+  const curr = qs[qs.length - 1];
+  const title = t("diag.title", { curr: quarterLabel(curr.id), prev: quarterLabel(prev.id) });
+  const findings = compare(prev.totals, curr.totals, THRESHOLD);
+  if (findings.length === 0) {
+    return {
+      title,
+      html: `<div class="findings"><article class="finding is-healthy">
+        <p class="badge"><span aria-hidden="true">✓</span></p>
+        <p class="finding-text">${tHtml("diag.healthy")}</p></article></div>`,
+    };
+  }
+  const cards = findings.map((f) => {
+    const hintKey = f.type === "costUp" ? `hint.${f.line}` : `hint.${f.type}`;
+    const tg = findingTarget(f);
+    const link = tg
+      ? `<button type="button" class="link-btn" data-goto="${esc(tg.target)}">${esc(t(tg.kind === "waterfall" ? "diag.seeWaterfall" : "diag.seeTable"))}</button>`
+      : "";
+    return `<article class="finding lvl-${f.level}">
+      <p class="badge"><span aria-hidden="true">${LEVEL_GLYPH[f.level]}</span>${esc(t(`diag.${f.level}`))}</p>
+      <p class="finding-text">${findingSentence(ctx, f)}</p>
+      <p class="finding-hint"><strong>${esc(t("diag.investigate"))}</strong> ${tHtml(hintKey)}</p>
+      ${link}
+    </article>`;
+  });
+  return { title, html: `<div class="findings">${cards.join("")}</div>` };
+}
+
+// ---------- 3. Waterfall ----------
+const clampPct = (v) => Math.max(0, Math.min(100, typeof v === "number" ? v : 0));
+
+function hundredText(ctx) {
+  if (ctx.lang === "ar") {
+    if (ctx.currency === "MAD") return esc(t("wf.hundredMAD"));
+    return bdi(`100 ${ctx.currency === "USD" ? "$" : "€"}`);
+  }
+  return bdi(formatMoney(100, ctx.currency, ctx.lang));
+}
+
+/**
+ * @param {object} ctx
+ * @param {object} quarter  one entry of ctx.quarters
+ * @param {boolean} animate grow bars (first render / quarter change)
+ */
+export function renderWaterfall(ctx, quarter, animate) {
+  if (!quarter || !(quarter.totals.revenue > 0)) {
+    return `<p class="muted-line">${tHtml("wf.noRevenue")}</p>`;
+  }
+  const totals = quarter.totals;
+  const layers = waterfall(totals);
+  const shares = costShares(totals);
+  const rows = [{ key: "revenue", amount: totals.revenue, pct: 100 }, ...layers];
+
+  const lis = rows.map((layer, i) => {
+    const prevPct = i === 0 ? 100 : rows[i - 1].pct;
+    const isNet = layer.key === "net";
+    const loss = layer.amount < 0 && Math.round(layer.amount) !== 0;
+    const color = layer.key === "net" ? (loss ? "var(--wf-net-neg)" : "var(--wf-net-pos)") : `var(--wf-${layer.key})`;
+    const name = t(`layer.${layer.key}`);
+    let bar;
+    if (loss) {
+      bar = `<span class="wf-lossfill" style="inline-size:${clampPct(Math.abs(layer.pct)).toFixed(2)}%"></span>`;
+    } else {
+      const solid = clampPct(layer.pct);
+      const cut = i === 0 ? 0 : Math.max(0, clampPct(prevPct) - solid);
+      bar = `<span class="wf-solid" style="inline-size:${solid.toFixed(2)}%"></span>` +
+        (cut > 0 ? `<span class="wf-cut" style="inline-size:${cut.toFixed(2)}%"></span>` : "");
+    }
+    let caption = "";
+    if (i > 0) {
+      const line = LINE_OF_LAYER[layer.key];
+      const sh = shares.find((s) => s.line === line);
+      caption = `<p class="wf-caption">${tHtml("wf.removed", {
+        line: esc(t(`field.${line}`)),
+        value: bdi(`${formatMoney(sh.amount, ctx.currency, ctx.lang)} (${formatPct(sh.share)})`),
+      })}</p>`;
+    }
+    const amountTxt = formatMoney(layer.amount, ctx.currency, ctx.lang);
+    const pctTxt = formatPct(layer.pct);
+    const pctLine = loss
+      ? `<span class="wf-pct">${esc(t("wf.loss"))} ${bdi(pctTxt)}</span>`
+      : `<span class="wf-pct">${bdi(pctTxt)}</span>`;
+    const aria = t("wf.rowLabel", { layer: name, amount: amountTxt, pct: pctTxt }) + (loss ? `, ${t("wf.loss")}` : "");
+    return `<li class="wf-row${loss ? " is-loss" : ""}" data-layer="${layer.key}" style="--wf-color:${color};--i:${i}" aria-label="${esc(aria)}">
+      <span class="wf-label">${esc(name)}</span>
+      <div class="wf-bar-wrap" aria-hidden="true"><div class="wf-track">${bar}</div>${caption}</div>
+      <span class="wf-value">${bdi(amountTxt, "wf-amount")}${pctLine}</span>
+    </li>`;
+  });
+
+  // Reading in words.
+  const net = layers[layers.length - 1];
+  const biggest = shares.reduce((a, b) => ((b.share ?? -1) > (a.share ?? -1) ? b : a), shares[0]);
+  const netPer100 = Math.abs(net.pct ?? 0);
+  const readingKey = net.amount < 0 ? "wf.readingLoss" : "wf.reading";
+  const reading = tHtml(readingKey, {
+    hundred: hundredText(ctx),
+    net: ctx.lang === "ar" && ctx.currency === "MAD"
+      ? `${bdi(formatNumber(netPer100, 1))}\u00a0${esc(t("wf.dirham"))}`
+      : bdi(formatMoney(netPer100, ctx.currency, ctx.lang, { decimals: 1 })),
+    line: esc(t(`field.${biggest.line}`)),
+    pct: pct(biggest.share),
+  });
+
+  // Visually hidden data table.
+  const table = `<div class="visually-hidden"><table><caption>${esc(t("wf.tableCaption", { quarter: quarterLabel(quarter.id) }))}</caption>
+    <thead><tr><th scope="col">${esc(t("q.metric"))}</th><th scope="col">${esc(t("wf.amount"))}</th><th scope="col">${esc(t("wf.share"))}</th></tr></thead>
+    <tbody>${rows.map((r) => `<tr><th scope="row">${esc(t(`layer.${r.key}`))}</th><td>${money(ctx, r.amount)}</td><td>${pct(r.pct)}</td></tr>`).join("")}</tbody></table></div>`;
+
+  return `<div class="wf-layout">
+    <ol class="wf-list${animate ? " wf-animate" : ""}">${lis.join("")}</ol>
+    <aside class="wf-reading"><p>${reading}</p></aside>
+  </div>${table}`;
+}
+
+// ---------- 4. Quarter comparison ----------
+/**
+ * Delta pill. kind: "margin" (up good), "cost" (up bad), "growth" (up good, % not pts).
+ */
+export function pill(delta, kind) {
+  if (typeof delta !== "number" || !Number.isFinite(delta)) return "";
+  const dir = direction(delta);
+  const textHtml = kind === "growth" ? bdi(formatGrowth(delta)) : ptsHtml(delta);
+  if (dir === "flat") {
+    return `<span class="pill flat" role="img" aria-label="${esc(t("q.aria.flat"))}"><span aria-hidden="true">=</span><span aria-hidden="true">${textHtml}</span></span>`;
+  }
+  const good = kind === "cost" ? dir === "down" : dir === "up";
+  const strong = !good && kind !== "growth" && Math.abs(delta) >= THRESHOLD - EPS;
+  const absTxt = kind === "growth" ? formatGrowth(Math.abs(delta)).replace(/^\+/, "") : formatDelta(Math.abs(delta)).replace(/^\+/, "");
+  const ariaKey = kind === "growth" ? (good ? "q.aria.growthBetter" : "q.aria.growthWorse") : good ? "q.aria.better" : "q.aria.worse";
+  const aria = t(ariaKey, { dir: t(dir === "up" ? "q.up" : "q.down"), delta: absTxt });
+  return `<span class="pill ${good ? "good" : "bad"}${strong ? " strong" : ""}" role="img" aria-label="${esc(aria)}"><span aria-hidden="true">${dir === "up" ? "▲" : "▼"}</span><span>${textHtml}</span></span>`;
+}
+
+export function renderQuarters(ctx) {
+  const qs = ctx.quarters;
+  const n = qs.length;
+  const printHide = (i) => (n > 4 && i < n - 4 ? " print-hide" : "");
+  const latest = (i) => (i === n - 1 ? " is-latest" : "");
+  const sums = qs.map((q) => ({ wf: waterfall(q.totals), cs: costShares(q.totals), rev: q.totals.revenue }));
+
+  const head = `<tr><th scope="col">${esc(t("q.metric"))}</th>${qs
+    .map((q, i) => `<th scope="col" class="num-cell${latest(i)}${printHide(i)}">${esc(quarterLabel(q.id))}</th>`)
+    .join("")}</tr>`;
+
+  const revRow = `<tr data-row="revenue"><th scope="row">${esc(t("layer.revenue"))}</th>${qs
+    .map((q, i) => {
+      const g = i === 0 ? null : growth(sums[i - 1].rev, sums[i].rev);
+      return `<td class="num-cell${latest(i)}${printHide(i)}"><span class="cell-val">${money(ctx, sums[i].rev)}</span>${i === 0 ? "" : pill(g, "growth")}</td>`;
+    })
+    .join("")}</tr>`;
+
+  const groupRow = (label) =>
+    `<tr class="group-row"><th scope="rowgroup" class="group-th">${esc(label)}</th>${qs.map((q, i) => `<td class="${printHide(i)}"></td>`).join("")}</tr>`;
+
+  const marginRows = LAYERS.map((key, li) => `<tr data-row="layer-${key}"${key === "net" ? ' class="is-net"' : ""}><th scope="row">${esc(t(`layer.${key}`))}</th>${qs
+    .map((q, i) => {
+      const v = sums[i].wf[li].pct;
+      const p = i === 0 || v === null || sums[i - 1].wf[li].pct === null ? "" : pill(v - sums[i - 1].wf[li].pct, "margin");
+      return `<td class="num-cell${latest(i)}${printHide(i)}"><span class="cell-val${v !== null && v < 0 ? " is-neg" : ""}">${pct(v)}</span>${p}</td>`;
+    })
+    .join("")}</tr>`).join("");
+
+  const costRows = COST_LINES.map((line, li) => `<tr data-row="cost-${line}"><th scope="row">${esc(t(`field.${line}`))}</th>${qs
+    .map((q, i) => {
+      const v = sums[i].cs[li].share;
+      const p = i === 0 || v === null || sums[i - 1].cs[li].share === null ? "" : pill(v - sums[i - 1].cs[li].share, "cost");
+      return `<td class="num-cell${latest(i)}${printHide(i)}"><span class="cell-val">${pct(v)}</span>${p}</td>`;
+    })
+    .join("")}</tr>`).join("");
+
+  return `<div class="table-scroll" tabindex="0" role="region" aria-labelledby="quarters-title">
+    <table class="data-table q-table">
+      <caption class="visually-hidden">${esc(t("q.title"))}</caption>
+      <thead>${head}</thead>
+      <tbody>${revRow}</tbody>
+      <tbody>${groupRow(t("q.margins"))}${marginRows}</tbody>
+      <tbody>${groupRow(t("q.costs"))}${costRows}</tbody>
+    </table></div>
+    <p class="table-legend">${tHtml("q.legend")}</p>`;
+}
+
+// ---------- 5. Cash flow vs P&L ----------
+function quarterCashRows(ctx) {
+  const qs = ctx.quarters;
+  return qs.map((q, i) => {
+    const wf = waterfall(q.totals);
+    const cf = cashFlow(q.totals);
+    const prev = i > 0 ? qs[i - 1] : null;
+    const prevCf = prev ? cashFlow(prev.totals) : null;
+    return {
+      id: q.id,
+      profit: wf[wf.length - 1].amount,
+      cash: cf.net,
+      revGrowth: prev ? growth(prev.totals.revenue, q.totals.revenue) : null,
+      cashGrowth: prev ? growth(prevCf.net, cf.net) : null,
+      collection: cf.collectionRate,
+    };
+  });
+}
+
+function collectionHtml(r) {
+  const low = typeof r.collection === "number" && r.collection < 80;
+  return `<span class="${low ? "is-warn" : ""}">${pct(r.collection)}${low ? `<span class="low-word">${esc(t("cash.low"))}</span>` : ""}</span>`;
+}
+
+export function renderCash(ctx) {
+  const rows = quarterCashRows(ctx);
+  if (rows.length === 0) return "";
+  const last = rows[rows.length - 1];
+  const scale = Math.max(Math.abs(last.profit), Math.abs(last.cash)) || 1;
+  const w = (v) => ((Math.abs(v) / scale) * 100).toFixed(2);
+  const profitNeg = last.profit < 0;
+
+  const latestCard = `<div class="cash-card" data-target="cash:latest">
+      <h3>${esc(quarterLabel(last.id))}</h3>
+      <div class="mini-bar">
+        <div class="mini-head"><span>${esc(t("cash.profit"))}</span><span class="${profitNeg ? "is-neg" : ""}">${money(ctx, last.profit)}</span></div>
+        <div class="mini-track" aria-hidden="true"><div class="mini-fill ${profitNeg ? "cash-neg" : "profit"}" style="inline-size:${w(last.profit)}%"></div></div>
+      </div>
+      <div class="mini-bar">
+        <div class="mini-head"><span>${esc(t("cash.net"))}</span><span class="${signClass(last.cash)}">${bdi(signedMoneyText(ctx, last.cash))}</span></div>
+        <div class="mini-track" aria-hidden="true"><div class="mini-fill ${last.cash < 0 ? "cash-neg" : "cash-pos"}" style="inline-size:${w(last.cash)}%"></div></div>
+      </div>
+      <div class="meter-wrap">
+        <div class="mini-head"><span>${esc(t("cash.collection"))}</span>${collectionHtml(last)}</div>
+        <div class="meter" aria-hidden="true"><div class="meter-fill" style="inline-size:${clampPct(last.collection).toFixed(2)}%"></div><span class="meter-tick"><span class="num">80%</span></span></div>
+      </div>
+    </div>`;
+
+  const explain = `<div class="explain"><p>${tHtml("cash.explain")}</p></div>`;
+
+  const cols = ["cash.profit", "cash.net", "cash.revGrowth", "cash.cashGrowth", "cash.collection"];
+  const cellsOf = (r) => [
+    `<span class="${r.profit < 0 ? "is-neg" : ""}">${money(ctx, r.profit)}</span>`,
+    `<span class="${signClass(r.cash)}">${bdi(signedMoneyText(ctx, r.cash))}</span>`,
+    bdi(formatGrowth(r.revGrowth)),
+    bdi(formatGrowth(r.cashGrowth)),
+    collectionHtml(r),
+  ];
+  const table = `<div class="cash-table-wrap"><div class="table-scroll" tabindex="0" role="region" aria-labelledby="cash-title">
+    <table class="data-table cash-table">
+      <caption class="visually-hidden">${esc(t("cash.title"))}</caption>
+      <thead><tr><th scope="col">${esc(t("wf.period"))}</th>${cols.map((c) => `<th scope="col" class="num-cell">${esc(t(c))}</th>`).join("")}</tr></thead>
+      <tbody>${rows
+        .map((r, i) => `<tr${i === rows.length - 1 ? ' class="is-latest"' : ""}><th scope="row">${esc(quarterLabel(r.id))}</th>${cellsOf(r)
+          .map((c) => `<td class="num-cell">${c}</td>`)
+          .join("")}</tr>`)
+        .join("")}</tbody>
+    </table></div></div>`;
+
+  const blocks = `<div class="cash-blocks">${[...rows]
+    .reverse()
+    .map((r) => `<article class="cash-block"><h3>${esc(quarterLabel(r.id))}</h3><dl>${cellsOf(r)
+      .map((c, j) => `<dt>${esc(t(cols[j]))}</dt><dd>${c}</dd>`)
+      .join("")}</dl></article>`)
+    .join("")}</div>`;
+
+  return `<div class="cash-latest">${latestCard}${explain}</div>${table}${blocks}`;
+}
+
