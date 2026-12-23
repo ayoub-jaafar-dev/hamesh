@@ -444,9 +444,9 @@ export function esc(s) {
 
 /** Wrap Latin runs (acronyms, product names) in <bdi lang="en"> inside Arabic text. */
 function isolateLatin(html) {
-  // Only touch text outside tags.
-  return html.replace(/(<[^>]*>)|([A-Za-z][A-Za-z0-9&;/.+-]*(?: [A-Z][A-Za-z0-9&;/.+-]*)*)/g, (m, tag, word) =>
-    tag ? tag : `<bdi lang="en">${word}</bdi>`,
+  // Only touch text outside tags and HTML entities (the input is already escaped).
+  return html.replace(/(<[^>]*>|&#?\w+;)|([A-Za-z][A-Za-z0-9/.+-]*(?: [A-Z][A-Za-z0-9/.+-]*)*)/g, (m, keep, word) =>
+    keep ? keep : `<bdi lang="en">${word}</bdi>`,
   );
 }
 

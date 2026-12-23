@@ -257,6 +257,7 @@ function toggleGroup(g, force) {
 function addMonth() {
   const sorted = sortMonths(state.months);
   const id = sorted.length ? nextMonthId(sorted[sorted.length - 1].id) : monthIdOf();
+  if (!isMonthId(id)) return; // past 9999-12 there is no valid next month
   state.months = sortMonths([...state.months, emptyMonth(id)]);
   renderGrid();
   renderReport();
@@ -438,7 +439,13 @@ async function importFile(file) {
     }
     if (!months.length) throw new ImportError("noMonths");
   } catch (err) {
-    showToast(t("toast.importError", { reason: importErrorText(err) }), { sticky: true });
+    let reason;
+    try {
+      reason = importErrorText(err);
+    } catch {
+      reason = t("err.format");
+    }
+    showToast(t("toast.importError", { reason }), { sticky: true });
     return;
   }
   if (anyValue()) {

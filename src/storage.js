@@ -40,6 +40,23 @@ export class ImportError extends Error {
   }
 }
 
+/** Max length of a raw value echoed back in an import error (it is shown to the user). */
+export const PREVIEW_MAX = 40;
+
+/**
+ * A short, always-string preview of an untrusted raw value, for ImportError details.
+ * Never throws (objects such as {"toString":1} cannot be converted by String()).
+ */
+export function preview(v) {
+  let s;
+  try {
+    s = typeof v === "string" ? v : JSON.stringify(v) ?? String(v);
+  } catch {
+    s = "?";
+  }
+  return s.length > PREVIEW_MAX ? `${s.slice(0, PREVIEW_MAX)}…` : s;
+}
+
 /** @returns {{ version: 1, lang: "ar"|"en", currency: "MAD"|"USD"|"EUR", months: import("./calc.js").Month[] }} */
 export function defaultState() {
   return { version: 1, lang: "ar", currency: "MAD", months: [] };
@@ -119,7 +136,7 @@ function normalizeMonth(raw, strict) {
   }
   const id = typeof raw.id === "string" ? raw.id.trim() : raw.id;
   if (!isMonthId(id)) {
-    if (strict) throw new ImportError("badMonth", { value: raw.id });
+    if (strict) throw new ImportError("badMonth", { value: preview(raw.id) });
     return null;
   }
   const m = emptyMonth(id);
@@ -245,10 +262,14 @@ function csvCell(v) {
   return /[",;\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-/** CSV with header `month,<FIELD_KEYS>`; null → empty cell; plain numbers with "." decimals. */
+/**
+ * CSV with header `month,<FIELD_KEYS>`; null → empty cell; plain numbers with "." decimals.
+ * Input is normalized first (like exportJSON), so every cell is a YYYY-MM id, a plain
+ * non-negative number or empty: no cell can start with = + - @ (spreadsheet formula injection).
+ */
 export function exportCSV(months) {
   const lines = [["month", ...FIELD_KEYS].join(",")];
-  for (const m of sortMonths(months || [])) {
+  for (const m of normalizeState({ months: Array.isArray(months) ? months : [] }, false).months) {
     lines.push([m.id, ...FIELD_KEYS.map((k) => (typeof m[k] === "number" && Number.isFinite(m[k]) ? plainNumber(m[k]) : null))].map(csvCell).join(","));
   }
   return lines.join("\n") + "\n";
@@ -319,13 +340,13 @@ export function importCSV(text) {
   const months = [];
   for (const { cells, line } of rows.slice(1)) {
     const id = (cells[monthCol] ?? "").trim();
-    if (!isMonthId(id)) throw new ImportError("badMonth", { line, value: id });
+    if (!isMonthId(id)) throw new ImportError("badMonth", { line, value: preview(id) });
     const m = emptyMonth(id);
     for (const k of FIELD_KEYS) {
       if (colOf[k] === undefined) continue;
       const raw = cells[colOf[k]] ?? "";
       const v = coerceNumber(raw);
-      if (v === undefined) throw new ImportError("badCell", { line, column: k, value: raw });
+      if (v === undefined) throw new ImportError("badCell", { line, column: k, value: preview(raw) });
       m[k] = v;
     }
     months.push(m);
