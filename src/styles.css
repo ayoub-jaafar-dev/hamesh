@@ -977,6 +977,8 @@ a:hover { color: var(--accent-hover); }
 /* ---------- 19. Print ---------- */
 @media print {
   @page { size: A4; margin: 14mm; }
+  /* 12 month columns do not fit A4 portrait (RTL clipped the latest months): print the grid in landscape. */
+  @page numbers { size: A4 landscape; margin: 12mm; }
   :root {
     --bg: #FFFFFF; --surface: #FFFFFF; --text: #000000; --muted: #333333;
     --border: #BBBBBB; --surface-2: #EEEEEE;
@@ -1006,7 +1008,7 @@ a:hover { color: var(--accent-hover); }
   .is-scrolled th::after { display: none !important; }
   .cash-table-wrap { display: block !important; }
   .cash-blocks { display: none !important; }
-  .numbers { break-before: page; }
+  .numbers { break-before: page; page: numbers; }
   .grid { font-size: 9pt; table-layout: auto; inline-size: 100% !important; }
   .grid-scroll { inline-size: auto; }
   .grid col.c-label, .grid col.c-month { inline-size: auto; }

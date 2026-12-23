@@ -517,6 +517,9 @@ function flash(el) {
   if (!el) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+  // Move keyboard / screen-reader focus with the scroll, so it is not left on the link.
+  if (!el.matches("a[href], button, input, select, textarea, [tabindex]")) el.tabIndex = -1;
+  el.focus({ preventScroll: true });
   el.classList.add("flash");
   setTimeout(() => el.classList.remove("flash"), 1500);
 }
