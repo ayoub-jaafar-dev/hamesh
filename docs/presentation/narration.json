@@ -1,5 +1,19 @@
 {
   "_about": "Voice-over text, one entry per slide (12 slides, same order as deck.js). Numbers come from the example data and are written out in words so text-to-speech reads them correctly. Generate one audio file per entry as voice/<lang>/slide-01.<ext> … slide-12.<ext>, then run render-video.cjs with --audio.",
+  "_tts": {
+    "en": {
+      "engine": "edge-tts",
+      "voice": "en-US-AndrewMultilingualNeural",
+      "rate": "-8%",
+      "note": "Slightly slower than default, for clarity."
+    },
+    "ar": {
+      "engine": "gemini (Google AI Studio), newest model whose name contains \"tts\"",
+      "voice": "Charon",
+      "instruction": "Read this in Moroccan Darija, with a natural, warm Moroccan accent (Casablanca), at a calm pace, like a friend explaining something. Don't read it as Modern Standard Arabic. The product name هامْش (Hamesh) is said short and quick, in one breath (\"hamsh\"), never stretched:",
+      "note": "Put the instruction, a space, then the slide text, in one request per slide."
+    }
+  },
   "en": [
     "Meet Hamesh: a free, open-source tool that shows your margin layer by layer, and whether your cash grows with your sales.",
     "Sales are going up… so where is the money? Profit on paper is not the cash in your pocket. And one month lies: stock you bought, returns, and money still held by the delivery company.",
@@ -15,17 +29,17 @@
     "Try Hamesh with the example data, in one minute. And every three months, sit down and check which layer shrank."
   ],
   "ar": [
-    "هادا هامش. أداة مجانية ومفتوحة المصدر، كتوريك المارج ديالك طبقة بطبقة، وواش الكاش فلو كيكبر مع المبيعات.",
+    "هادا هامْش، أداة مجانية ومفتوحة المصدر، كتوريك المارج ديالك طبقة بطبقة، وواش الكاش فلو كيكبر مع المبيعات.",
     "المبيعات طالعة… ولكن الفلوس فين هوما؟ الربح اللي فالورق ماشي هو الفلوس اللي فجيبك. وشهر واحد كيكذب: الستوك اللي شريتي، الروتور، والفلوس اللي باقين عند شركة الليفريزون.",
     "خود مثال ديال متجر كيبيع بالدفع عند الاستلام. فآخر ربع، المبيعات طلعات تقريبا بتمنطاش فالمية، ووصلات لتلتمية واتنين وتلاتين ألف درهم. الربح فالورق باين مزيان… ولكن الكاش فلو مشى من زايد واحد وتلاتين ألف، لناقص ربعة وخمسين ألف درهم.",
-    "هامش مبني على تلاتة ديال القواعد. شوف الربح والكاش بجوج. شوف تلاتة، ستة، وطناش ديال الشهر، ماشي غير شهر واحد. وكل ربع، قشّر المارج طبقة بطبقة، وشوف شمن طبقة تنقصات.",
+    "هامْش مبني على تلاتة ديال القواعد. شوف الربح والكاش بجوج. شوف تلاتة، ستة، وطناش ديال الشهر، ماشي غير شهر واحد. وكل ربع، قشّر المارج طبقة بطبقة، وشوف شمن طبقة تنقصات.",
     "هنا كيبان ليك فين كيمشي كل درهم. من بعد ثمن البرودوي، الإشهار، الليفريزون والروتور، الأدوات، والمصاريف الأخرى… على كل مية درهم كيبيع، كيبقاو للمتجر واحد وعشرين درهم وتسعين سنتيم.",
     "مقارنة الأرباع كتوريك شمن طبقة تنقصات، بالنقط. الإشهار طلع بتلاتة نقط ونص، الليفريزون والروتور تقريبا بجوج نقط، ونسبة التوصيل نزلات بتسعة ديال النقط.",
     "التشخيص كيحول هادشي لجمل واضحة، وكيقول ليك فين تقلب: الستوك وشركة الليفريزون للكاش، الثمن ديال كل كوموند والكريياتيف للإشهار، والكونفيرماسيون والروتور للتوصيل.",
     "الربح فالورق كان تنين وسبعين ألف وخمسمية درهم، ولكن الكاش اللي تحرك كان ناقص ربعة وخمسين ألف. فشهر نونبر، المتجر شرا ستوك كبير. الربح ما تبدلش بزاف، ولكن الكاش طاح.",
     "الخدمة بيه ساهلة، فتلاتة ديال الخطوات. حل الصفحة، بلا حساب. دخل الأرقام ديال كل شهر، ولا جرب بأرقام المثال. ومن بعد، كل تلاتة شهور، قرا التشخيص.",
-    "باش نكونو واضحين: هامش كيوريك المارج ديالك، ربع بربع، حدا الكاش، بالدارجة ولا بالإنجليزية. ولكن ماشي محاسب، ما مربوطش مع المتجر ديالك، والنتيجة على قد الأرقام اللي دخلتي.",
+    "باش نكونو واضحين: هامْش كيوريك المارج ديالك، ربع بربع، حدا الكاش، بالدارجة ولا بالإنجليزية. ولكن ماشي محاسب، ما مربوطش مع المتجر ديالك، والنتيجة على قد الأرقام اللي دخلتي.",
     "الأرقام ديالك ما كيخرجوش من الجهاز ديالك. بلا حساب، بلا سيرفور، بلا تتبع. غير دير نسخة احتياطية من وقت لوقت.",
-    "جرب هامش بأرقام المثال فدقيقة. وكل تلاتة شهور، گلس وشوف شمن طبقة تنقصات."
+    "جرب هامْش بأرقام المثال فدقيقة. وكل تلاتة شهور، گلس وشوف شمن طبقة تنقصات."
   ]
 }
