@@ -1,15 +1,35 @@
-# Hamesh · هامش
+<div align="center">
 
-**شوف المارج ديالك طبقة بطبقة، وواش الكاش فلو كيكبر مع المبيعات.**
+# هامش · Hamesh
+
+**شوف المارج ديالك طبقة بطبقة، وواش الكاش فلو كيكبر مع المبيعات.**<br>
 **See your margin layer by layer, and whether your cash grows with your sales.**
 
-أداة مجانية ومفتوحة المصدر للناس اللي كيبيعو أونلاين (خصوصا COD فالمغرب).
+أداة مجانية ومفتوحة المصدر للناس اللي كيبيعو أونلاين (خصوصا COD فالمغرب).<br>
 A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers first).
 
-- 🇲🇦 [الدليل الكامل بالدارجة](#darija)
-- 🇬🇧 [Full guide in English](#english)
-- 🎬 Presentation video / فيديو تقديمي: [دارجة](docs/video/hamesh-presentation-darija.mp4) · [English](docs/video/hamesh-presentation-english.mp4)
-- 🛠️ [For developers](#developers)
+<a href="https://ayoub-jaafar-dev.github.io/hamesh/"><img src="https://img.shields.io/badge/%E2%96%B6%20Open%20Hamesh-ayoub--jaafar--dev.github.io%2Fhamesh-2E3A9E?style=for-the-badge" alt="Open Hamesh"></a>
+
+<img src="https://img.shields.io/badge/license-MIT-1C7348" alt="MIT license">
+<img src="https://img.shields.io/badge/runs-100%25%20in%20your%20browser-2E3A9E" alt="Runs 100% in your browser">
+<img src="https://img.shields.io/badge/account-none%20needed-2E3A9E" alt="No account needed">
+<img src="https://img.shields.io/badge/languages-Darija%20%7C%20English-5D69C2" alt="Darija and English">
+<a href="https://github.com/ayoub-jaafar-dev/hamesh/actions/workflows/pages.yml"><img src="https://github.com/ayoub-jaafar-dev/hamesh/actions/workflows/pages.yml/badge.svg" alt="Tests and deploy"></a>
+
+<a href="https://ayoub-jaafar-dev.github.io/hamesh/"><img src="docs/screenshots/desktop-ar.png" alt="هامش: الملخص والتشخيص" width="880"></a>
+
+### 🎬 الفيديو · Video
+
+<table>
+<tr>
+<td align="center"><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-presentation-darija.mp4"><img src="docs/screenshots/video-darija.jpg" alt="الفيديو بالدارجة" width="420"></a><br><b>بالدارجة</b></td>
+<td align="center"><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-presentation-english.mp4"><img src="docs/screenshots/video-english.jpg" alt="Video in English" width="420"></a><br><b>In English</b></td>
+</tr>
+</table>
+
+🇲🇦 [الدليل الكامل بالدارجة](#darija) · 🇬🇧 [Full guide in English](#english) · 🛠️ [For developers](#developers)
+
+</div>
 
 ---
 
@@ -35,6 +55,15 @@ A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers f
 2. **شهر واحد كيكذب.** الستوك والروتور كيخلطو الشهر. داكشي علاش كتشوف آخر 3، 6 و 12 شهر.
 3. **قشّر المارج طبقة بطبقة، وكل 3 شهور گلس وشوف شمن طبقة تنقصات.**
 
+<table>
+<tr>
+<td align="center"><img src="docs/screenshots/phone-overview-ar.png" alt="الملخص" width="190"><br>الملخص</td>
+<td align="center"><img src="docs/screenshots/phone-diagnosis-ar.png" alt="التشخيص" width="190"><br>التشخيص</td>
+<td align="center"><img src="docs/screenshots/phone-waterfall-ar.png" alt="المارج طبقة بطبقة" width="190"><br>المارج طبقة بطبقة</td>
+<td align="center"><img src="docs/screenshots/phone-numbers-ar.png" alt="الأرقام ديالي" width="190"><br>الأرقام ديالي</td>
+</tr>
+</table>
+
 ### 2. شنو كيعطيك هامش، وشنو ما كيعطيكش
 
 | ✅ كيعطيك | ❌ ما كيعطيكش |
@@ -48,15 +77,15 @@ A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers f
 
 ### 3. الطريقة الساهلة: تحلو من الإنترنت
 
-إلا كان الموقع منشور، حل هاد الرابط فالبراوزر وصافي:
+حل هاد الرابط فالبراوزر وصافي:
 
 **https://ayoub-jaafar-dev.github.io/hamesh/**
 
 ما خاصك تيليشارجي والو، ما خاصك حتى حساب. الأرقام اللي كتدخل كيتسجلو غير فالبراوزر ديالك،
 ما كيمشيو لحتى سيرفور.
 
-> ملاحظة: الرابط كيخدم غير ملي يكون المشروع (الريبو) **public** فـ GitHub والـ GitHub Pages
-> مفعّلة. إلا حليتيه وطلع ليك خطأ 404، استعمل الطريقة 2.
+> نصيحة: فالتيليفون، حل الرابط ومن بعد «Ajouter à l'écran d'accueil / Add to Home screen» باش
+> يولي عندك بحال شي أبليكاسيون.
 
 ### 4. الطريقة 2: تيليشارجيه وتخدمو فالبيسي ديالك (بلا إنترنت)
 
@@ -289,6 +318,17 @@ It is built on three rules:
 2. **One month lies.** Stock purchases and returns distort a single month, so look at 3, 6 and 12 months.
 3. **Peel the margin layer by layer, and every 3 months check which layer shrank.**
 
+<p align="center"><img src="docs/screenshots/desktop-waterfall-en.png" alt="Margin, layer by layer" width="760"></p>
+
+<table>
+<tr>
+<td align="center"><img src="docs/screenshots/phone-overview-en.png" alt="Overview" width="190"><br>Overview</td>
+<td align="center"><img src="docs/screenshots/phone-diagnosis-en.png" alt="Diagnosis" width="190"><br>Diagnosis</td>
+<td align="center"><img src="docs/screenshots/phone-waterfall-en.png" alt="Waterfall" width="190"><br>Waterfall</td>
+<td align="center"><img src="docs/screenshots/phone-numbers-en.png" alt="My numbers" width="190"><br>My numbers</td>
+</tr>
+</table>
+
 ### 2. What it gives you, and what it doesn't
 
 | ✅ It gives you | ❌ It does not |
@@ -302,14 +342,13 @@ It is built on three rules:
 
 ### 3. The easy way: open it online
 
-If the site is published, just open:
+Just open:
 
 **https://ayoub-jaafar-dev.github.io/hamesh/**
 
 Nothing to install, no account. Your numbers are stored only in your browser.
 
-> The link works only when the repository is **public** on GitHub and GitHub Pages is enabled.
-> If you get a 404 page, use method 2.
+> Tip: on a phone, open the link and use "Add to Home screen" to keep it like an app.
 
 ### 4. Method 2: download it and run it on your computer (works offline)
 
@@ -554,6 +593,7 @@ src/storage.js        localStorage, JSON and CSV import/export (validated)
 src/sample.js         example data
 tests/                node:test unit tests
 docs/video/           presentation videos (Darija, English)
+docs/screenshots/     README screenshots and video thumbnails
 docs/presentation/    the slide deck the videos are rendered from
 ```
 
