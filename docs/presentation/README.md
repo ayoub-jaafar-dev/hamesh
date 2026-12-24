@@ -41,3 +41,17 @@ written out in words so text-to-speech reads them correctly).
 
 Each slide is stretched to fit its audio (never shortened), the voice starts 0.6 s after the slide
 appears, and the whole track is loudness-normalized. A slide without an audio file stays silent.
+
+## Background music
+
+Add `--music <file>` (any audio file; it loops if shorter than the video), with or without
+`--audio`:
+
+```bash
+node docs/presentation/render-video.cjs en docs/video/hamesh-presentation-english.mp4 \
+  --audio docs/presentation/voice/en --music docs/presentation/music/bed.mp3
+```
+
+The music is levelled to -27 LUFS (change with `--music-lufs -24` for louder, `-30` for quieter),
+fades in over 2 s and out over 3 s, and ducks automatically under the voice. Keep the music's
+source and licence in `docs/presentation/music/SOURCE.md`.
