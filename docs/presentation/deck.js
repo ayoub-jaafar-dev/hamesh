@@ -223,6 +223,14 @@ const SLIDES = [
     ${at(2.6, "github.com/ayoub-jaafar-dev/hamesh", "p", "url")}`],
 ];
 
+// Slide durations can be stretched to fit a voice-over: ?durations=7,10.5,... (seconds, per
+// slide; 0 or missing keeps the default). render-video.cjs --audio sets it from the audio files.
+window.BASE_DURATIONS = SLIDES.map(([d]) => d);
+const OVERRIDE = (new URLSearchParams(location.search).get("durations") || "").split(",").map(Number);
+SLIDES.forEach((s, i) => {
+  if (OVERRIDE[i] > 0) s[0] = OVERRIDE[i];
+});
+
 const FADE = 0.5; // cross-fade between slides
 const starts = [];
 let acc = 0;
