@@ -20,3 +20,24 @@ default) and English (`?lang=en`). Every number comes from the app's example dat
 
 Fonts: Noto Sans Arabic and Inter (SIL Open Font License 1.1, see `fonts/LICENSE-*.txt`), used only
 by this deck; the app itself loads no web fonts.
+
+## Voice-over
+
+The narration for every slide is in [`narration.json`](narration.json) (`en` and `ar`; numbers are
+written out in words so text-to-speech reads them correctly).
+
+1. Generate one audio file per slide into `voice/<lang>/`, named `slide-01.<ext>` … `slide-12.<ext>`
+   (mp3, wav, m4a… all fine). For example with [edge-tts](https://pypi.org/project/edge-tts/):
+
+   ```bash
+   edge-tts --voice en-US-AndrewMultilingualNeural --text "…" --write-media docs/presentation/voice/en/slide-01.mp3
+   ```
+
+2. Render with `--audio`:
+
+   ```bash
+   node docs/presentation/render-video.cjs en docs/video/hamesh-presentation-english.mp4 --audio docs/presentation/voice/en
+   ```
+
+Each slide is stretched to fit its audio (never shortened), the voice starts 0.6 s after the slide
+appears, and the whole track is loudness-normalized. A slide without an audio file stays silent.
