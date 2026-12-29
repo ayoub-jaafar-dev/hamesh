@@ -3,7 +3,7 @@
 // change; the data grid is rebuilt only on structural changes, so typing never loses focus.
 
 import { FIELDS, FIELD_KEYS, emptyMonth, hasData, sortMonths, reportQuarters, nextMonthId, monthIdOf, isMonthId } from "./calc.js";
-import { load, save, exportJSON, exportCSV, importJSON, importCSV, ImportError, CURRENCY_CODES } from "./storage.js";
+import { load, save, exportJSON, exportCSV, importJSON, importCSV, ImportError, MAX_MONTHS, MAX_IMPORT_BYTES, CURRENCY_CODES } from "./storage.js";
 import { sampleMonths } from "./sample.js";
 import { t, setLang, getLang, monthLabel, esc } from "./i18n.js";
 import { renderOverview, renderDiagnosis, renderWaterfall, renderQuarters, renderCash, quarterOptionLabel } from "./ui/report.js";
@@ -452,6 +452,8 @@ function importErrorText(err) {
         return t("err.cellJson", { month: monthLabel(d.month), column: FIELD_KEYS.includes(d.column) ? t(`field.${d.column}`) : d.column ?? "?", value: d.value ?? "" });
       }
       return t("err.cell", { line: d.line ?? "?", column: FIELD_KEYS.includes(d.column) ? t(`field.${d.column}`) : d.column ?? "?", value: d.value ?? "" });
+    case "tooLarge":
+      return t("err.tooLarge", { max: MAX_MONTHS });
     case "noMonths":
       return t("err.noMonths");
     default:
@@ -460,6 +462,10 @@ function importErrorText(err) {
 }
 
 async function importFile(file) {
+  if (file.size > MAX_IMPORT_BYTES) {
+    showToast(t("toast.importError", { reason: t("err.tooLarge", { max: MAX_MONTHS }) }), { sticky: true });
+    return;
+  }
   let text;
   try {
     text = await file.text();

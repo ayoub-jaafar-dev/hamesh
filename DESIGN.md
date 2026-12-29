@@ -648,6 +648,7 @@ Months ar: يناير، فبراير، مارس، أبريل، ماي، يوني
 | unit.perMonth | " فالشهر" | " per month" |
 | cash.fromTo | من {from} لـ {to} | from {from} to {to} |
 | cash.cashGrowth (renamed) | تبدل الكاش فلو | Cash flow change |
+| err.tooLarge | الملف كبير بزاف (على الأكثر {max} شهر). | The file is too large (at most {max} months). |
 | err.cellJson | {month}، {column}: «{value}» ماشي رقم 0 ولا كثر. | {month}, {column}: “{value}” is not a number 0 or more. |
 | toast.importedOne | دخل شهر واحد من الفيشي (تبدلو الأرقام القدام). | 1 month imported (replaced your previous numbers). |
 | diag.noRevenue | الشيفر دافير ديال هاد الربع 0، داكشي علاش ما نقدروش نحسبو المارج. المصاريف ديالو: {costs}. | Revenue this quarter is 0, so margins can't be computed. Costs this quarter: {costs}. |

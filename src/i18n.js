@@ -209,6 +209,7 @@ export const STRINGS = {
     "err.noMonths": "ما لقينا حتى شهر فالملف.",
     "err.month": "«{value}» ماشي شهر صحيح (كتب YYYY-MM).", // added (ImportError badMonth)
     "err.cell": "السطر {line}، {column}: «{value}» ماشي رقم 0 ولا كثر.", // added (ImportError badCell)
+    "err.tooLarge": "الملف كبير بزاف (على الأكثر {max} شهر).",
     "err.cellJson": "{month}، {column}: «{value}» ماشي رقم 0 ولا كثر.",
 
     privacy: "الأرقام ديالك ما كيخرجوش من هاد الجهاز. كيتسجلو غير فالبراوزر ديالك.",
@@ -424,6 +425,7 @@ export const STRINGS = {
     "err.noMonths": "No months found in the file.",
     "err.month": "“{value}” is not a valid month (use YYYY-MM).",
     "err.cell": "Line {line}, {column}: “{value}” is not a number 0 or more.",
+    "err.tooLarge": "The file is too large (at most {max} months).",
     "err.cellJson": "{month}, {column}: “{value}” is not a number 0 or more.",
 
     privacy: "Your numbers never leave this device. They are stored only in your browser.",

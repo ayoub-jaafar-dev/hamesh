@@ -7,6 +7,7 @@
 //   "badShape"  – JSON is not a state object / months array, or a month is not an object
 //   "badMonth"  – a month id is not "YYYY-MM"
 //   "badHeader" – CSV header has no "month" column, or the file is empty
+//   "tooLarge"  – more than MAX_MONTHS months, or a file over MAX_IMPORT_BYTES (checked in app.js)
 //   "badCell"   – a number cannot be parsed, or is negative: CSV { line, column, value },
 //                 JSON { month, column, value }
 //
@@ -39,6 +40,14 @@ export class ImportError extends Error {
     this.code = code;
     this.details = details;
   }
+}
+
+/** Import limits. A crafted file with thousands of months would freeze the page on every load. */
+export const MAX_MONTHS = 600; // 50 years
+export const MAX_IMPORT_BYTES = 1024 * 1024;
+function checkMonthCount(months) {
+  if (months.length > MAX_MONTHS) throw new ImportError("tooLarge", { months: months.length, max: MAX_MONTHS });
+  return months;
 }
 
 /** Max length of a raw value echoed back in an import error (it is shown to the user). */
@@ -229,7 +238,7 @@ export function exportJSON(state) {
  * Parse and validate a JSON export (full state, or a bare months array).
  * Numbers given as strings are coerced; a negative or non-numeric value throws badCell
  * (same rule as CSV); unknown fields are ignored; months are deduped (last wins) and sorted.
- * @throws {ImportError} badJson | badShape | badMonth | badCell
+ * @throws {ImportError} badJson | badShape | badMonth | badCell | tooLarge
  */
 export function importJSON(text) {
   let raw;
@@ -238,7 +247,9 @@ export function importJSON(text) {
   } catch {
     throw new ImportError("badJson");
   }
-  return normalizeState(raw, true);
+  const state = normalizeState(raw, true);
+  checkMonthCount(state.months);
+  return state;
 }
 
 /**
@@ -325,7 +336,7 @@ function parseCSVRows(text, sep) {
  * Header must contain a "month" column (case-insensitive); field columns may be in any order
  * and any subset; missing columns → null; unknown columns ignored.
  * @returns {import("./calc.js").Month[]} deduped (last wins), sorted ascending
- * @throws {ImportError} badHeader | badMonth | badCell
+ * @throws {ImportError} badHeader | badMonth | badCell | tooLarge
  */
 export function importCSV(text) {
   const src = String(text ?? "").replace(/^\uFEFF/, "");
@@ -355,5 +366,5 @@ export function importCSV(text) {
     }
     months.push(m);
   }
-  return finalizeMonths(months);
+  return checkMonthCount(finalizeMonths(months));
 }

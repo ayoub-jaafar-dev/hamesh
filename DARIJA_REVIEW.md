@@ -1,6 +1,6 @@
 # Darija strings — review sheet
 
-Every user-facing string in `src/i18n.js` (198 keys), in the order they appear in the file.
+Every user-facing string in `src/i18n.js` (199 keys), in the order they appear in the file.
 
 How to review: read the **Darija** column. If a sentence sounds unnatural, wrong or too formal, write
 your correction in the **Notes** column (or open an issue). Do not change anything inside `{curly braces}`:
@@ -198,13 +198,14 @@ those are placeholders the app fills in (numbers, month names, field names).
 | 186 | `err.noMonths` | ما لقينا حتى شهر فالملف. | No months found in the file. | |
 | 187 | `err.month` | «{value}» ماشي شهر صحيح (كتب YYYY-MM). | “{value}” is not a valid month (use YYYY-MM). | |
 | 188 | `err.cell` | السطر {line}، {column}: «{value}» ماشي رقم 0 ولا كثر. | Line {line}, {column}: “{value}” is not a number 0 or more. | |
-| 189 | `err.cellJson` | {month}، {column}: «{value}» ماشي رقم 0 ولا كثر. | {month}, {column}: “{value}” is not a number 0 or more. | |
-| 190 | `privacy` | الأرقام ديالك ما كيخرجوش من هاد الجهاز. كيتسجلو غير فالبراوزر ديالك. | Your numbers never leave this device. They are stored only in your browser. | |
-| 191 | `disclaimer` | هامش أداة باش تفهم الأرقام ديالك، ماشي استشارة محاسبة ولا ضرائب. للقرارات المهمة، سول محاسب. | Hamesh helps you read your numbers. It is not accounting or tax advice. For important decisions, ask an accountant. | |
-| 192 | `opensource` | مجاني ومفتوح المصدر. | Free and open source. | |
-| 193 | `opensource.link` | الكود فـ GitHub | Code on GitHub | |
-| 194 | `version` | v1 | v1 | |
-| 195 | `print.generated` | تقرير تصاوب نهار {date} | Report generated {date} | |
-| 196 | `print.currency` | العملة: {currency} | Currency: {currency} | |
-| 197 | `quarter.label` | الربع {q} - {year} | Q{q} {year} | |
-| 198 | `months` | يناير,فبراير,مارس,أبريل,ماي,يونيو,يوليوز,غشت,شتنبر,أكتوبر,نونبر,دجنبر | January,February,March,April,May,June,July,August,September,October,November,December | |
+| 189 | `err.tooLarge` | الملف كبير بزاف (على الأكثر {max} شهر). | The file is too large (at most {max} months). | |
+| 190 | `err.cellJson` | {month}، {column}: «{value}» ماشي رقم 0 ولا كثر. | {month}, {column}: “{value}” is not a number 0 or more. | |
+| 191 | `privacy` | الأرقام ديالك ما كيخرجوش من هاد الجهاز. كيتسجلو غير فالبراوزر ديالك. | Your numbers never leave this device. They are stored only in your browser. | |
+| 192 | `disclaimer` | هامش أداة باش تفهم الأرقام ديالك، ماشي استشارة محاسبة ولا ضرائب. للقرارات المهمة، سول محاسب. | Hamesh helps you read your numbers. It is not accounting or tax advice. For important decisions, ask an accountant. | |
+| 193 | `opensource` | مجاني ومفتوح المصدر. | Free and open source. | |
+| 194 | `opensource.link` | الكود فـ GitHub | Code on GitHub | |
+| 195 | `version` | v1 | v1 | |
+| 196 | `print.generated` | تقرير تصاوب نهار {date} | Report generated {date} | |
+| 197 | `print.currency` | العملة: {currency} | Currency: {currency} | |
+| 198 | `quarter.label` | الربع {q} - {year} | Q{q} {year} | |
+| 199 | `months` | يناير,فبراير,مارس,أبريل,ماي,يونيو,يوليوز,غشت,شتنبر,أكتوبر,نونبر,دجنبر | January,February,March,April,May,June,July,August,September,October,November,December | |
