@@ -3,7 +3,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { importJSON, importCSV, exportCSV, normalizeState, preview, PREVIEW_MAX, ImportError } from "../src/storage.js";
+import { importJSON, importCSV, exportCSV, normalizeState, preview, PREVIEW_MAX, ImportError, MAX_MONTHS } from "../src/storage.js";
 import { STRINGS, t, tHtml, esc, setLang } from "../src/i18n.js";
 import { sampleMonths } from "../src/sample.js";
 
@@ -135,7 +135,25 @@ describe("HTML escaping", () => {
   });
 });
 
+describe("import size limit", () => {
+  const ids = (n) => Array.from({ length: n }, (_, i) => `${String(1000 + Math.floor(i / 12)).padStart(4, "0")}-${String((i % 12) + 1).padStart(2, "0")}`);
+  test("JSON and CSV accept MAX_MONTHS months and reject one more", () => {
+    const json = (n) => JSON.stringify({ months: ids(n).map((id) => ({ id, revenue: 1 })) });
+    const csv = (n) => `month,revenue\n${ids(n).map((id) => `${id},1`).join("\n")}`;
+    assert.equal(importJSON(json(MAX_MONTHS)).months.length, MAX_MONTHS);
+    assert.equal(importCSV(csv(MAX_MONTHS)).length, MAX_MONTHS);
+    assert.equal(catchErr(() => importJSON(json(MAX_MONTHS + 1))).code, "tooLarge");
+    assert.equal(catchErr(() => importCSV(csv(MAX_MONTHS + 1))).code, "tooLarge");
+  });
+});
+
 describe("page and CI hardening", () => {
+  test("the presentation page (same origin as the app) has a strict CSP and no inline script", () => {
+    const html = read("docs/presentation/index.html");
+    assert.match(html, /http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self';/);
+    for (const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) assert.equal(m[1].trim(), "");
+  });
+
   test("index.html has the CSP and referrer meta right after viewport", () => {
     const html = read("index.html");
     const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">`;
