@@ -99,6 +99,6 @@ export function buildGrid(model) {
   }).join("");
 
   return `<div class="grid-scroll" id="grid-scroll" tabindex="0" role="region" aria-labelledby="numbers-title">
-    <table class="grid" style="inline-size:calc(var(--label-col) + ${months.length} * var(--month-col) + 120px)"><caption class="visually-hidden">${esc(t("numbers.title"))}</caption>${cols}${head}${bodies}</table>
+    <table class="grid" style="inline-size:calc(var(--label-col) + ${months.length} * var(--month-col) + var(--add-col, 120px))"><caption class="visually-hidden">${esc(t("numbers.title"))}</caption>${cols}${head}${bodies}</table>
   </div>`;
 }

@@ -63,6 +63,9 @@ quarter check which layer shrank.
 - **Partial quarter**: a quarter with fewer than 3 months having data (`isPartialQuarter(q)`,
   usually the quarter in progress). `perMonth(totals, key)` = `totals[key] / monthCount`
   (divide by 1 when monthCount is 0 or missing).
+- **Shown quarters** `reportQuarters(months)`: every quarter with any value entered. One with
+  costs or cash but no revenue entered (monthCount 0) stays in the tables, tagged "revenue not
+  entered", with "—" for ratios and growth; the diagnosis skips it.
 - **Growth** `growth(prev, curr)` → `(curr − prev) / |prev| * 100`, null if prev is 0.
   `periodGrowth(prevTotals, currTotals, key)` = growth of the monthly averages, used for every
   quarter-over-quarter revenue growth so a partial quarter is not shown as a fake drop.

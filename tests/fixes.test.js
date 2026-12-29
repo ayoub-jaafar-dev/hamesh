@@ -3,9 +3,9 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { importJSON, importCSV, load, ImportError, STORAGE_KEY } from "../src/storage.js";
-import { compare, sumMonths, groupByQuarter, emptyMonth, hasCashData } from "../src/calc.js";
+import { compare, sumMonths, groupByQuarter, emptyMonth, hasCashData, reportQuarters } from "../src/calc.js";
 import { sampleMonths } from "../src/sample.js";
-import { renderDiagnosis, renderCash } from "../src/ui/report.js";
+import { renderDiagnosis, renderCash, renderQuarters, renderWaterfall, quarterOptionLabel, diagnosisPair } from "../src/ui/report.js";
 import { STRINGS, t, setLang } from "../src/i18n.js";
 
 const month = (id, vals) => ({ ...emptyMonth(id), ...vals });
@@ -134,5 +134,49 @@ describe("strings", () => {
       assert.ok(STRINGS.ar[k] && STRINGS.en[k], k);
     }
     assert.equal(STRINGS.en["toast.importedOne"], "1 month imported (replaced your previous numbers).");
+  });
+});
+
+describe("a quarter with costs but no revenue entered stays visible", () => {
+  // Example data where the owner typed Q2's costs and cash but not its revenue.
+  const noRevQ2 = () => sampleMonths().map((m) => (m.id >= "2026-04" && m.id <= "2026-06" ? { ...m, revenue: null } : m));
+  const ctx = (months, lang = "en") => {
+    setLang(lang);
+    return { lang, currency: "MAD", months, quarters: reportQuarters(months) };
+  };
+
+  test("reportQuarters keeps it and still drops completely empty quarters", () => {
+    assert.deepEqual(reportQuarters(noRevQ2()).map((q) => q.id), ["2026-Q1", "2026-Q2", "2026-Q3", "2026-Q4"]);
+    assert.deepEqual(reportQuarters([...sampleMonths(), emptyMonth("2027-01")]).length, 4);
+    assert.deepEqual(reportQuarters([]), []);
+  });
+  test("tables show it with a tag, its costs and cash, and no made-up growth", () => {
+    const q = text(renderQuarters(ctx(noRevQ2())));
+    assert.match(q, /Q2 2026revenue not entered/);
+    assert.ok(!q.includes("−100.0%"), q);
+    const c = text(renderCash(ctx(noRevQ2())));
+    assert.match(c, /Q2 2026revenue not entered−179,750 DH\+27,700 DH———/);
+    assert.ok(text(renderQuarters(ctx(noRevQ2(), "ar"))).includes(STRINGS.ar["q.noRevenueTag"]));
+  });
+  test("the diagnosis never compares it", () => {
+    const pair = diagnosisPair(reportQuarters(noRevQ2()));
+    assert.deepEqual([pair.prev.id, pair.curr.id], ["2026-Q3", "2026-Q4"]);
+    // Costs typed for a new quarter, revenue not yet: same diagnosis as before, not "healthy".
+    const started = [...sampleMonths(), month("2027-01", { ads: 9000 })];
+    const p2 = diagnosisPair(reportQuarters(started));
+    assert.deepEqual([p2.prev.id, p2.curr.id], ["2026-Q3", "2026-Q4"]);
+    assert.ok(!renderDiagnosis(ctx(started)).html.includes("is-healthy"));
+  });
+});
+
+describe("printed waterfall names its quarter", () => {
+  test("the label is in the markup, in both languages", () => {
+    for (const lang of ["en", "ar"]) {
+      setLang(lang);
+      const quarters = reportQuarters(sampleMonths());
+      const html = renderWaterfall({ lang, currency: "MAD", months: sampleMonths(), quarters }, quarters[3], false);
+      assert.ok(html.startsWith(`<p class="wf-print-period">${quarterOptionLabel(quarters[3])}</p>`), lang);
+    }
+    setLang("ar");
   });
 });

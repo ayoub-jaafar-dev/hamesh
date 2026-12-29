@@ -98,6 +98,21 @@ export function isPartialQuarter(quarter) {
   return !!quarter && num(quarter.totals?.monthCount) < QUARTER_MONTHS;
 }
 
+/** True when any field of any month is entered (a quarter can have costs but no revenue yet). */
+export function hasAnyValue(months) {
+  return (months || []).some((m) => !!m && FIELD_KEYS.some((k) => typeof m[k] === "number" && Number.isFinite(m[k])));
+}
+
+/**
+ * Quarters the report shows: every quarter with something entered, even without revenue
+ * (monthCount 0), so its costs and cash never disappear from the tables.
+ * @param {Month[]} months
+ * @returns {Quarter[]}
+ */
+export function reportQuarters(months) {
+  return groupByQuarter(months).filter((q) => hasAnyValue(q.months));
+}
+
 /** Months to divide by for a per-month average: monthCount, or 1 when unknown/0. */
 function monthsOf(totals) {
   const n = num(totals?.monthCount);

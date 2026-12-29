@@ -134,6 +134,8 @@ export const STRINGS = {
     "q.down": "نزل",
     "q.metric": "الطبقة", // added (corner header)
     "q.partial": "ناقص: {n} من {total} شهور",
+    "q.swipe": "سحب للجنب باش تشوف الأرباع الأخرى",
+    "q.noRevenueTag": "الشيفر دافير ما مدخلش",
     "q.avgNote": "الربع الناقص كيتقارن بالمعدل ديال الشهر، ماشي بالمجموع.",
 
     "cash.title": "الكاش فلو مقابل البيلون",
@@ -347,6 +349,8 @@ export const STRINGS = {
     "q.down": "down",
     "q.metric": "Layer",
     "q.partial": "partial: {n}/{total} months",
+    "q.swipe": "Swipe sideways to see the other quarters",
+    "q.noRevenueTag": "revenue not entered",
     "q.avgNote": "A partial quarter is compared by its monthly average, not its total.",
 
     "cash.title": "Cash flow vs P&L",
