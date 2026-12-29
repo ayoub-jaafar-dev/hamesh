@@ -53,5 +53,7 @@ node docs/presentation/render-video.cjs en docs/video/hamesh-presentation-englis
 ```
 
 The music is levelled to -27 LUFS (change with `--music-lufs -24` for louder, `-30` for quieter),
-fades in over 2 s and out over 3 s, and ducks automatically under the voice. Keep the music's
-source and licence in `docs/presentation/music/SOURCE.md`.
+fades in over 2 s and out over 3 s, and ducks automatically under the voice. Add `--remix` to rebuild
+only the sound of an existing video in seconds, e.g. to try another music level. Keep the music's
+source and licence in `docs/presentation/music/SOURCE.md`, and the credit line in
+`bed.credit.txt`: the renderer shows it on the last slide.

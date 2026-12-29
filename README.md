@@ -27,6 +27,8 @@ A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers f
 </tr>
 </table>
 
+<sub>Music: “Eternity” by <a href="https://incompetech.com/">Kevin MacLeod</a> (incompetech.com), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></sub>
+
 🇲🇦 [الدليل الكامل بالدارجة](#darija) · 🇬🇧 [Full guide in English](#english) · 🛠️ [For developers](#developers)
 
 </div>

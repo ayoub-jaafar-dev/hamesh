@@ -19,6 +19,13 @@
 //
 // The music is levelled to --music-lufs (default -27, i.e. well under the -16 LUFS voice), fades
 // in over 2 s and out over 3 s, and ducks automatically (sidechain) whenever the voice speaks.
+// If <music>.credit.txt exists next to it (e.g. bed.credit.txt), its text is shown on the last
+// slide: licences such as CC BY require the credit to travel with the video.
+//
+// --remix keeps the images of the existing <out.mp4> and only rebuilds its sound (seconds instead
+// of minutes), e.g. to try another --music-lufs. The voice files must be the same ones.
+//
+// Frames are rendered by several browser pages in parallel (--jobs n, default: up to 4).
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
@@ -26,6 +33,8 @@ const os = require('os');
 const path = require('path');
 
 const args = process.argv.slice(2);
+const remixIdx = args.indexOf('--remix');
+const remix = remixIdx >= 0 && !!args.splice(remixIdx, 1);
 const take = (flag) => {
   const i = args.indexOf(flag);
   return i >= 0 ? args.splice(i, 2)[1] : null;
@@ -33,13 +42,14 @@ const take = (flag) => {
 const audioDir = take('--audio');
 const musicFile = take('--music');
 const musicLufs = Number(take('--music-lufs') ?? -27);
+const jobs = Math.max(1, Number(take('--jobs')) || Math.min(4, Math.ceil(os.cpus().length / 2)));
 const [lang = 'ar', out, mode] = args;
 const preview = mode === 'preview';
 const FPS = 25;
 const LEAD = 0.6; // seconds between a slide appearing and its voice starting
 const TAIL = 0.9; // pause after the voice before the next slide
 if (!out) {
-  console.error('usage: render-video.cjs <ar|en> <out.mp4> [preview] [--audio <dir>] [--music <file>] [--music-lufs <n>]');
+  console.error('usage: render-video.cjs <ar|en> <out.mp4> [preview] [--audio <dir>] [--music <file>] [--music-lufs <n>] [--jobs <n>] [--remix]');
   process.exit(1);
 }
 
@@ -55,11 +65,41 @@ function audioFiles(dir, count) {
   });
 }
 
+/** Split the frames between pages; each writes its own part, then the parts are joined as is. */
+async function renderFrames(b, url, frames, tmp, silent) {
+  const size = Math.ceil(frames / jobs);
+  let rendered = 0;
+  const parts = await Promise.all(Array.from({ length: jobs }, async (_, j) => {
+    const page = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+    await page.goto(url);
+    await page.evaluate(() => window.deckReady);
+    const part = path.join(tmp, `part-${j}.mp4`);
+    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
+      '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-pix_fmt', 'yuv420p', part], { stdio: ['pipe', 'inherit', 'inherit'] });
+    const closed = new Promise((ok, fail) => ff.on('close', (code) => (code ? fail(new Error(`ffmpeg exited with ${code}`)) : ok())));
+    for (let i = j * size; i < Math.min(frames, (j + 1) * size); i++) {
+      await page.evaluate((x) => window.renderAt(x), i / FPS);
+      const buf = await page.screenshot({ type: 'jpeg', quality: 92 });
+      if (!ff.stdin.write(buf)) await new Promise((ok) => ff.stdin.once('drain', ok));
+      if (++rendered % 250 === 0) console.log(lang, rendered, '/', frames);
+    }
+    ff.stdin.end();
+    await closed;
+    await page.close();
+    return part;
+  }));
+  await b.close();
+  fs.writeFileSync(path.join(tmp, 'parts.txt'), parts.map((f) => `file '${f}'`).join('\n'));
+  run('ffmpeg', ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'parts.txt'), '-c', 'copy', '-movflags', '+faststart', silent]);
+}
+
 (async () => {
   const deck = 'file://' + path.join(__dirname, 'index.html');
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
   let query = `?frames&lang=${lang}`;
+  const creditFile = musicFile && musicFile.replace(/\.[^.]+$/, '.credit.txt');
+  if (creditFile && fs.existsSync(creditFile)) query += `&credit=${encodeURIComponent(fs.readFileSync(creditFile, 'utf8').trim())}`;
   let files = null;
   let durations = null;
 
@@ -92,18 +132,15 @@ function audioFiles(dir, count) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hamesh-video-'));
   const withSound = !!(audioDir || musicFile);
   const silent = withSound ? path.join(tmp, 'video.mp4') : out;
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', silent], { stdio: ['pipe', 'inherit', 'inherit'] });
   const frames = Math.round(total * FPS);
-  for (let i = 0; i < frames; i++) {
-    await p.evaluate((x) => window.renderAt(x), i / FPS);
-    const buf = await p.screenshot({ type: 'jpeg', quality: 92 });
-    if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r));
-    if (i % 250 === 0) console.log(lang, i, '/', frames);
+  if (remix) {
+    await b.close();
+    if (!withSound) throw new Error('--remix needs --audio and/or --music');
+    if (Math.abs(durationOf(out) - total) > 0.5) throw new Error(`--remix: ${out} lasts ${durationOf(out)}s but the slides need ${total.toFixed(1)}s; render it again without --remix`);
+    run('ffmpeg', ['-y', '-v', 'error', '-i', out, '-map', '0:v', '-c', 'copy', silent]);
+  } else {
+    await renderFrames(b, `${deck}${query}`, frames, tmp, silent);
   }
-  ff.stdin.end();
-  await new Promise((r) => ff.on('close', r));
-  await b.close();
 
   if (withSound) {
     const fmt = ['-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le'];
@@ -138,7 +175,7 @@ function audioFiles(dir, count) {
       run('ffmpeg', ['-y', '-v', 'error', '-i', voice, '-i', bed, '-filter_complex',
         '[0:a]asplit=2[v][key];' +
         '[1:a][key]sidechaincompress=threshold=0.03:ratio=4:attack=40:release=600[ducked];' +
-        `[v][ducked]amix=inputs=2:normalize=0:duration=first,alimiter=limit=${audioDir ? 0.84 : 0.7}[out]`,
+        `[v][ducked]amix=inputs=2:normalize=0:duration=first,alimiter=limit=${audioDir ? 0.84 : 0.7}:level=disabled[out]`,
         '-map', '[out]', ...fmt, track]);
     }
     run('ffmpeg', ['-y', '-v', 'error', '-i', silent, '-i', track, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);

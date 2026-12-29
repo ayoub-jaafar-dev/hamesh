@@ -242,6 +242,16 @@ stage.innerHTML = SLIDES.map(([, html]) => `<section class="slide">${html}</sect
 document.getElementById("brandmark").textContent = T.brand;
 const slides = [...stage.children];
 
+// Music credit on the last slide (?credit=…, set by render-video.cjs). textContent: never HTML.
+const CREDIT = new URLSearchParams(location.search).get("credit");
+if (CREDIT) {
+  const p = document.createElement("p");
+  p.className = "footnote num";
+  p.dataset.at = "3";
+  p.textContent = CREDIT.slice(0, 200);
+  slides[slides.length - 1].append(p);
+}
+
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const ease = (p) => 1 - Math.pow(1 - p, 3);
 const fmt = (v) => `${v < 0 ? "−" : ""}${Math.round(Math.abs(v)).toLocaleString("en-US")}`;
