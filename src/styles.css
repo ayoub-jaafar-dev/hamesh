@@ -111,7 +111,10 @@
 
 /* ---------- 2. Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  scroll-padding-block-end: 88px; /* keep a focused field clear of the toast */
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -588,7 +591,7 @@ a:hover { color: var(--accent-hover); }
   font-weight: var(--fw-bold);
 }
 .q-table .group-row td { background: var(--bg); }
-.q-table td { min-inline-size: 112px; }
+.q-table td { min-inline-size: var(--q-col, 112px); }
 .q-table td.is-latest { background: color-mix(in srgb, var(--surface-2) 45%, var(--surface)); }
 .cell-val { display: block; font-size: var(--fs-md); }
 .q-table tr.is-net .cell-val, .q-table tr.is-net th { font-weight: var(--fw-bold); }
@@ -733,7 +736,7 @@ a:hover { color: var(--accent-hover); }
 .grid th, .grid td { padding: 0; border-block-end: 1px solid var(--border); }
 .grid col.c-label { inline-size: var(--label-col); }
 .grid col.c-month { inline-size: var(--month-col); }
-.grid col.c-add { inline-size: 120px; }
+.grid col.c-add { inline-size: var(--add-col, 120px); }
 .grid th[scope="row"],
 .grid thead th:first-child {
   position: sticky;
@@ -823,7 +826,7 @@ a:hover { color: var(--accent-hover); }
 .group-btn .chev { display: inline-block; transition: transform .15s; flex-shrink: 0; }
 [dir="rtl"] .group-btn[aria-expanded="false"] .chev { transform: scaleX(-1); }
 .group-btn[aria-expanded="true"] .chev { transform: rotate(90deg); }
-.group-count { font-weight: var(--fw-regular); color: var(--muted); font-size: var(--fs-xs); }
+.group-count { white-space: nowrap; font-weight: var(--fw-regular); color: var(--muted); font-size: var(--fs-xs); }
 .group-btn[aria-expanded="true"] .group-count { display: none; }
 
 .field-th { padding-inline: var(--sp-3) var(--sp-1) !important; text-align: start; }
@@ -976,7 +979,7 @@ a:hover { color: var(--accent-hover); }
 .footer-lines { display: grid; gap: var(--sp-1); max-inline-size: 70ch; }
 .version { flex-shrink: 0; }
 
-.print-header { display: none; }
+.print-header, .wf-print-period { display: none; }
 
 /* ---------- 18. Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -1000,6 +1003,8 @@ a:hover { color: var(--accent-hover); }
   .app-header { position: static; box-shadow: none; }
   .app-header { display: none; }
   .print-header { display: block; margin-block-end: 12pt; }
+  .wf-print-period { display: block; font-weight: 700; margin-block-end: 6pt; }
+  .section-title, .title-row, .subtitle, .wf-print-period { break-after: avoid; }
   .print-header .print-name { font-size: 18pt; font-weight: 700; }
   .main { padding: 0; max-inline-size: none; }
   .section { margin-block-start: 14pt; padding-block-start: 8pt; break-inside: auto; }

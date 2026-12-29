@@ -10,7 +10,7 @@
     "ar": {
       "engine": "gemini (Google AI Studio), newest model whose name contains \"tts\"",
       "voice": "Charon",
-      "instruction": "Read this in Moroccan Darija, with a natural, warm Moroccan accent (Casablanca), at a calm pace, like a friend explaining something. Don't read it as Modern Standard Arabic. The product name هامْش (Hamesh) is said short and quick, in one breath (\"hamsh\"), never stretched:",
+      "instruction": "Say in natural Moroccan Darija, with a warm Casablanca accent, calm and friendly:",
       "note": "Put the instruction, a space, then the slide text, in one request per slide."
     }
   },

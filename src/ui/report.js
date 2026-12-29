@@ -34,14 +34,18 @@ function ptsHtml(v) {
   const d = formatDelta(v);
   return d === "—" ? bdi(d) : `${bdi(d)}\u00a0${esc(t("q.pts"))}`;
 }
-/** "partial: 1/3 months" tag for a quarter with fewer than 3 months of data, else "". */
+/** True when at least one month of the quarter has its revenue entered. */
+const hasRevenueData = (q) => q.totals.monthCount > 0;
+/** "partial: 1/3 months" (or "revenue not entered") tag for an incomplete quarter, else "". */
 export function partialTag(q) {
   if (!isPartialQuarter(q)) return "";
+  if (!hasRevenueData(q)) return `<span class="partial-tag">${tHtml("q.noRevenueTag")}</span>`;
   return `<span class="partial-tag">${tHtml("q.partial", { n: bdi(String(q.totals.monthCount)), total: bdi(String(QUARTER_MONTHS)) })}</span>`;
 }
 /** Plain-text quarter label with the partial mark, for <option>s. */
 export function quarterOptionLabel(q) {
   const label = quarterLabel(q.id);
+  if (!hasRevenueData(q)) return `${label} (${t("q.noRevenueTag")})`;
   return isPartialQuarter(q) ? `${label} (${t("q.partial", { n: q.totals.monthCount, total: QUARTER_MONTHS })})` : label;
 }
 /** "from +31,000 DH to −54,100 DH" (HTML), with " per month" when amounts are monthly averages. */
@@ -137,7 +141,8 @@ function findingTarget(f, qid, isLatest) {
  * @returns {{ prev: object, curr: object, partial: object|null, mode: "normal"|"skip"|"avg" } | null}
  */
 export function diagnosisPair(quarters) {
-  const qs = quarters || [];
+  // Quarters without any revenue entered cannot be compared (they still show in the tables).
+  const qs = (quarters || []).filter(hasRevenueData);
   if (qs.length < 2) return null;
   const latest = qs[qs.length - 1];
   if (!isPartialQuarter(latest)) return { prev: qs[qs.length - 2], curr: latest, partial: null, mode: "normal" };
@@ -270,7 +275,8 @@ export function renderWaterfall(ctx, quarter, animate) {
     <thead><tr><th scope="col">${esc(t("q.metric"))}</th><th scope="col">${esc(t("wf.amount"))}</th><th scope="col">${esc(t("wf.share"))}</th></tr></thead>
     <tbody>${rows.map((r) => `<tr><th scope="row">${esc(t(`layer.${r.key}`))}</th><td>${money(ctx, r.amount)}</td><td>${pct(r.pct)}</td></tr>`).join("")}</tbody></table></div>`;
 
-  return `<div class="wf-layout">
+  // The quarter selector is hidden in print, so the printed report names the quarter here.
+  return `<p class="wf-print-period">${esc(quarterOptionLabel(quarter))}</p><div class="wf-layout">
     <ol class="wf-list${animate ? " wf-animate" : ""}">${lis.join("")}</ol>
     <aside class="wf-reading"><p>${reading}</p></aside>
   </div>${table}`;
@@ -301,7 +307,7 @@ export function renderQuarters(ctx) {
   const printHide = (i) => (n > 4 && i < n - 4 ? " print-hide" : "");
   const latest = (i) => (i === n - 1 ? " is-latest" : "");
   const sums = qs.map((q) => ({ wf: waterfall(q.totals), cs: costShares(q.totals), rev: q.totals.revenue }));
-  const anyPartial = qs.some((q) => isPartialQuarter(q));
+  const anyPartial = qs.some((q) => isPartialQuarter(q) && hasRevenueData(q));
 
   const head = `<tr><th scope="col">${esc(t("q.metric"))}</th>${qs
     .map((q, i) => `<th scope="col" class="num-cell${latest(i)}${printHide(i)}">${esc(quarterLabel(q.id))}${partialTag(q)}</th>`)
@@ -310,8 +316,8 @@ export function renderQuarters(ctx) {
   const revRow = `<tr data-row="revenue"><th scope="row">${esc(t("layer.revenue"))}</th>${qs
     .map((q, i) => {
       // Monthly averages, so a partial quarter (e.g. 1 month) is not shown as a fake drop.
-      const g = i === 0 ? null : periodGrowth(qs[i - 1].totals, q.totals, "revenue");
-      return `<td class="num-cell${latest(i)}${printHide(i)}"><span class="cell-val">${money(ctx, sums[i].rev)}</span>${i === 0 ? "" : pill(g, "growth")}</td>`;
+      const g = i === 0 || !hasRevenueData(q) ? null : periodGrowth(qs[i - 1].totals, q.totals, "revenue");
+      return `<td class="num-cell${latest(i)}${printHide(i)}"><span class="cell-val">${hasRevenueData(q) ? money(ctx, sums[i].rev) : pct(null)}</span>${i === 0 ? "" : pill(g, "growth")}</td>`;
     })
     .join("")}</tr>`;
 
@@ -342,6 +348,7 @@ export function renderQuarters(ctx) {
       <tbody>${groupRow(t("q.margins"))}${marginRows}</tbody>
       <tbody>${groupRow(t("q.costs"))}${costRows}</tbody>
     </table></div>
+    <p class="swipe-hint" id="q-swipe-hint" hidden>${tHtml("q.swipe")}</p>
     <p class="table-legend">${tHtml("q.legend")}${anyPartial ? ` ${tHtml("q.avgNote")}` : ""}</p>`;
 }
 
@@ -360,8 +367,9 @@ function quarterCashRows(ctx) {
       hasCash,
       profit: wf[wf.length - 1].amount,
       cash: cf.net,
-      revGrowth: prev ? periodGrowth(prev.totals, q.totals, "revenue") : null,
-      cashChange: prev && hasCash && hasCashData(prev.totals) ? cashChange(prev.totals, q.totals) : null,
+      revGrowth: prev && hasRevenueData(q) ? periodGrowth(prev.totals, q.totals, "revenue") : null,
+      // Needs a known month count on both sides to compare fairly.
+      cashChange: prev && hasCash && hasCashData(prev.totals) && hasRevenueData(q) && hasRevenueData(prev) ? cashChange(prev.totals, q.totals) : null,
       collection: hasCash ? cf.collectionRate : null,
     };
   });

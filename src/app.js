@@ -2,7 +2,7 @@
 // Rendering strategy: the report sections (overview → cash) are rebuilt from state on every
 // change; the data grid is rebuilt only on structural changes, so typing never loses focus.
 
-import { FIELDS, FIELD_KEYS, emptyMonth, hasData, sortMonths, groupByQuarter, nextMonthId, monthIdOf, isMonthId } from "./calc.js";
+import { FIELDS, FIELD_KEYS, emptyMonth, hasData, sortMonths, reportQuarters, nextMonthId, monthIdOf, isMonthId } from "./calc.js";
 import { load, save, exportJSON, exportCSV, importJSON, importCSV, ImportError, CURRENCY_CODES } from "./storage.js";
 import { sampleMonths } from "./sample.js";
 import { t, setLang, getLang, monthLabel, esc } from "./i18n.js";
@@ -44,7 +44,9 @@ function saveNow() {
   clearTimeout(saveTimer);
   const ok = save(state);
   const el = $("#save-status");
-  if (ok) {
+  if (ok && !anyValue()) {
+    el.textContent = ""; // nothing entered yet: only the language or currency was stored
+  } else if (ok) {
     const d = new Date();
     const time = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     el.innerHTML = esc(t("numbers.saved", { time: "\u0000" })).replace("\u0000", `<bdi class="num">${time}</bdi>`);
@@ -75,13 +77,13 @@ function context() {
     lang: getLang(),
     currency: state.currency,
     months: state.months,
-    quarters: groupByQuarter(state.months).filter((q) => q.totals.monthCount > 0),
+    quarters: reportQuarters(state.months),
   };
 }
 
 function renderReport() {
   const ctx = context();
-  const has = ctx.quarters.length > 0;
+  const has = anyData();
 
   $("#empty").hidden = has;
   $$(".result").forEach((s) => (s.hidden = !has));
@@ -109,8 +111,41 @@ function renderReport() {
   $("#quarters-body").innerHTML = renderQuarters(ctx);
   $("#cash-body").innerHTML = renderCash(ctx);
   bindScrollShadows();
+  alignColumns();
   // The latest quarter is the one to check: on narrow screens show it, not the oldest.
   scrollToLatest($("#quarters-body .table-scroll"));
+}
+
+/**
+ * Size columns so that, scrolled to the end, a whole number of them fits next to the sticky
+ * label column: no half-hidden month or quarter whose digits could be misread.
+ */
+function alignColumns() {
+  const grid = $("#grid-scroll");
+  const month = grid && $(".month-th", grid);
+  if (month) {
+    // Measured without resetting the width first: narrowing it would clamp the scroll position.
+    const m = month.offsetWidth;
+    const free = grid.clientWidth - $("thead th:first-child", grid).offsetWidth;
+    const months = m * $$(".month-th", grid).length;
+    const add = 120 + (((free - 120) % m) + m) % m;
+    // Only when it scrolls, and not on a narrow screen, where it would push the latest month out.
+    const align = months + 120 > free + 1 && free - add >= m;
+    grid.style.setProperty("--add-col", `${align ? add : 120}px`);
+  }
+  const quarters = $("#quarters-body .table-scroll");
+  if (quarters) {
+    const at = quarters.scrollLeft;
+    quarters.style.setProperty("--q-col", "112px");
+    if (quarters.scrollWidth > quarters.clientWidth + 1) {
+      const free = quarters.clientWidth - $("thead th:first-child", quarters).offsetWidth;
+      const widest = Math.max(...$$("thead th.num-cell", quarters).map((th) => th.offsetWidth));
+      const fit = Math.floor(free / widest);
+      if (fit >= 1) quarters.style.setProperty("--q-col", `${free / fit}px`);
+    }
+    quarters.scrollLeft = at;
+    $("#q-swipe-hint").hidden = quarters.scrollWidth <= quarters.clientWidth + 1;
+  }
 }
 
 /**
@@ -137,7 +172,10 @@ function scrollToLatest(sc, target) {
 function renderWaterfallSection(ctx = context()) {
   const sel = $("#wf-quarter");
   const ids = ctx.quarters.map((q) => q.id);
-  if (!ids.includes(ui.wfQuarter)) ui.wfQuarter = ids[ids.length - 1] ?? null;
+  // Default: the latest quarter with revenue (a waterfall needs it).
+  if (!ids.includes(ui.wfQuarter)) {
+    ui.wfQuarter = ctx.quarters.filter((q) => q.totals.revenue > 0).pop()?.id ?? ids[ids.length - 1] ?? null;
+  }
   sel.innerHTML = ctx.quarters
     .map((q) => `<option value="${q.id}"${q.id === ui.wfQuarter ? " selected" : ""}>${esc(quarterOptionLabel(q))}</option>`)
     .join("");
@@ -156,6 +194,7 @@ function renderWaterfallSection(ctx = context()) {
 function renderGrid({ toLatest = false } = {}) {
   $("#grid-host").innerHTML = buildGrid({ months: state.months, groups: ui.groups, invalid: ui.invalid });
   bindScrollShadows();
+  alignColumns();
   updateSwipeHint();
   if (toLatest) scrollToLatest($("#grid-scroll"), $$("#grid-scroll .month-th").pop());
 }
@@ -700,6 +739,7 @@ function bindEvents() {
   window.addEventListener("scroll", positionHelp, { passive: true });
   window.addEventListener("resize", () => {
     positionHelp();
+    alignColumns();
     updateSwipeHint();
   });
 
