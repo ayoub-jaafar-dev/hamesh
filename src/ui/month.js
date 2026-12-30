@@ -64,7 +64,7 @@ export function pillNet(m) {
   return `<span class="${typeof v === "number" ? (v < 0 ? "is-neg" : "is-pos") : ""}">${bdi(formatPct(v))}</span>`;
 }
 
-export function buildMonthForm({ month, currency, invalid, codOpen }) {
+export function buildMonthForm({ month, currency, invalid, codOpen, prevId }) {
   const field = (f) => {
     const id = cellId(month.id, f.key);
     const bad = invalid.get(id);
@@ -85,7 +85,9 @@ export function buildMonthForm({ month, currency, invalid, codOpen }) {
       <div class="month-head month-th" data-month="${month.id}"><div class="month-label-slot"><h3>${esc(monthLabel(month.id))}</h3></div>
         <button type="button" class="link-btn" data-action="rename" data-month="${month.id}">${esc(t("numbers.renameMonth"))}</button>
         <button type="button" class="link-btn is-neg" data-action="delete-month" data-month="${month.id}">${esc(t("numbers.deleteThis"))}</button></div>
-      ${groups}</div>
+      ${groups}
+      <div class="month-next"><button type="button" class="btn btn-primary" data-action="show-result">${esc(t("month.result"))}</button>
+        ${prevId && isMonthId(prevId) ? `<button type="button" class="btn btn-secondary" data-action="add-prev">${esc(t("month.addPrev", { month: monthLabel(prevId) }))}</button>` : ""}</div></div>
     <aside class="month-live"><div class="sheet" id="month-live"></div></aside></div>`;
 }
 
