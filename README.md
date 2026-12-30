@@ -202,7 +202,8 @@ python --version
 - **«جدول كامل»**: كاع الشهور فجدول واحد، إلا بغيتي تعمر بزاف دقة وحدة.
 - **كيتسجل بوحدو**: كل رقم كتكتبو كيتسجل دغيا فالبراوزر. ما كاينش زر «Enregistrer».
 - الأرقام تقدر تكتبهم `12000` ولا `12 000` ولا `12,000`. الفاصلة العشرية: `12.5` ولا `12,5`.
-  ما تكتبش `DH` وسط الخانة، وما كيتقبلش رقم سالب.
+  الحروف، `/` و `-` ما كيدخلوش للخانة. أكبر رقم هو `999,999,999`، والكوموندات خاصهم عدد كامل.
+  إلا كان شي رقم غالط، الميساج كيبان تحت الخانة ديالو.
 - **خانة خاوية** ماشي هي **0**: خاوية = «ما دخلتيش هاد الرقم». شهر كيتحسب «فيه أرقام» غير إلا
   دخلتي فيه **الشيفر دافير**.
 
@@ -454,8 +455,9 @@ At the top: the currency (display only, no conversion), the language (**EN / د�
   you can Undo).
 - **Full table**: every month in one table, if you want to fill in a lot at once.
 - **Autosave**: every number is saved immediately in your browser. There is no Save button.
-- Numbers can be typed `12000`, `12 000` or `12,000`; decimals `12.5` or `12,5`. Don't type `DH`
-  in a cell; negative numbers are refused.
+- Numbers can be typed `12000`, `12 000` or `12,000`; decimals `12.5` or `12,5`. Letters, `/`
+  and `-` don't go in. The most is `999,999,999`, and orders are whole numbers. A wrong number gets a
+  message right under its box.
 - **Empty is not 0**: empty means "not entered". A month counts as "with data" only when its
   **revenue** is entered.
 
@@ -584,6 +586,7 @@ month,revenue,productCost,ads,shipping,tools,expenses,tax,cashIn,cashOut,orders,
 - An empty cell means "not entered" (different from `0`).
 - `;` works as a separator too (Excel in French locales). Numbers may use spaces or `,` as
   thousands separators, `.` or `,` as the decimal mark, and may carry `MAD`, `DH`, `$` or `€`.
+  Arabic digits are read too. A badly grouped number (`1,23.5`) is rejected.
   Negative numbers are rejected (in CSV and in JSON imports).
 
 JSON export (`hamesh-YYYY-MM-DD.json`) is a full backup, including currency and language.
