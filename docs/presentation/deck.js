@@ -112,6 +112,9 @@ const whole = (root, cutAmount) => {
     el.style.borderStartStartRadius = el.style.borderEndStartRadius = `${start}px`;
     el.style.borderStartEndRadius = el.style.borderEndEndRadius = `${end}px`;
     if (!cutAmount[i]) el.style.clipPath = "none";
+    // Overlap the next piece a little while both are whole, or a hairline shows between them.
+    const joined = i < all.length - 1 && !cutAmount[i] && !cutAmount[i + 1];
+    el.style.inlineSize = joined ? `calc(${PIECES[i][1]}% + 2px)` : `${PIECES[i][1]}%`;
   });
 };
 
@@ -156,18 +159,19 @@ const SCENES = [
   [3, 16, `<h1 class="ttl" style="font-size:60px">${T.example.replace("4", num("4"))}</h1>
     <div class="charts fill" style="top:250px">${colChart("rev", 0)}${colChart("profit", 1)}${colChart("cash", 2)}</div>`,
   (r, t) => {
-    const cues = { rev: C.s3[0], profit: C.s3[2], cash: C.s3[3] };
+    const cues = { rev: 0.7, profit: C.s3[2], cash: C.s3[3] };
     r.querySelectorAll(".ch").forEach((ch) => {
       const k = ch.dataset.ch;
       const at = cues[k];
       ch.style.opacity = lerp(0.16, 1, prog(t, at - 0.3, 0.5));
-      const lastAt = k === "cash" ? C.s3[4] : k === "rev" ? C.s3[1] - 0.6 : at + 0.6;
+      const lastAt = k === "cash" ? C.s3[4] : k === "rev" ? C.s3[0] + 0.2 : at + 0.6;
       ch.querySelectorAll(".col i").forEach((b, j) => { b.style.height = `${b.dataset.h * (j < 3 ? prog(t, at + j * 0.18, 0.8) : prog(t, lastAt, 1, inout))}%`; });
       const p = prog(t, lastAt, 1, inout);
       const from = quarters[2][k];
       const show = t < lastAt ? from * prog(t, at, 0.8) : lerp(from, quarters[3][k], p);
       const v = ch.querySelector(".v");
       v.firstElementChild.textContent = money(show, k === "cash");
+      v.style.opacity = prog(t, at - 0.1, 0.3);
       v.classList.toggle("is-neg", k === "cash" && show < 0);
       ch.querySelector(".n").style.opacity = p;
     });
