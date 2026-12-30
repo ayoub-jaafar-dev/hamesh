@@ -33,6 +33,7 @@ const ui = {
   fresh: true, // play the strip's one-time "cut" animation
   mode: "form", // numbers view: "form" (month by month) | "table"
   month: null, // month open in the form
+  stale: { result: true, details: true }, // views to redraw when next shown
   demo: null, // the user's own months, kept aside while the example shop is shown
   quick: { month: defaultQuickMonth(), values: {} },
 };
@@ -110,7 +111,7 @@ function renderReport() {
   $("#demo-bar").hidden = !ui.demo;
   $("#files").hidden = !!ui.demo;
   // Nothing to browse before the first numbers: the quick form is the whole page.
-  $("#tabs").hidden = !values && ui.view !== "numbers";
+  showTabs(values || ui.view === "numbers");
   $('.tab[data-view="details"]').hidden = !has;
   $$('[data-action="export-json"], [data-action="export-csv"], [data-action="clear"]').forEach((b) => (b.closest("li").hidden = !values));
   if (!has && ui.view === "details") setView("result");
@@ -119,7 +120,20 @@ function renderReport() {
   if (!has && ui.hadData !== false) renderQuick();
   ui.hadData = has;
   if (!has) return;
+  ui.stale = { result: true, details: true };
+  renderView();
+}
 
+/** Redraw the view on screen if its numbers changed. The other one waits until it is opened. */
+function renderView(view = ui.view) {
+  if (!ui.stale[view] || !anyData()) return;
+  ui.stale[view] = false;
+  const ctx = context();
+  if (view === "result") renderResultView(ctx);
+  else renderDetailsView(ctx);
+}
+
+function renderResultView(ctx) {
   const opts = periodOptions(ctx.months);
   const period = opts.includes(ui.period) ? ui.period : opts[opts.length - 1];
   $("#overview-body").innerHTML = renderResult(ctx, period);
@@ -129,7 +143,9 @@ function renderReport() {
   const diag = renderDiagnosis(ctx);
   $("#diagnosis-title").textContent = diag.title;
   $("#diagnosis-body").innerHTML = diag.html;
+}
 
+function renderDetailsView(ctx) {
   renderWaterfallSection(ctx);
   $("#quarters-body").innerHTML = renderQuarters(ctx);
   $("#cash-body").innerHTML = renderCash(ctx);
@@ -140,6 +156,11 @@ function renderReport() {
 }
 
 // ---------- Views ----------
+function showTabs(on) {
+  $("#tabs").hidden = !on;
+  document.body.classList.toggle("has-tabs", on);
+}
+
 function setView(view, { push = false, top = true } = {}) {
   if (!VIEWS.includes(view)) return;
   if (view === "details" && !anyData()) view = "result";
@@ -150,7 +171,8 @@ function setView(view, { push = false, top = true } = {}) {
   if (push && location.hash !== `#${view}`) history.pushState(null, "", `#${view}`);
   if (!changed) return;
   closeHelp();
-  $("#tabs").hidden = !anyValue() && view !== "numbers";
+  showTabs(anyValue() || view === "numbers");
+  renderView();
   // Widths can only be measured while visible.
   alignColumns();
   if (view === "details") scrollToLatest($("#quarters-body .table-scroll"));
@@ -316,7 +338,7 @@ function renderNumbers({ toLatest = false } = {}) {
     const month = findMonth(ui.month) ?? state.months[state.months.length - 1];
     ui.month = month.id;
     host.innerHTML = buildMonthPicker(state.months, month.id) +
-      buildMonthForm({ month, currency: state.currency, invalid: ui.invalid, codOpen: ui.groups.funnel });
+      buildMonthForm({ month, currency: state.currency, invalid: ui.invalid, codOpen: ui.groups.funnel, prevId: shiftMonth(state.months[0].id, -1) });
     renderLive();
     // Bring the open month into the picker's visible part (only the row scrolls, never the page).
     const row = $(".month-pills");
@@ -764,16 +786,40 @@ function setLanguage(lang) {
 function syncTheme() {
   $("#theme-btn").setAttribute("aria-pressed", String(document.documentElement.dataset.theme === "dark"));
 }
-function toggleTheme() {
-  const dark = document.documentElement.dataset.theme !== "dark";
+function setTheme(dark) {
   if (dark) document.documentElement.dataset.theme = "dark";
   else delete document.documentElement.dataset.theme;
+  syncTheme();
+}
+function toggleTheme() {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  setTheme(dark);
+  if (!dark) setTimeout(() => checkColours(true), 600); // give an extension time to act
   try {
     localStorage.setItem("hamesh:theme", dark ? "dark" : "light");
   } catch {
     /* storage blocked: the choice lasts until the page closes */
   }
-  syncTheme();
+}
+
+/** Page colour in light mode, as the browser reports it (--bg in styles.css). */
+const LIGHT_BG = "rgb(239, 243, 241)";
+
+/**
+ * Dark-mode extensions rewrite a light page's colours one by one, and the result is hard to read.
+ * A page cannot switch them off, but it can notice, and use its own dark theme, which they leave
+ * alone. Not saved: without the extension the page is light again.
+ * @param {boolean} asked the user pressed the button for light mode, so say why it did not work
+ */
+function checkColours(asked = false) {
+  if (document.documentElement.dataset.theme === "dark" || matchMedia("(forced-colors: active), print").matches) return;
+  if (getComputedStyle(document.documentElement).filter !== "none") return; // whole page inverted: leave it
+  if (getComputedStyle(document.body).backgroundColor === LIGHT_BG) return;
+  setTheme(true);
+  if (asked) showToast(t("theme.extension"), { sticky: true });
+}
+function watchColours() {
+  for (const ms of [0, 150, 500, 1200, 3000]) setTimeout(() => checkColours(), ms);
 }
 
 // ---------- Events ----------
@@ -838,6 +884,7 @@ function bindEvents() {
         return renderNumbers({ toLatest: true });
       case "pick-month": return pickMonth(el.dataset.month);
       case "add-prev": return addMonth(-1);
+      case "show-result": return setView("result", { push: true });
       case "import": return $("#file-input").click();
       case "export-json": return exportJson();
       case "export-csv": return exportCsv();
@@ -855,6 +902,18 @@ function bindEvents() {
     e.target.value = "";
     if (f) importFile(f);
   });
+
+  // Point at a cost in the list: its piece of the strip stays lit, the others dim.
+  if (matchMedia("(hover: hover)").matches) {
+    let lit = null;
+    $("#main").addEventListener("mouseover", (e) => {
+      const row = e.target.closest(".cut-list li");
+      if (row === lit) return;
+      $$(".seg-cut.is-dim").forEach((x) => x.classList.remove("is-dim"));
+      lit = row;
+      if (row) $$(".seg-cut", row.closest(".sheet")).forEach((x) => x.classList.toggle("is-dim", x.dataset.line !== row.dataset.line));
+    });
+  }
 
   const host = $("#grid-host");
   host.addEventListener("input", (e) => {
@@ -915,10 +974,13 @@ function bindEvents() {
   let before = null;
   window.addEventListener("beforeprint", () => {
     if (before) return;
-    before = { mode: ui.mode, closed: $$(".finding details:not([open])") };
-    before.closed.forEach((d) => (d.open = true));
+    before = { mode: ui.mode, closed: [] };
     ui.mode = "table";
     renderNumbers();
+    renderView("result");
+    renderView("details");
+    before.closed = $$(".finding details:not([open])");
+    before.closed.forEach((d) => (d.open = true));
   });
   window.addEventListener("afterprint", () => {
     if (!before) return;
@@ -938,6 +1000,8 @@ renderNumbers({ toLatest: true });
 renderReport();
 bindEvents();
 setView(location.hash.slice(1), { top: false });
+delete document.documentElement.dataset.booting;
+watchColours();
 if (ui.view === "result") $('.tab[data-view="result"]').setAttribute("aria-current", "page");
 
 // Expose for debugging/tests (read-only use).

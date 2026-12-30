@@ -1,7 +1,8 @@
 // The result view: the "out of 100" strip, the periods offered, the month form, string parity.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { renderCut, renderResult, renderVerdictLine, periodOptions } from "../src/ui/report.js";
+import { readFileSync } from "node:fs";
+import { renderDiagnosis, renderCut, renderResult, renderVerdictLine, periodOptions } from "../src/ui/report.js";
 import { buildQuickForm, buildMonthForm, buildMonthPicker, QUICK_FIELDS } from "../src/ui/month.js";
 import { emptyMonth, reportQuarters, sumMonths } from "../src/calc.js";
 import { sampleMonths } from "../src/sample.js";
@@ -68,6 +69,28 @@ describe("forms", () => {
     assert.ok(p.includes("Add January 2027") && p.includes("Add December 2025"));
     setLang("ar");
   });
+});
+
+test("the light page colour app.js checks for is the one in styles.css", () => {
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
+  const hex = css.match(/--bg: #([0-9A-F]{6})/i)[1];
+  const rgb = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ");
+  assert.ok(app.includes(`const LIGHT_BG = "rgb(${rgb})"`));
+});
+
+test("the headline written in index.html is the Darija string", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(html.includes(`data-i18n="empty.title">${STRINGS.ar["empty.title"]}<`));
+  assert.ok(html.includes(`data-i18n="empty.intro">${STRINGS.ar["empty.intro"].replace("{hundred}", STRINGS.ar["wf.hundredMAD"])}<`));
+});
+
+test("with too few months: progress, and a tip about the biggest cost", () => {
+  const one = [month("2026-01", { revenue: 1000, productCost: 200, ads: 400 })];
+  const d = text(renderDiagnosis(ctx(one)).html);
+  assert.match(d, /You have 1 of 6 months/);
+  assert.match(d, /your biggest cost, Ad spend: Check CPA/);
+  setLang("ar");
 });
 
 test("every English string exists in Darija, and no key is empty", () => {

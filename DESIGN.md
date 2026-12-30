@@ -17,6 +17,10 @@ much do you keep?* The strip is that 100, cut into pieces. Everything else is on
 - **Type.** Readex Pro (Arabic and Latin drawn together, made for easy reading), weights 400/500/600,
   served from `src/fonts/`.
 - **Light by default**, whatever the browser prefers. Dark is a button, with its own colours.
+- **Dark-mode extensions** rewrite a light page's colours one by one. We ask Dark Reader to stay off
+  (`darkreader-lock`); if the page colour still comes out changed, the page uses its own dark theme.
+  That theme has no pale fills with dark text, which is what extensions rewrite. In dark, the main
+  button is green, because a pale button would be rewritten.
 - **Three views**, not one long page: Result, Details, My numbers. Tabs sit at the bottom on phones.
 - **Ask, don't present a table.** First visit: 5 questions. After that, one month per form, with the
   help text visible under each field. The full table is still there for people who want it.

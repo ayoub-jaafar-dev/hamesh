@@ -6,6 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="only light">
+  <meta name="darkreader-lock">
   <meta name="description" content="Hamesh (هامش): check your e-commerce margin layer by layer and whether your cash flow grows with your sales. Free, open source, runs only in your browser.">
   <title>هامش · Hamesh</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='8' width='13' height='16' rx='3' fill='%23087649'/%3E%3Crect x='17' y='8' width='8' height='16' rx='2' fill='%23F2A33A'/%3E%3Crect x='27' y='8' width='3' height='16' rx='1.5' fill='%239DB0A6'/%3E%3C/svg%3E">
@@ -13,6 +14,16 @@
   <link rel="preload" href="src/fonts/readex-pro-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script src="src/theme.js"></script>
   <link rel="stylesheet" href="src/styles.css">
+  <link rel="modulepreload" href="src/app.js">
+  <link rel="modulepreload" href="src/calc.js">
+  <link rel="modulepreload" href="src/storage.js">
+  <link rel="modulepreload" href="src/sample.js">
+  <link rel="modulepreload" href="src/i18n.js">
+  <link rel="modulepreload" href="src/format.js">
+  <link rel="modulepreload" href="src/ui/report.js">
+  <link rel="modulepreload" href="src/ui/grid.js">
+  <link rel="modulepreload" href="src/ui/month.js">
+  <link rel="modulepreload" href="src/ui/feedback.js">
   <script type="module" src="src/app.js"></script>
 </head>
 <body>
@@ -20,7 +31,7 @@
 
   <header class="app-header" id="app-header">
     <div class="header-inner">
-      <a class="wordmark" href="#result"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span data-i18n="app.name"></span></a>
+      <a class="wordmark" href="#result"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span data-i18n="app.name">هامش</span></a>
       <nav class="tabs" id="tabs" data-i18n-aria="nav.label" hidden>
         <a class="tab" href="#result" data-view="result">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="9" height="10" rx="2"/><path d="M15 7v10M19 7v10"/></svg><span data-i18n="nav.result"></span></a>
@@ -58,10 +69,10 @@
     </div>
 
     <div class="view" data-view="result">
-      <section id="empty" class="start" aria-labelledby="empty-title" hidden>
+      <section id="empty" class="start" aria-labelledby="empty-title">
         <div class="start-copy">
-          <h1 id="empty-title" data-i18n="empty.title"></h1>
-          <p data-i18n="empty.intro"></p>
+          <h1 id="empty-title" data-i18n="empty.title">واش البيزنس ديالك رابح بصح؟</h1>
+          <p data-i18n="empty.intro">جاوب على 5 ديال الأسئلة على شهر واحد، وشوف شحال كيبقى ليك من كل 100 درهم كتبيع.</p>
         </div>
         <form class="quick" id="quick-form" novalidate autocomplete="off"></form>
         <div class="start-side">
@@ -73,11 +84,11 @@
         </div>
       </section>
 
-      <section id="overview" class="result" aria-labelledby="overview-title">
+      <section id="overview" class="result" aria-labelledby="overview-title" hidden>
         <div class="sheet" id="overview-body"></div>
       </section>
 
-      <section id="diagnosis" class="result section" aria-labelledby="diagnosis-title">
+      <section id="diagnosis" class="result section" aria-labelledby="diagnosis-title" hidden>
         <h2 id="diagnosis-title" class="section-title"></h2>
         <div id="diagnosis-body"></div>
       </section>

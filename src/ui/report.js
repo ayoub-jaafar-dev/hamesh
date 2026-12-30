@@ -228,7 +228,11 @@ export function renderDiagnosis(ctx) {
   const qs = ctx.quarters;
   const pair = diagnosisPair(qs);
   if (!pair) {
-    return { title: t("diag.heading"), html: `<div class="next-step"><p>${tHtml("diag.needTwo")}</p><button type="button" class="btn btn-primary" data-action="add-prev">${esc(t("diag.addPrev"))}</button></div>`, currId: null };
+    const have = Math.min(ctx.months.filter((m) => typeof m.revenue === "number").length, 5);
+    const top = costShares(trailing(ctx.months, 12).totals).reduce((a, s) => (s.share > (a?.share ?? 0) ? s : a), null);
+    const tip = top ? `<p class="tip"><strong>${tHtml("diag.tip", { line: esc(t(`field.${top.line}`)) })}</strong> ${tHtml(`hint.${top.line}`)}</p>` : "";
+    return { title: t("diag.heading"), html: `<div class="next-step"><div><strong>${tHtml("diag.progress", { n: bdi(String(have)) })}</strong>
+      <span class="steps6" aria-hidden="true">${Array.from({ length: 6 }, (_, i) => `<i${i < have ? ' class="on"' : ""}></i>`).join("")}</span><p>${tHtml("diag.needTwo")}</p></div><button type="button" class="btn btn-primary" data-action="add-prev">${esc(t("diag.addPrev"))}</button></div>${tip}`, currId: null };
   }
   const { prev, curr, partial, mode } = pair;
   const isLatest = curr === qs[qs.length - 1];
