@@ -1,4 +1,4 @@
-// Hamesh — report sections (overview, diagnosis, waterfall, quarter table, cash vs P&L).
+// Hamesh — report sections (result with the "100" strip, diagnosis, waterfall, quarter table, cash vs P&L).
 // Each function returns an HTML string built from pure calc results. No state is kept here.
 
 import {
@@ -6,7 +6,7 @@ import {
   isPartialQuarter, periodGrowth, cashChange, hasCashData,
 } from "../calc.js";
 import { formatMoney, formatNumber, formatPct, formatGrowth, formatDelta, direction } from "../format.js";
-import { t, tHtml, esc, quarterLabel } from "../i18n.js";
+import { t, tHtml, esc, quarterLabel, monthLabel } from "../i18n.js";
 
 const EPS = 1e-9;
 const THRESHOLD = 2;
@@ -56,36 +56,108 @@ function fromToHtml(ctx, c) {
 
 const signClass = (v) => (typeof v !== "number" ? "" : Math.round(v) > 0 ? "is-pos" : Math.round(v) < 0 ? "is-neg" : "");
 
-// ---------- 1. Overview ----------
-export function renderOverview(ctx) {
-  return [3, 6, 12]
-    .map((n) => {
-      const r = trailing(ctx.months, n);
-      const title = esc(t(`overview.last${n}`));
-      if (r.monthCount === 0) {
-        return `<article class="tile"><div class="tile-head"><h3 class="tile-title">${title}</h3></div>
-          <p class="tile-nodata">${esc(t("overview.noData"))}</p></article>`;
-      }
-      const full = r.monthCount >= n;
-      const cov = full
-        ? `<span class="coverage">${tHtml("overview.coverage", { n: bdi(String(r.monthCount)), total: bdi(String(n)) })}</span>`
-        : `<span class="coverage is-partial">${tHtml("overview.partial", { n: bdi(String(r.monthCount)), total: bdi(String(n)) })}</span>`;
-      const nm = netMargin(r.totals);
-      const cf = cashFlow(r.totals).net;
-      return `<article class="tile">
-        <div class="tile-head"><h3 class="tile-title">${title}</h3>${cov}</div>
-        <span class="tile-revenue">${money(ctx, r.totals.revenue)}<span class="visually-hidden"> ${esc(t("overview.revenue"))}</span></span>
-        <div class="tile-row"><span class="tile-label">${esc(t("overview.netMargin"))}</span>
-          <span class="tile-value ${typeof nm === "number" && nm < 0 ? "is-neg" : ""}">${pct(nm)}</span></div>
-        <div class="tile-row"><span class="tile-label">${esc(t("overview.cash"))}</span>
-          <span class="tile-value ${signClass(cf)}">${bdi(signedMoneyText(ctx, cf))}</span></div>
-      </article>`;
-    })
-    .join("");
+// ---------- 1. Result: what is left out of every 100 sold ----------
+/** An amount out of 100 in words: "21.9 درهم" (ar + MAD) or "21.9 DH" / "$21.9" / "21.9 €". */
+export function per100Html(ctx, v) {
+  const abs = Math.abs(v ?? 0);
+  return ctx.lang === "ar" && ctx.currency === "MAD"
+    ? `${bdi(formatNumber(abs, 1))}<span class="unit">\u00a0${esc(t("wf.dirham"))}</span>`
+    : bdi(formatMoney(abs, ctx.currency, ctx.lang, { decimals: 1 }));
+}
+
+/**
+ * The strip: 100 sold, cut into what each cost takes and what stays (green, first).
+ * On a loss the costs are wider than 100, and the part past 100 is marked in red.
+ * @returns {{ strip: string, list: string, net: number }|null} null without revenue
+ */
+export function renderCut(ctx, totals) {
+  if (!(totals.revenue > 0)) return null;
+  const shares = costShares(totals).filter((s) => s.share > 0);
+  const layers = waterfall(totals);
+  const net = layers[layers.length - 1].pct;
+  const biggest = shares.reduce((a, b) => (b.share > (a?.share ?? 0) ? b : a), null);
+  const loss = net < -0.05;
+  const seg = (cls, line, share, name, i = 0) =>
+    `<div class="seg-cut ${cls}" data-line="${line}" style="flex-grow:${Math.max(share, 0.01).toFixed(3)};--i:${i}"><span class="seg-name">${esc(name)}</span><span class="seg-val">${bdi(formatNumber(share, share < 10 ? 1 : 0))}</span></div>`;
+  const cls = (s) => (s === biggest ? "is-biggest" : "");
+  const pieces = (net > 0.05 ? seg("is-yours", "net", net, t("cut.yours")) : "") +
+    shares.map((s, i) => seg(cls(s), s.line, s.share, t(`field.${s.line}`), i)).join("");
+  const sum = shares.reduce((a, s) => a + s.share, 0);
+  const over = loss ? `<span class="cut-over" style="inline-size:${((1 - 100 / sum) * 100).toFixed(2)}%"></span>` : "";
+  const strip = `<div class="cut" aria-hidden="true">${pieces}${over}</div>`;
+  const row = (c, line, name, share, amount, tag) => `<li class="${c}" data-line="${line}">
+      <span class="dot" aria-hidden="true"></span><span class="cut-name">${esc(name)}${tag ? ` <em>${esc(tag)}</em>` : ""}</span>
+      <span class="cut-share">${per100Html(ctx, share)}</span><span class="cut-amount">${money(ctx, amount)}</span></li>`;
+  const list = `<ul class="cut-list" aria-label="${esc(t("cut.aria", { hundred: hundredPlain(ctx) }))}">
+    ${shares.map((s) => row(cls(s), s.line, t(`field.${s.line}`), s.share, s.amount, s === biggest ? t("cut.biggest") : "")).join("")}
+    ${row(loss ? "is-loss" : "is-yours", "net", t(loss ? "cut.loss" : "cut.yours"), net, Math.abs(layers[layers.length - 1].amount), "")}</ul>`;
+  return { strip, list, net };
+}
+
+/** "Out of every 100 DH you sell, you keep" + the big figure. */
+export function renderVerdictLine(ctx, net, tag = "h1") {
+  const loss = net < -0.05;
+  return `<${tag} class="verdict${loss ? " is-loss" : ""}"><span class="verdict-line">${tHtml(loss ? "verdict.lose" : "verdict.keep", { hundred: hundredText(ctx) })}</span>
+    <span class="verdict-num">${per100Html(ctx, net)}</span></${tag}>`;
+}
+
+/** Periods worth offering: a longer one only when it adds months that have data. */
+export function periodOptions(months) {
+  const out = [];
+  let seen = 0;
+  for (const n of [3, 6, 12]) {
+    const c = trailing(months, n).monthCount;
+    if (c > seen) out.push(n);
+    seen = c;
+  }
+  return out;
+}
+
+export function renderResult(ctx, n) {
+  const r = trailing(ctx.months, n);
+  const opts = periodOptions(ctx.months);
+  const monthsText = (k) => (k === 12 ? t("verdict.months12") : t("verdict.months", { n: k }));
+  const range = r.months.filter((m) => typeof m.revenue === "number").map((m) => m.id);
+  const rangeText = range.length > 1 ? `${monthLabel(range[0])} – ${monthLabel(range[range.length - 1])}` : monthLabel(range[0] ?? r.to);
+  const partial = r.monthCount > 1 && r.monthCount < n
+    ? `<span class="is-partial">${tHtml("overview.partial", { n: bdi(String(r.monthCount)), total: bdi(String(n)) })}</span>` : "";
+  const head = `<div class="sheet-head"><p class="range">${esc(rangeText)}${partial}</p>${opts.length > 1
+    ? `<div class="seg" role="group" aria-label="${esc(t("verdict.period"))}">${opts
+        .map((k) => `<button type="button" data-action="period" data-n="${k}" aria-pressed="${k === n}">${esc(monthsText(k))}</button>`).join("")}</div>` : ""}</div>`;
+  const cut = renderCut(ctx, r.totals);
+  if (!cut) return `${head}<h1 class="verdict-line" id="overview-title">${esc(t("verdict.noRevenue"))}</h1>`;
+  const cash = cashFlow(r.totals).net;
+  const layers = waterfall(r.totals);
+  const profit = layers[layers.length - 1].amount;
+  const cashHtml = hasCashData(r.totals)
+    ? `<dd class="${signClass(cash)}">${bdi(signedMoneyText(ctx, cash))}</dd>`
+    : `<dd><button type="button" class="link-btn" data-goto="grid:cashIn">${esc(t("fact.addCash"))}</button></dd>`;
+  return `${head}<div id="overview-title">${renderVerdictLine(ctx, cut.net)}</div>${cut.strip}
+    <div class="sheet-foot">${cut.list}
+      <dl class="facts">
+        <div><dt>${esc(t("fact.revenue"))}</dt><dd>${money(ctx, r.totals.revenue)}</dd></div>
+        <div><dt>${esc(t(profit < 0 ? "fact.loss" : "fact.profit"))}</dt><dd class="${signClass(profit)}">${money(ctx, profit)}</dd></div>
+        <div><dt>${esc(t("fact.cash"))}</dt>${cashHtml}</div>
+      </dl></div>`;
 }
 
 // ---------- 2. Diagnosis ----------
-const LEVEL_GLYPH = { critical: "●", warning: "▲", info: "i" };
+const LEVEL_GLYPH = { critical: "!", warning: "!", info: "i" };
+
+/** Short headline and the one figure that matters, for the closed state of a finding. */
+function findingHead(ctx, f) {
+  const title = t(`short.${f.type}`, f.line ? { line: t(`field.${f.line}`) } : {});
+  const figure = {
+    costUp: () => ptsHtml(f.delta),
+    marginDown: () => ptsHtml(f.delta),
+    cashNegative: () => money(ctx, f.value),
+    cashLagging: () => "",
+    lowCollection: () => pct(f.value),
+    deliveryDown: () => pct(f.to),
+    noRevenue: () => "",
+  }[f.type]?.() ?? "";
+  return `<span class="finding-title">${esc(title)}</span>${figure ? `<span class="finding-fig">${figure}</span>` : ""}`;
+}
 
 function findingSentence(ctx, f) {
   const P = (v) => pct(v);
@@ -156,7 +228,7 @@ export function renderDiagnosis(ctx) {
   const qs = ctx.quarters;
   const pair = diagnosisPair(qs);
   if (!pair) {
-    return { title: t("nav.diagnosis"), html: `<p class="info-line">${tHtml("diag.needTwo")}</p>`, currId: null };
+    return { title: t("diag.heading"), html: `<div class="next-step"><p>${tHtml("diag.needTwo")}</p><button type="button" class="btn btn-primary" data-action="add-prev">${esc(t("diag.addPrev"))}</button></div>`, currId: null };
   }
   const { prev, curr, partial, mode } = pair;
   const isLatest = curr === qs[qs.length - 1];
@@ -174,21 +246,21 @@ export function renderDiagnosis(ctx) {
       title,
       currId: curr.id,
       html: `${note}<div class="findings"><article class="finding is-healthy">
-        <p class="badge"><span aria-hidden="true">✓</span></p>
+        <span class="badge" aria-hidden="true">✓</span>
         <p class="finding-text">${tHtml("diag.healthy")}</p></article></div>`,
     };
   }
-  const cards = findings.map((f) => {
+  const cards = findings.map((f, i) => {
     const hintKey = f.type === "costUp" ? `hint.${f.line}` : `hint.${f.type}`;
     const tg = findingTarget(f, curr.id, isLatest);
     const link = tg
       ? `<button type="button" class="link-btn" data-goto="${esc(tg.target)}">${esc(t(tg.kind === "waterfall" ? "diag.seeWaterfall" : "diag.seeTable"))}</button>`
       : "";
-    return `<article class="finding lvl-${f.level}">
-      <p class="badge"><span aria-hidden="true">${LEVEL_GLYPH[f.level]}</span>${esc(t(`diag.${f.level}`))}</p>
-      <p class="finding-text">${findingSentence(ctx, f)}</p>
+    return `<article class="finding lvl-${f.level}"><details${i === 0 ? " open" : ""}>
+      <summary><span class="badge" aria-hidden="true">${LEVEL_GLYPH[f.level]}</span><span class="visually-hidden">${esc(t(`diag.${f.level}`))}: </span>${findingHead(ctx, f)}<span class="chev" aria-hidden="true"></span></summary>
+      <div class="finding-body"><p class="finding-text">${findingSentence(ctx, f)}</p>
       <p class="finding-hint"><strong>${esc(t("diag.investigate"))}</strong> ${tHtml(hintKey)}</p>
-      ${link}
+      ${link}</div></details>
     </article>`;
   });
   return { title, currId: curr.id, html: `${note}<div class="findings">${cards.join("")}</div>` };
@@ -197,7 +269,10 @@ export function renderDiagnosis(ctx) {
 // ---------- 3. Waterfall ----------
 const clampPct = (v) => Math.max(0, Math.min(100, typeof v === "number" ? v : 0));
 
-function hundredText(ctx) {
+function hundredPlain(ctx) {
+  return ctx.lang === "ar" && ctx.currency === "MAD" ? t("wf.hundredMAD") : formatMoney(100, ctx.currency, ctx.lang);
+}
+export function hundredText(ctx) {
   if (ctx.lang === "ar") {
     if (ctx.currency === "MAD") return esc(t("wf.hundredMAD"));
     return bdi(`100 ${ctx.currency === "USD" ? "$" : "€"}`);
@@ -404,7 +479,7 @@ export function renderCash(ctx) {
       </div>
     </div>`;
 
-  const explain = `<div class="explain"><p>${tHtml("cash.explain")}</p></div>`;
+  const explain = `<p class="explain">${tHtml("cash.explain")}</p>`;
 
   const cols = ["cash.profit", "cash.net", "cash.revGrowth", "cash.cashGrowth", "cash.collection"];
   const cellsOf = (r) => [

@@ -156,7 +156,7 @@ describe("page and CI hardening", () => {
 
   test("index.html has the CSP and referrer meta right after viewport", () => {
     const html = read("index.html");
-    const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">`;
+    const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">`;
     const viewport = '<meta name="viewport" content="width=device-width, initial-scale=1">';
     const i = html.indexOf(viewport);
     assert.ok(i > 0);
@@ -173,7 +173,7 @@ describe("page and CI hardening", () => {
   });
 
   test("no eval-like code in src", () => {
-    for (const f of ["app.js", "calc.js", "format.js", "i18n.js", "sample.js", "storage.js", "ui/feedback.js", "ui/grid.js", "ui/report.js"]) {
+    for (const f of ["app.js", "calc.js", "format.js", "i18n.js", "sample.js", "storage.js", "theme.js", "ui/feedback.js", "ui/grid.js", "ui/month.js", "ui/report.js"]) {
       const src = read(`src/${f}`);
       assert.ok(!/\beval\s*\(|new Function\s*\(|setTimeout\s*\(\s*["'`]|javascript:/.test(src), f);
     }

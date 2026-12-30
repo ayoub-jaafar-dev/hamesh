@@ -16,7 +16,7 @@ A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers f
 <img src="https://img.shields.io/badge/languages-Darija%20%7C%20English-5D69C2" alt="Darija and English">
 <a href="https://github.com/ayoub-jaafar-dev/hamesh/actions/workflows/pages.yml"><img src="https://github.com/ayoub-jaafar-dev/hamesh/actions/workflows/pages.yml/badge.svg" alt="Tests and deploy"></a>
 
-<a href="https://ayoub-jaafar-dev.github.io/hamesh/"><img src="docs/screenshots/desktop-ar.png" alt="هامش: الملخص والتشخيص" width="880"></a>
+<a href="https://ayoub-jaafar-dev.github.io/hamesh/"><img src="docs/screenshots/desktop-ar.png" alt="هامش: من كل 100 درهم كتبيع، شحال كيبقى ليك" width="880"></a>
 
 ### 🎬 الفيديو · Video
 
@@ -59,10 +59,11 @@ A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers f
 
 <table>
 <tr>
-<td align="center"><img src="docs/screenshots/phone-overview-ar.png" alt="الملخص" width="190"><br>الملخص</td>
-<td align="center"><img src="docs/screenshots/phone-diagnosis-ar.png" alt="التشخيص" width="190"><br>التشخيص</td>
-<td align="center"><img src="docs/screenshots/phone-waterfall-ar.png" alt="المارج طبقة بطبقة" width="190"><br>المارج طبقة بطبقة</td>
-<td align="center"><img src="docs/screenshots/phone-numbers-ar.png" alt="الأرقام ديالي" width="190"><br>الأرقام ديالي</td>
+<td align="center"><img src="docs/screenshots/phone-start-ar.png" alt="أول مرة" width="160"><br>أول مرة</td>
+<td align="center"><img src="docs/screenshots/phone-overview-ar.png" alt="النتيجة" width="160"><br>النتيجة</td>
+<td align="center"><img src="docs/screenshots/phone-diagnosis-ar.png" alt="التشخيص" width="160"><br>التشخيص</td>
+<td align="center"><img src="docs/screenshots/phone-waterfall-ar.png" alt="المارج طبقة بطبقة" width="160"><br>المارج طبقة بطبقة</td>
+<td align="center"><img src="docs/screenshots/phone-numbers-ar.png" alt="الأرقام ديالي" width="160"><br>الأرقام ديالي</td>
 </tr>
 </table>
 
@@ -181,26 +182,24 @@ python --version
 
 #### 5.1 أول مرة
 
-ملي تحل هامش أول مرة، كتبان ليك صفحة فيها 3 خطوات وجوج أزرار:
+كيبانو ليك 5 ديال الأسئلة على شهر واحد: بشحال بعتي، بشحال قامت عليك السلعة، الأدز، الليفريزون
+والروتور، والمصاريف الأخرى. وحداهم كتبان النتيجة نيشان وانت كتكتب: **«من كل 100 درهم كتبيع، كيبقى
+ليك X درهم»**. من بعد ضغط على **«شوف التقرير الكامل»**.
 
-- **«جرب بأرقام مثال»**: كيعمر 12 شهر ديال متجر COD مغربي (مثال، ماشي أرقام حقيقية). أحسن
-  طريقة باش تفهم الأداة فدقيقة. فالمثال، الربع الأخير فيه مشكل باين: الأدز طلعو، الروتور كثرو،
-  والكاش فلو ولّا ناقص (−54,100 DH) واخا المبيعات طلعو بـ +17.7%.
-- **«بدا بالأرقام ديالي»**: كيديك للجدول باش تدخل الأرقام ديالك.
+- **«شوف مثال كامل»**: كيوريك 12 شهر ديال متجر COD مغربي (مثال، ماشي أرقام حقيقية). الأرقام ديالك
+  ما كيتقاسوش، وملي تسالي ضغط على «بدا بالأرقام ديالي». فالمثال، الربع الأخير فيه مشكل باين: الأدز
+  طلعو، الروتور كثرو، والكاش فلو ولّا ناقص (−54,100 DH) واخا المبيعات طلعو بـ +17.7%.
+- **«حل ملف»**: إلا كانت عندك نسخة محفوظة.
 
-فالفوق على اليسار (فالدارجة)، كاين:
-
-- **دارجة / EN**: باش تبدل اللغة.
-- **MAD / USD / EUR**: العملة اللي كتبان مع الأرقام (غير للعرض، ما كيتحسب حتى تحويل).
+فالفوق كاين العملة (غير للعرض، ما كيتحسب حتى تحويل)، اللغة (**EN / دارجة**)، والوضع الليلي 🌙.
 
 #### 5.2 دخل الأرقام ديالك («الأرقام ديالي»)
 
-الجدول: كل **سطر** خانة (شيفر دافير، الأدز…)، وكل **عمود** شهر.
-
-- **«+ زيد شهر»**: كيزيد الشهر اللي من بعد آخر شهر. (أول شهر كيكون الشهر الحالي.)
-- **بدل الشهر**: ضغط على سمية الشهر فوق العمود، واختار الشهر الصحيح.
-- **مسح شهر**: ضغط على البوبيل 🗑 تحت سمية الشهر (كيسولك قبل، وتقدر «رجعها» من بعد).
-- **علامة ؟** حدا كل خانة: كتشرح ليك شنو خاصك تحط فيها.
+- **شهر بشهر**: اختار الشهر من الفوق وعمر الخانات ديالو. تحت كل خانة مكتوب شنو خاصك تحط فيها،
+  والنتيجة ديال هاد الشهر كتبان على الجنب.
+- **زيد شهر**: الأزرار اللي بخط مقطع كيزيدو الشهر اللي من بعد ولا الشهر اللي قبل.
+- **«بدل الشهر»** و **«مسح هاد الشهر»**: حدا سمية الشهر (المسح كيسولك قبل، وتقدر «رجعها» من بعد).
+- **«جدول كامل»**: كاع الشهور فجدول واحد، إلا بغيتي تعمر بزاف دقة وحدة.
 - **كيتسجل بوحدو**: كل رقم كتكتبو كيتسجل دغيا فالبراوزر. ما كاينش زر «Enregistrer».
 - الأرقام تقدر تكتبهم `12000` ولا `12 000` ولا `12,000`. الفاصلة العشرية: `12.5` ولا `12,5`.
   ما تكتبش `DH` وسط الخانة، وما كيتقبلش رقم سالب.
@@ -225,22 +224,22 @@ python --version
 
 #### 5.3 قرا النتائج
 
-الأقسام كيبانو فوق الجدول (وكاين أزرار فالفوق باش تمشي لكل قسم):
+**«النتيجة»** فيها الجواب، و **«التفاصيل»** فيها الجداول:
 
-1. **الملخص**: آخر 3، 6 و 12 شهر: الشيفر دافير، الربح الصافي %، والكاش فلو (أخضر = موجب،
-   حمر = ناقص). «غير 2 من 3 شهور فيهم أرقام» معناها ناقصين شهور.
-2. **التشخيص**: «شنو تبدل: الربع X مقارنة مع الربع Y». كل ملاحظة فيها:
-   - **عاجل** (حمر)، **رد البال** (صفر)، ولا **معلومة**؛
+1. **النتيجة**: من كل 100 درهم كتبيع، شحال كيبقى ليك (الأخضر) وشحال كيمشي لكل مصروف (الليموني هو
+   أكبر مصروف). تقدر تختار 3، 6 ولا 12 شهر. «غير 2 من 3 شهور فيهم أرقام» معناها ناقصين شهور.
+2. **التشخيص**: «شنو تبدل: الربع X مقارنة مع الربع Y». ضغط على أي ملاحظة باش تحلها:
+   - الحمر هو العاجل، والصفر رد البال؛
    - جملة كتشرح شنو وقع بالأرقام؛
    - **«فين تقلب»**: فين تبدا التحقيق؛
    - زر «شوف فالجدول / فالمارج» كيديك للرقم.
    إلا ما كاين حتى مشكل كبير، كتبان «ما بان حتى مشكل كبير».
 3. **المارج طبقة بطبقة**: من الشيفر دافير (100%) حتى الربح الصافي. كل طبقة كتبين شحال بقا،
-   والجزء المخطط هو اللي داه المصروف. على الجنب: «على كل 100 درهم كتبيع، كيبقاو ليك X درهم».
+   والجزء الرمادي هو اللي داه المصروف. فوق المبيان: «على كل 100 درهم كتبيع، كيبقاو ليك X درهم».
    تقدر تختار الربع من القائمة.
-4. **مقارنة الأرباع**: جدول، كل عمود ربع. تحت كل رقم كاين التبدل بالنقط مقارنة مع الربع اللي
+4. **شنو تبدل كل 3 شهور**: جدول، كل عمود ربع. تحت كل رقم كاين التبدل بالنقط مقارنة مع الربع اللي
    قبل: **أخضر = مزيان ليك، حمر = خايب**. فالمصاريف، إلا طلعو راه خايب.
-5. **الكاش فلو مقابل البيلون**: لكل ربع: الربح فالورق، الكاش اللي تحرك، نمو الشيفر دافير، تبدل
+5. **الربح والكاش ماشي بحال بحال**: لكل ربع: الربح فالورق، الكاش اللي تحرك، نمو الشيفر دافير، تبدل
    الكاش فلو، ونسبة التحصيل (شحال من الشيفر دافير وصلك كاش؛ تحت 80% كتبان «ناقصة»).
 
 **الربع الناقص:** إلا كان الربع الأخير فيه غير شهر ولا جوج (مثلا راك فنص الربع)، كيبان عليه
@@ -253,17 +252,19 @@ python --version
 #### 5.4 الروتين ديال كل 3 شهور (10 دقايق)
 
 1. كمل الأرقام ديال الشهور اللي فاتو.
-2. قرا **التشخيص** من الفوق للتحت. بدا بـ «عاجل».
-3. حل **مقارنة الأرباع** وشوف الطبقة اللي فيها أكبر حمر.
+2. قرا **التشخيص** من الفوق للتحت. بدا بالحمر.
+3. حل **التفاصيل** وشوف الطبقة اللي فيها أكبر حمر.
 4. شوف **الكاش فلو**: واش الكاش كيكبر مع المبيعات؟ إلا لا، شوف الستوك والفلوس اللي عند الليفريزون.
-5. اختار حاجة وحدة تصلحها هاد الربع، وصدر نسخة JSON.
+5. اختار حاجة وحدة تصلحها هاد الربع، وحفظ نسخة.
 
 #### 5.5 النسخة الاحتياطية، النقل، والمسح
 
-- **«صدر» ← «JSON (نسخة احتياطية)»**: كيتيليشارجا ملف `hamesh-AAAA-MM-JJ.json` فيه كلشي.
+لتحت فـ «الأرقام ديالي»، حل **«النسخ والملفات»**:
+
+- **«حفظ نسخة»**: كيتيليشارجا ملف `hamesh-AAAA-MM-JJ.json` فيه كلشي.
   دير هادشي مرة فالشهر على الأقل، وخبي الملف فشي بلاصة مزيانة (Google Drive، USB…).
-- **«صدر» ← «CSV»**: باش تحل الأرقام فـ Excel ولا Google Sheets.
-- **«استورد»**: اختار ملف JSON ولا CSV. **رد البال: كيبدل الأرقام اللي كاينين دابا** (كيسولك قبل).
+- **«حل فـ Excel»**: كيعطيك ملف CSV، باش تحل الأرقام فـ Excel ولا Google Sheets.
+- **«حل ملف»**: اختار ملف JSON ولا CSV. **رد البال: كيبدل الأرقام اللي كاينين دابا** (كيسولك قبل).
   بهادي تنقل الأرقام من بيسي لبيسي آخر، ولا من البيسي للتيليفون.
 - **«مسح كلشي»**: كيمسح كاع الشهور من هاد الجهاز (كيسولك قبل، وكيقترح عليك تصدر JSON قبل).
 
@@ -276,7 +277,7 @@ python --version
 ### 6. الخصوصية والأمان
 
 - الأرقام ديالك **ما كيخرجوش من الجهاز ديالك**. ما كاين لا سيرفور، لا حساب، لا تتبع، لا إشهار.
-  الصفحة ما كتصيفط حتى طلب للإنترنت (كتستعمل الخطوط ديال الجهاز ديالك، والأيقونات راهم وسط الصفحة).
+  الصفحة ما كتصيفط حتى طلب للإنترنت لشي سيرفور آخر (الخط والأيقونات راهم مع الصفحة).
 - كيتسجلو فالبراوزر (`localStorage`). **إلا مسحتي البيانات ديال البراوزر، ولا خدمتي بـ «navigation
   privée»، الأرقام كيمشيو.** داكشي علاش صدر JSON من وقت لوقت.
 - كل براوزر وكل عنوان عندو الأرقام ديالو: Chrome ماشي هو Firefox، و `localhost:8080` ماشي هو
@@ -292,9 +293,9 @@ python --version
 | الصفحة خاوية ولا بلا ستيل | حليتي `index.html` بدوبل كليك. استعمل `http://localhost:8080` (شوف 4.4). |
 | `'python' n'est pas reconnu…` | جرب `py -m http.server 8080`. إلا ما خدمش، عاود دير Python وعلّم **Add python.exe to PATH**. |
 | `Address already in use` / `OSError` | البور 8080 مشغول. سد النافذة القديمة، ولا استعمل `8081` (وحل `http://localhost:8081`). |
-| الأرقام ديالي مشاو! | واش نفس البراوزر؟ نفس العنوان والبور؟ ماشي navigation privée؟ إلا عندك JSON، دير «استورد». |
+| الأرقام ديالي مشاو! | واش نفس البراوزر؟ نفس العنوان والبور؟ ماشي navigation privée؟ إلا عندك JSON، دير «حل ملف». |
 | «ما قدرناش نقراو الملف» | الملف خاص يكون JSON ولا CSV ديال هامش. الشهر يتكتب `2026-03`، والأرقام ما يكونوش سالبين. الرسالة كتقول ليك السطر والخانة. |
-| بغيت نخدم بيه فبيسي آخر | صدر JSON، نقلو، وفالبيسي الآخر دير «استورد». |
+| بغيت نخدم بيه فبيسي آخر | صدر JSON، نقلو، وفالبيسي الآخر دير «حل ملف». |
 
 ---
 
@@ -324,10 +325,11 @@ It is built on three rules:
 
 <table>
 <tr>
-<td align="center"><img src="docs/screenshots/phone-overview-en.png" alt="Overview" width="190"><br>Overview</td>
-<td align="center"><img src="docs/screenshots/phone-diagnosis-en.png" alt="Diagnosis" width="190"><br>Diagnosis</td>
-<td align="center"><img src="docs/screenshots/phone-waterfall-en.png" alt="Waterfall" width="190"><br>Waterfall</td>
-<td align="center"><img src="docs/screenshots/phone-numbers-en.png" alt="My numbers" width="190"><br>My numbers</td>
+<td align="center"><img src="docs/screenshots/phone-start-en.png" alt="First visit" width="160"><br>First visit</td>
+<td align="center"><img src="docs/screenshots/phone-overview-en.png" alt="Result" width="160"><br>Result</td>
+<td align="center"><img src="docs/screenshots/phone-diagnosis-en.png" alt="Diagnosis" width="160"><br>Diagnosis</td>
+<td align="center"><img src="docs/screenshots/phone-waterfall-en.png" alt="Waterfall" width="160"><br>Waterfall</td>
+<td align="center"><img src="docs/screenshots/phone-numbers-en.png" alt="My numbers" width="160"><br>My numbers</td>
 </tr>
 </table>
 
@@ -431,24 +433,26 @@ To check, open Command Prompt (Windows) or Terminal (Mac) and type `python --ver
 
 #### 5.1 First visit
 
-You see three steps and two buttons:
+You get 5 questions about one month: how much you sold, what the products cost you, ads, shipping and
+returns, and everything else. The answer updates next to them as you type: **"Out of every 100 DH you
+sell, you keep X"**. Then press **See the full report**.
 
-- **Load example data**: fills in 12 months of a Moroccan COD shop (made-up numbers). The fastest
-  way to understand the tool. In the example, the last quarter has a visible problem: ads and returns
-  went up and cash flow turned negative (−54,100 DH) although sales grew +17.7%.
-- **Start with my numbers**: takes you to the table.
+- **See a full example**: shows 12 months of a Moroccan COD shop (made-up numbers). Your own numbers
+  are left alone; press "Start with my numbers" to come back. In the example, the last quarter has a
+  visible problem: ads and returns went up and cash flow turned negative (−54,100 DH) although sales
+  grew +17.7%.
+- **Open a file**: if you have a saved copy.
 
-At the top: **دارجة / EN** switches the language; **MAD / USD / EUR** sets the currency shown
-(display only, no conversion).
+At the top: the currency (display only, no conversion), the language (**EN / دارجة**) and dark mode 🌙.
 
 #### 5.2 Enter your numbers ("My numbers")
 
-Each **row** is a field, each **column** is a month.
-
-- **+ Add month** adds the month after the last one (the first month is the current month).
-- **Change a month**: click the month name at the top of the column.
-- **Delete a month**: click the bin 🗑 under the month name (it asks first, and you can Undo).
-- **?** next to each field explains what to put in it.
+- **Month by month**: pick a month at the top and fill in its fields. Each field says what to put in
+  it, and that month's result shows at the side.
+- **Add a month**: the dashed buttons add the month after the last one, or the one before the first.
+- **Change month** and **Delete this month** are next to the month's name (deleting asks first, and
+  you can Undo).
+- **Full table**: every month in one table, if you want to fill in a lot at once.
 - **Autosave**: every number is saved immediately in your browser. There is no Save button.
 - Numbers can be typed `12000`, `12 000` or `12,000`; decimals `12.5` or `12,5`. Don't type `DH`
   in a cell; negative numbers are refused.
@@ -473,19 +477,20 @@ bank statement. Approximate is fine; just measure the same way every month.
 
 #### 5.3 Read the results
 
-The sections appear above the table (the buttons at the top jump to each one):
+**Result** has the answer, **Details** has the tables:
 
-1. **Overview**: last 3, 6 and 12 months: revenue, net margin %, cash flow (green = positive,
-   red = negative). "Only 2 of 3 months with data" means months are missing.
-2. **Diagnosis**: "What changed: quarter X vs quarter Y". Each finding has a level (**Urgent**,
-   **Watch**, **Note**), a sentence with the numbers, **"Investigate here"**, and a button that
+1. **Result**: out of every 100 you sell, how much you keep (green) and how much each cost takes
+   (amber is the biggest one), for the last 3, 6 or 12 months. "Only 2 of 3 months with data" means
+   months are missing.
+2. **Diagnosis**: "What changed: quarter X vs quarter Y". Open a finding to
+   see (red is urgent, yellow means watch it) a sentence with the numbers, **"Investigate here"**, and a button that
    takes you to the number. No big problem → "No big problem between this quarter and the last".
-3. **Margin, layer by layer**: from revenue (100%) down to net profit. The striped part of each bar
-   is what that cost took. On the side: "For every 100 you sell, X stays with you". Pick the
+3. **Margin, layer by layer**: from revenue (100%) down to net profit. The grey part of each bar
+   is what that cost took. Above it: "For every 100 you sell, X stays with you". Pick the
    quarter from the list.
-4. **Quarter comparison**: one column per quarter, with the change in points vs the previous
+4. **What changed every 3 months**: one column per quarter, with the change in points vs the previous
    quarter. **Green = better for you, red = worse.** For costs, going up is worse.
-5. **Cash flow vs P&L**: per quarter: profit on paper, cash that moved, revenue growth, cash flow
+5. **Profit and cash are not the same**: per quarter: profit on paper, cash that moved, revenue growth, cash flow
    change, and collection rate (how much of revenue reached you as cash; under 80% shows "low").
 
 **Partial quarter:** if the latest quarter has only 1 or 2 months (you are mid-quarter), it is
@@ -498,18 +503,20 @@ does not show a meaningless "−274.5%"; it writes "from +31,000 DH to −54,100
 #### 5.4 The every-3-months routine (10 minutes)
 
 1. Finish entering the past months.
-2. Read the **Diagnosis** top to bottom, starting with "Urgent".
-3. Open the **Quarter comparison** and find the layer with the most red.
+2. Read the **Diagnosis** top to bottom, starting with the red ones.
+3. Open **Details** and find the layer with the most red.
 4. Check **Cash flow**: is cash growing with sales? If not, look at stock and money held by the
    delivery company.
-5. Pick one thing to fix this quarter, and export a JSON backup.
+5. Pick one thing to fix this quarter, and save a copy.
 
 #### 5.5 Backup, moving, clearing
 
-- **Export → JSON (backup)** downloads `hamesh-YYYY-MM-DD.json` with everything. Do it at least
+At the bottom of **My numbers**, open **Copies and files**:
+
+- **Save a copy** downloads `hamesh-YYYY-MM-DD.json` with everything. Do it at least
   monthly and keep the file somewhere safe (Google Drive, USB stick…).
-- **Export → CSV** to open the numbers in Excel or Google Sheets.
-- **Import**: pick a JSON or CSV file. **It replaces your current numbers** (it asks first).
+- **Open in Excel** gives you a CSV file, to open the numbers in Excel or Google Sheets.
+- **Open a file**: pick a JSON or CSV file. **It replaces your current numbers** (it asks first).
   This is how you move your numbers to another computer, or to your phone.
 - **Clear all** deletes every month from this device (it asks first and offers to export JSON).
 
@@ -522,7 +529,7 @@ does not show a meaningless "−274.5%"; it writes "from +31,000 DH to −54,100
 ### 6. Privacy and security
 
 - Your numbers **never leave your device**: no server, no account, no tracking, no ads. The page
-  makes no network requests (it uses your device's own fonts; icons are built into the page).
+  makes no requests to any other server (the font and icons ship with it).
 - Data is kept in your browser's `localStorage`. **Clearing browser data, or using a private
   window, deletes it.** Export a JSON backup from time to time.
 - Each browser and each address has its own data: Chrome is not Firefox, and `localhost:8080` is not
@@ -539,9 +546,9 @@ does not show a meaningless "−274.5%"; it writes "from +31,000 DH to −54,100
 | Blank or unstyled page | You opened `index.html` directly. Use `http://localhost:8080` (see 4.4). |
 | `'python' is not recognized…` | Try `py -m http.server 8080`. Otherwise reinstall Python and tick **Add python.exe to PATH**. |
 | `Address already in use` / `OSError` | Port 8080 is busy. Close the old window, or use `8081` (and open `http://localhost:8081`). |
-| My numbers are gone! | Same browser? Same address and port? Not a private window? If you have a JSON backup, use Import. |
+| My numbers are gone! | Same browser? Same address and port? Not a private window? If you have a saved copy, use "Open a file". |
 | "Couldn't read the file" | The file must be a Hamesh JSON or CSV. Months are written `2026-03`; numbers can't be negative. The message names the line and the field. |
-| I want to use it on another computer | Export JSON, copy the file, and Import it on the other computer. |
+| I want to use it on another computer | Save a copy, move the file, and use "Open a file" on the other computer. |
 
 ---
 
@@ -550,7 +557,7 @@ does not show a meaningless "−274.5%"; it writes "from +31,000 DH to −54,100
 ## For developers
 
 Static site: `index.html` + ES modules in `src/` + `src/styles.css`. No build step, no
-framework, no dependencies, no network requests. Specs: [SPEC.md](SPEC.md) (product and
+framework, no dependencies, no third-party requests. Specs: [SPEC.md](SPEC.md) (product and
 formulas), [DESIGN.md](DESIGN.md) (design system and all UI strings). Darija strings for review:
 [DARIJA_REVIEW.md](DARIJA_REVIEW.md).
 
@@ -587,7 +594,9 @@ JSON export (`hamesh-YYYY-MM-DD.json`) is a full backup, including currency and 
 index.html            the page (CSP and referrer policy in <head>)
 src/styles.css        design tokens and components (see DESIGN.md)
 src/app.js            state, rendering, events
-src/ui/               report sections, data grid, toasts and dialogs
+src/ui/               report sections, month form, data table, toasts and dialogs
+src/theme.js          applies the saved light/dark choice before first paint
+src/fonts/            Readex Pro (SIL Open Font License), Arabic and Latin
 src/i18n.js           every UI string, Darija and English
 src/calc.js           calculation engine (pure functions)
 src/format.js         number, money and percentage formatting
@@ -602,7 +611,7 @@ docs/presentation/    the slide deck the videos are rendered from
 ### Security
 
 - Content-Security-Policy meta tag: `default-src 'none'; script-src 'self'; style-src 'self'
-  'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'`, plus
+  'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'`, plus
   `referrer: no-referrer`.
 - All imported or stored data is normalized (month ids `YYYY-MM`, numbers ≥ 0, unknown fields
   dropped); every dynamic value inserted as HTML is escaped; CSV export cannot start a cell with

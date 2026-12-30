@@ -10,7 +10,7 @@ quarter check which layer shrank.
 
 ## Constraints
 - Static site: `index.html` + `src/*.js` (ES modules) + `src/styles.css`. No build step, no
-  framework, no backend, no external network requests (no CDN fonts/libs). Opens via any
+  framework, no backend, no third-party requests (no CDN; the one font is served from `src/fonts/`). Opens via any
   static server; deployable to GitHub Pages.
 - Data lives in `localStorage` only. Say so in the UI ("your numbers never leave this device").
 - Languages: Darija in Arabic script (default, `dir="rtl"`) and English (`dir="ltr"`), toggle
@@ -98,35 +98,28 @@ quarter check which layer shrank.
 - Rounding only at display time (`src/format.js`: money with thousands separators + currency,
   pct with 1 decimal, pts delta with sign).
 
-## Screens (single page)
-1. **Header**: name + one-line promise, language toggle, currency select.
-2. **Data entry**: a spreadsheet-like grid — rows = fields (grouped: P&L / Cash / COD funnel
-   optional, collapsible), columns = months. "Add month" (defaults to next month after the
-   latest; first month defaults to current month), delete month, edit month label. Inline
-   help (tooltip/description) per field explaining what to put. Autosave on input.
-   "Load example data" (12 months of realistic Moroccan COD shop data with a visible margin
-   drop in the last quarter and one negative cash-flow month) and "Clear all" (confirm).
-   Import/Export JSON and CSV.
-3. **Overview cards**: Last 3 months / 6 months / 12 months — revenue, net margin %, cash flow
-   net (green/red), months with data "x/3".
-4. **Margin waterfall** for a selected period (quarter selector, default latest quarter):
-   visual bars from revenue down to net, each layer amount + % of revenue.
-5. **Quarter comparison** table: rows = layers (and cost shares), columns = quarters, with
-   delta in pts vs previous quarter, colored up/down. This is the core "every 3 months, sit
-   down and check" view. A partial quarter carries a "partial: n/3 months" tag (also in the
-   waterfall quarter selector and the cash-flow table) and revenue growth uses monthly averages.
-6. **Cash flow vs P&L**: per quarter, net profit vs cash-flow net, revenue growth vs
-   cash-flow growth, collection rate. Plain-language explanation of the difference.
-7. **Diagnosis**: findings for latest quarter vs previous (if the latest quarter is partial:
-   the last two complete quarters, with a note saying the latest is not complete; if there are
-   not two complete quarters, latest vs previous on monthly averages, with a note), each
-   rendered as a sentence in the
-   current language with a concrete "investigate here" hint per type/line (e.g. ads up →
-   check CPA/creatives/ROAS; shipping up → returns rate, delivery partner; productCost up →
-   supplier price, landing cost; cashNegative → stock purchases, money stuck at delivery
-   company). Tax hint: "talk to an accountant", never tax-avoidance advice.
-8. **Empty state**: when no data, explain the 3 steps and offer "Load example data".
-9. Footer: open-source note, privacy note, disclaimer (not accounting advice).
+## Screens (one page, three views)
+Header: name, view tabs (a bottom bar on phones), currency, language, dark mode (light by default
+whatever the browser prefers; the choice is stored in `hamesh:theme`).
+
+1. **First visit** (no month has revenue): 5 questions about one month (sales, product cost, ads,
+   shipping and returns, everything else → `expenses`) with the live answer next to them; the
+   example month shows until sales are typed. "See a full example" opens the sample shop as a demo
+   that is never saved and never touches the user's months. "Open a file" imports.
+2. **Result**: "out of every 100 you sell, you keep X" for the last 3 / 6 / 12 months (a period is
+   offered only when it adds months with data), the strip that cuts the 100 into what stays and what
+   each cost takes, the amounts, sales / net profit / cash. Below it the **diagnosis**: findings for
+   the latest quarter vs previous (if the latest is partial: the last two complete quarters, with a
+   note; if there are not two, monthly averages, with a note), one line each, opening to the sentence,
+   the "investigate here" hint and a link to the number. Tax hint: "talk to an accountant", never
+   tax-avoidance advice. With fewer than 2 quarters: a button to add the previous month.
+3. **Details**: quarter comparison table (delta in pts vs previous quarter; partial quarters tagged
+   "partial: n/3 months", growth on monthly averages), the margin waterfall for a chosen quarter, and
+   cash flow vs P&L.
+4. **My numbers**: month by month (month picker, one form with help under every field, that month's
+   live result) or the full table. Autosave. Add the next or the previous month, change or delete a
+   month (with undo). "Copies and files": JSON copy, CSV, open a file, clear all (confirm).
+5. Footer: privacy note, disclaimer (not accounting advice), open-source note.
 
 ## Quality bar
 - `node --test` passes (tests in `tests/`).

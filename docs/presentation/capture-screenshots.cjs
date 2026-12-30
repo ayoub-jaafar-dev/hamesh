@@ -14,7 +14,7 @@ const OUT = path.join(__dirname, 'img');
     if (lang === 'en') await p.click('button.lang-btn[data-lang="en"]');
     await p.click('#empty [data-action="example"]');
     await p.waitForTimeout(1500);
-    await p.addStyleTag({ content: '.app-header,.section-nav,.toast-region{display:none!important}' });
+    await p.addStyleTag({ content: '.app-header,.demo-bar,.toast-region{display:none!important}' });
     const shot = async (sel, name) => {
       const el = await p.$(sel);
       await el.scrollIntoViewIfNeeded();
@@ -26,6 +26,7 @@ const OUT = path.join(__dirname, 'img');
     };
     await shot('#overview', 'overview');
     await shot('#diagnosis', 'diagnosis');
+    await p.evaluate(() => document.querySelector('.tab[data-view="details"]').click());
     await shot('.cash-latest', 'cash');
     await ctx.close();
   }
