@@ -605,7 +605,7 @@ src/sample.js         example data
 tests/                node:test unit tests
 docs/video/           presentation videos (Darija, English)
 docs/screenshots/     README screenshots and video thumbnails
-docs/presentation/    the slide deck the videos are rendered from
+docs/presentation/    the animation the videos are rendered from (uses the app's real components)
 ```
 
 ### Security

@@ -1,310 +1,354 @@
-// Hamesh presentation deck: deterministic timeline. window.renderAt(seconds) draws one frame.
-// ?lang=ar (default) or ?lang=en. All numbers come from the app's example data (src/sample.js).
-// Opened in a browser it plays by itself, scaled to the window, and loops.
+// Hamesh presentation: a deterministic timeline. window.renderAt(seconds) draws one frame.
+// ?lang=ar (default) or ?lang=en. Numbers come from the app's example data and its own
+// calculations, and the app parts on screen (form, result, diagnosis) are the real components.
+// Opened in a browser it plays by itself, scaled to the window, and loops (serve the repo root).
 // With ?frames (used by render-video.cjs) it does nothing until renderAt(t) is called.
-const LANG = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "ar";
-document.documentElement.lang = LANG;
-document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
-const AR = LANG === "ar";
-const N = (s) => `<span class="num">${s}</span>`;
-const img = (name) => `img/${LANG}-${name}.png`;
+import { sampleMonths } from "../../src/sample.js";
+import { trailing, costShares, cashFlow, reportQuarters, waterfall, emptyMonth } from "../../src/calc.js";
+import { setLang, t as tr, monthLabel } from "../../src/i18n.js";
+import { renderDiagnosis } from "../../src/ui/report.js";
+import { buildQuickForm, renderQuickResult, QUICK_FIELDS } from "../../src/ui/month.js";
 
+const Q = new URLSearchParams(location.search);
+const LANG = Q.get("lang") === "en" ? "en" : "ar";
+const AR = LANG === "ar";
+document.documentElement.lang = LANG;
+document.documentElement.dir = AR ? "rtl" : "ltr";
+setLang(LANG);
+
+// ---------- Data ----------
+const months = sampleMonths();
+const ctx = { lang: LANG, currency: "MAD", months, quarters: reportQuarters(months) };
+const last = trailing(months, 3).totals;
+const share = Object.fromEntries(costShares(last).map((s) => [s.line, s.share]));
+const rest = share.tools + share.expenses + share.tax;
+const net = 100 - share.productCost - share.ads - share.shipping - rest;
+const quarters = ctx.quarters.map((q) => ({ rev: q.totals.revenue, profit: waterfall(q.totals).at(-1).amount, cash: cashFlow(q.totals).net }));
+
+// ---------- Words ----------
 const T = AR ? {
-  brand: "هامش",
-  s1k: "أداة مجانية ومفتوحة المصدر · للبائعين أونلاين و COD فالمغرب",
-  s1t: "شوف المارج ديالك طبقة بطبقة،<br>وواش الكاش فلو كيكبر مع المبيعات.",
-  s2k: "المشكل",
-  s2t: "المبيعات طالعة… والفلوس فين هي؟",
-  s2l: [
-    "الشيفر دافير كيطلع، ولكن الفلوس اللي فجيبك ما كيطلعوش معاه.",
-    "البيلون (الربح فالورق) ماشي هو الكاش فلو (الفلوس اللي دخلات بصح).",
-    "شهر واحد كيكذب: الستوك اللي شريتي، الروتور، والفلوس اللي باقا عند شركة الليفريزون.",
-  ],
-  s3k: "مثال: متجر COD · الربع 4 - 2026 مقارنة مع الربع 3",
-  s3t: "كلشي باين مزيان… حتى كتشوف الكاش",
-  s3c: ["الشيفر دافير", "الربح فالورق", "الكاش فلو"],
-  s3s: ["مقارنة مع الربع اللي قبل", "الربح الصافي من الشيفر دافير", "كان +31,000 DH فالربع اللي قبل"],
-  s3call: "المبيعات طلعات، والربح فالورق مزيان… ولكن خرجو فلوس كثر من اللي دخلو.",
-  s4k: "الفكرة ديال هامش",
-  s4t: "3 قواعد بسيطة",
-  s4l: [
-    "البيلون ماشي هو الكاش فلو: شوف بجوج.",
-    "شهر واحد كيكذب: شوف آخر 3، 6 و 12 شهر.",
-    "قشّر المارج طبقة بطبقة، وكل 3 شهور شوف شمن طبقة تنقصات.",
-  ],
-  s5k: "المارج طبقة بطبقة · الربع 4 - 2026",
-  s5t: "منين كيمشي كل درهم كتبيعو؟",
-  wf: ["شيفر دافير", "مور ثمن البرودوي", "مور الأدز", "مور الليفريزون والروتور", "مور الأدوات", "ربح النشاط", "الربح الصافي"],
-  s5call: `على كل ${N("100")} درهم كتبيع، كيبقاو ليك ${N("21.9")} درهم.`,
-  s6k: "مقارنة الأرباع · الربع 3 ← الربع 4",
-  s6t: "شمن طبقة تنقصات؟",
-  s6h: ["", "الربع 3", "", "الربع 4", "التبدل"],
-  s6r: ["الأدز (% من الشيفر دافير)", "الليفريزون والروتور", "الربح الصافي", "نسبة التوصيل"],
-  s6call: "كل 3 شهور: گلس 10 دقايق، وشوف الطبقة اللي تنقصات بالنقط.",
-  s7k: "التشخيص",
-  s7t: "جمل واضحة، وفين خاصك تقلب",
-  s7call: "كل ملاحظة معاها «فين تقلب»: الستوك وشركة الليفريزون، الـ CPA والكريياتيف، الكونفيرماسيون والروتور.",
-  s8k: "الكاش فلو مقابل البيلون",
-  s8t: "الربح فالورق ≠ الفلوس فجيبك",
-  s8l: [
-    `الربح فالورق: ${N("+72,550 DH")}`,
-    `الكاش اللي تحرك: ${N("−54,100 DH")}`,
-    `نسبة التحصيل: ${N("88.9%")} (كان ${N("93.2%")})`,
-  ],
-  s8call: "شهر نونبر: شريتي ستوك كبير. الربح ما تبدلش بزاف، ولكن الكاش طاح.",
-  s9k: "كيفاش تخدم بيه",
-  s9t: "3 خطوات",
-  s9s: [
-    ["حل الصفحة", "ما كاين لا حساب لا تسجيل. كتخدم فالبراوزر، حتى فالتيليفون."],
-    ["دخل الأرقام ديال كل شهر", "الشيفر دافير، ثمن البرودوي، الأدز، الليفريزون، الفلوس اللي دخلات وخرجات… ولا جرب بأرقام المثال."],
-    ["كل 3 شهور، قرا التشخيص", "شوف شنو تبدل، وابدا من الطبقة اللي تنقصات كثر."],
-  ],
-  s10k: "باش نكونو واضحين",
-  s10t: "شنو كيعطيك هامش، وشنو ما كيعطيكش",
-  yesT: "كيعطيك",
-  yes: [
-    "المارج طبقة بطبقة، بالدرهم وبالنسبة",
-    "مقارنة الأرباع بالنقط، بالأخضر والحمر",
-    "الكاش فلو حدا الربح فالورق",
-    "تشخيص بالدارجة ولا بالإنجليزية، مع فين تقلب",
-    "إكسبور وإمبور JSON و CSV (باكاپ)",
-  ],
-  noT: "ما كيعطيكش",
-  no: [
-    "ماشي محاسب، وماشي استشارة ديال الضرائب",
-    "ما مربوطش مع Shopify ولا YouCan: كتدخل الأرقام بيدك",
-    "ما كيبدلش العملات (MAD، USD، EUR غير للعرض)",
-    "ما كيسنكرونيزيش بين الأجهزة: دير إكسبور",
-    "ما كيصلحش الأرقام الغالطين: النتيجة على قد الأرقام اللي دخلتي",
-  ],
-  s11k: "الخصوصية",
-  s11t: "الأرقام ديالك ما كيخرجوش من الجهاز ديالك",
-  s11b: ["بلا حساب", "بلا سيرفور", "بلا تتبع", "مجاني", "مفتوح المصدر (MIT)", "دارجة و English", "كيخدم فالتيليفون"],
-  s11l: "كلشي كيتسجل غير فالبراوزر ديالك. ديما دير إكسبور JSON كباكاپ.",
-  s12t: "جرب هامش بأرقام المثال فدقيقة",
-  s12l: "وكل 3 شهور، گلس وشوف شمن طبقة تنقصات.",
+  brand: "هامش", hook: "شحال كيبقى ليك بصح من كل 100 درهم كتبيع؟", free: "أداة مجانية ومفتوحة المصدر",
+  problem: "المبيعات طالعة…", problem2: "والفلوس فين هي؟", paper: "الربح فالورق ماشي هو الفلوس اللي فجيبك.",
+  spots: [["الستوك", "سلعة شريتيها وباقا ما تباعت."], ["الروتور", "كوموندات رجعو وخلصتي عليهم."], ["شركة الليفريزون", "فلوسك اللي باقا عندهم."]],
+  example: "مثال: متجر COD، آخر 4 أرباع", ch: ["المبيعات", "الربح فالورق", "الكاش"], qn: ["ر1", "ر2", "ر3", "ر4"],
+  notes: ["+17.7% على الربع اللي قبل", "باين مزيان", "كان +31,000 DH"],
+  where: "فين كيمشي كل درهم؟", unit: "درهم", cuts: ["ثمن البرودوي", "الأدز", "الليفريزون والروتور", "أدوات ومصاريف"], keep: "كيبقاو للمتجر",
+  cash1: "الربح فالورق", cash2: "الكاش اللي تحرك", inn: "الفلوس اللي دخلات", out: "الفلوس اللي خرجات", stock: "ستوك كبير",
+  diag: "كيقول ليك المشكل، وفين تقلب.",
+  steps: [["حل الصفحة", "بلا حساب"], ["دخل الأرقام ديال الشهر", "ولا جرب المثال"], ["كل 3 شهور، قرا التشخيص", ""]],
+  priv: "الأرقام ديالك ما كيخرجوش من الجهاز ديالك.", nos: ["بلا حساب", "بلا سيرفور", "بلا تتبع"], backup: "ودير نسخة احتياطية من وقت لوقت.",
+  cta: "جرب هامش بأرقام المثال فدقيقة",
 } : {
-  brand: "Hamesh",
-  s1k: "Free & open source · for online and COD sellers in Morocco",
-  s1t: "See your margin layer by layer,<br>and whether your cash grows with your sales.",
-  s2k: "The problem",
-  s2t: "Sales are up… so where is the money?",
-  s2l: [
-    "Revenue goes up, but the money in your pocket does not follow.",
-    "The P&L (profit on paper) is not the cash flow (money that really came in).",
-    "One month lies: stock you bought, returns, money still held by the delivery company.",
-  ],
-  s3k: "Example: a COD shop · Q4 2026 vs Q3",
-  s3t: "Everything looks fine… until you check the cash",
-  s3c: ["Revenue", "Profit on paper", "Cash flow"],
-  s3s: ["vs previous quarter", "net margin", "was +31,000 DH the quarter before"],
-  s3call: "Sales went up and profit on paper looks fine… but more money went out than came in.",
-  s4k: "The idea behind Hamesh",
-  s4t: "3 simple rules",
-  s4l: [
-    "The P&L is not the cash flow: look at both.",
-    "One month lies: look at the last 3, 6 and 12 months.",
-    "Peel the margin layer by layer, and every 3 months check which layer shrank.",
-  ],
-  s5k: "Margin, layer by layer · Q4 2026",
-  s5t: "Where does every dirham you sell go?",
-  wf: ["Revenue", "After product cost", "After ads", "After shipping & returns", "After tools", "Operating profit", "Net profit"],
-  s5call: `For every ${N("100 DH")} you sell, ${N("21.9 DH")} stays with you.`,
-  s6k: "Quarter comparison · Q3 → Q4",
-  s6t: "Which layer shrank?",
-  s6h: ["", "Q3", "", "Q4", "Change"],
-  s6r: ["Ad spend (% of revenue)", "Shipping & returns", "Net margin", "Delivery rate"],
-  s6call: "Every 3 months: sit down for 10 minutes and find the layer that shrank, in points.",
-  s7k: "Diagnosis",
-  s7t: "Plain sentences, and where to look",
-  s7call: "Every finding comes with “where to look”: stock and the delivery company, CPA and creatives, confirmation and returns.",
-  s8k: "Cash flow vs P&L",
-  s8t: "Profit on paper ≠ money in your pocket",
-  s8l: [
-    `Profit on paper: ${N("+72,550 DH")}`,
-    `Cash that moved: ${N("−54,100 DH")}`,
-    `Collection rate: ${N("88.9%")} (was ${N("93.2%")})`,
-  ],
-  s8call: "In November the shop bought a lot of stock. Profit barely moved, but cash dropped.",
-  s9k: "How to use it",
-  s9t: "3 steps",
-  s9s: [
-    ["Open the page", "No account, no sign-up. Runs in your browser, on your phone too."],
-    ["Enter each month's numbers", "Revenue, product cost, ads, shipping, cash in and out… or try the example data."],
-    ["Every 3 months, read the diagnosis", "See what changed, and start with the layer that shrank most."],
-  ],
-  s10k: "To be clear",
-  s10t: "What Hamesh gives you, and what it doesn't",
-  yesT: "It gives you",
-  yes: [
-    "Your margin layer by layer, in money and %",
-    "Quarter comparison in points, green and red",
-    "Cash flow next to profit on paper",
-    "A diagnosis in Darija or English, with where to look",
-    "JSON and CSV export/import (backup)",
-  ],
-  noT: "It does not",
-  no: [
-    "Replace an accountant or give tax advice",
-    "Connect to Shopify or YouCan: you type the numbers",
-    "Convert currencies (MAD, USD, EUR are display only)",
-    "Sync between devices: export a backup",
-    "Fix wrong numbers: the result is only as good as what you enter",
-  ],
-  s11k: "Privacy",
-  s11t: "Your numbers never leave your device",
-  s11b: ["No account", "No server", "No tracking", "Free", "Open source (MIT)", "Darija & English", "Works on phones"],
-  s11l: "Everything is saved only in your browser. Export a JSON backup from time to time.",
-  s12t: "Try Hamesh with the example data in one minute",
-  s12l: "And every 3 months, sit down and check which layer shrank.",
+  brand: "Hamesh", hook: "What do you really keep out of every 100 DH?", free: "Free and open source",
+  problem: "Sales are going up…", problem2: "so where is the money?", paper: "Profit on paper is not the cash in your pocket.",
+  spots: [["Stock", "Products you bought and haven't sold."], ["Returns", "Orders that came back, and still cost you."], ["Delivery company", "Your money, still with them."]],
+  example: "Example: a COD shop, last 4 quarters", ch: ["Sales", "Profit on paper", "Cash"], qn: ["Q1", "Q2", "Q3", "Q4"],
+  notes: ["+17.7% on the quarter before", "Looks fine", "Was +31,000 DH"],
+  where: "Where does every dirham go?", unit: "DH", cuts: ["Product cost", "Ads", "Shipping & returns", "Tools & others"], keep: "stay with the shop",
+  cash1: "Profit on paper", cash2: "Cash that moved", inn: "Cash in", out: "Cash out", stock: "A lot of stock",
+  diag: "It names the problem, and where to look.",
+  steps: [["Open the page", "no account"], ["Enter a month's numbers", "or try the example"], ["Every 3 months, read the diagnosis", ""]],
+  priv: "Your numbers never leave your device.", nos: ["No account", "No server", "No tracking"], backup: "Just save a copy from time to time.",
+  cta: "Try Hamesh with the example, in one minute",
 };
 
-const arrow = AR ? "←" : "→";
-const PTS = AR ? "نقطة" : "pts";
-const at = (s, html, tag = "div", cls = "") => `<${tag} class="${cls}" data-at="${s}">${html}</${tag}>`;
+// Seconds into each voice clip when a phrase starts (measured from the audio in voice/).
+const LEAD = 0.45; // the voice starts this long after its scene
+const C = AR ? {
+  s1: [4.2, 5.7], s2: [1.5, 3.5, 7.7, 9.0, 10.2], s3: [3.9, 6.6, 9.3, 11.1, 13.5], s5: [3.1, 4.5, 5.6, 7.2, 10.3],
+  s8: [0.3, 3.0, 4.5, 6.6, 10.3], s7: [0.3, 4.4, 6.8, 9.5], s9: [2.8, 4.8, 8.4], s11: [2.95, 3.85, 4.65, 5.6], s12: [2.8],
+} : {
+  s1: [3.0, 4.3], s2: [1.5, 3.0, 8.3, 9.5, 10.6], s3: [4.2, 7.1, 10.1, 12.1, 15.5], s5: [3.2, 4.8, 5.7, 7.2, 10.2],
+  s8: [0.3, 4.1, 5.8, 8.0, 12.7], s7: [0.3, 5.6, 9.2, 12.0], s9: [2.5, 5.1, 9.3], s11: [2.6, 3.8, 5.0, 6.3], s12: [3.4],
+};
+for (const k of Object.keys(C)) C[k] = C[k].map((v) => v + LEAD);
 
-// [duration in seconds, html]
-const SLIDES = [
-  [7, `<div class="margin-line"></div>
-    ${at(0.2, T.s1k, "p", "kicker")}
-    ${at(0.5, T.brand, "div", "big-brand")}
-    ${at(1.4, T.s1t, "h1", "")}`],
-  [10, `${at(0.1, T.s2k, "p", "kicker")}${at(0.3, T.s2t, "h2")}
-    <ul class="list">${T.s2l.map((l, i) => at(1.2 + i * 1.6, `<span class="dot num">${i + 1}</span><span>${l}</span>`, "li")).join("")}</ul>`],
-  [11, `${at(0.1, T.s3k, "p", "kicker")}${at(0.3, T.s3t, "h2")}
-    <div class="cards">
-      ${at(1.0, `<p class="label">${T.s3c[0]}</p><p class="value num" data-count="332000" data-suffix=" DH">0 DH</p><p class="sub pos num">▲ +17.7%</p><p class="label" style="margin-top:6px">${T.s3s[0]}</p>`, "div", "card")}
-      ${at(2.0, `<p class="label">${T.s3c[1]}</p><p class="value num" data-count="72550" data-suffix=" DH">0 DH</p><p class="sub num">21.9%</p><p class="label" style="margin-top:6px">${T.s3s[1]}</p>`, "div", "card")}
-      ${at(3.2, `<p class="label">${T.s3c[2]}</p><p class="value neg num" data-count="-54100" data-suffix=" DH">0 DH</p><p class="sub neg num">▼</p><p class="label" style="margin-top:6px">${T.s3s[2]}</p>`, "div", "card is-neg")}
-    </div>
-    ${at(5.0, T.s3call, "p", "callout neg")}`],
-  [11, `${at(0.1, T.s4k, "p", "kicker")}${at(0.3, T.s4t, "h2")}
-    <ul class="list" style="gap:20px">${T.s4l.map((l, i) => at(1.0 + i * 1.8, `<span class="dot num">${i + 1}</span><span>${l}</span>`, "li")).join("")}</ul>
-    ${at(6.4, `<img class="shot" src="${img("overview")}" alt="" style="width:1400px;margin-top:36px">`, "div", "")}`],
-  [13, `${at(0.1, T.s5k, "p", "kicker")}${at(0.3, T.s5t, "h2")}
-    <div class="wf">${[
-      [100, 332000, "#232D80"], [67.7, 224700, "#2E3A9E"], [43.2, 143500, "#3D49B0"], [32.6, 108200, "#4F5BBC"],
-      [30.0, 99600, "#5D69C2"], [23.2, 77100, "#6E78C8"], [21.9, 72550, "#1C7348"],
-    ].map(([p, v, c], i) => `<div class="wf-row" data-at="${0.8 + i * 0.7}">
-        <span class="wf-name">${T.wf[i]}</span>
-        <div class="wf-track"><div class="wf-fill" style="--c:${c}" data-bar="${p}" data-bar-at="${1.0 + i * 0.7}"></div></div>
-        <span class="wf-val num">${v.toLocaleString("en-US")} DH<small>${p.toFixed(1)}%</small></span></div>`).join("")}
-    </div>
-    ${at(6.6, T.s5call, "p", "callout")}`],
-  [11, `${at(0.1, T.s6k, "p", "kicker")}${at(0.3, T.s6t, "h2")}
-    ${at(0.6, T.s6h.map((h) => `<span>${h}</span>`).join(""), "div", "cmp-head")}
-    <div class="cmp">${[
-      [T.s6r[0], "21.0%", "24.5%", `+3.5 ${PTS}`], [T.s6r[1], "9.0%", "10.6%", `+1.7 ${PTS}`],
-      [T.s6r[2], "26.0%", "21.9%", `−4.2 ${PTS}`], [T.s6r[3], "74.1%", "65.2%", `−9.0 ${PTS}`],
-    ].map(([n, a, b, d], i) => at(1.0 + i * 0.9, `<span class="name">${n}</span><span class="num">${a}</span><span class="arrow">${arrow}</span><span class="num"><b>${b}</b></span><span class="pill bad"><span class="num">${d.split(" ")[0]}</span> ${d.split(" ")[1]}</span>`, "div", "cmp-row")).join("")}</div>
-    ${at(5.2, T.s6call, "p", "callout")}`],
-  [13, `${at(0.1, T.s7k, "p", "kicker")}${at(0.3, T.s7t, "h2")}
-    ${at(0.8, `<img src="${img("diagnosis")}" alt="" data-pan="2.5" data-pan-end="10">`, "div", "pan")}
-    ${at(10.4, T.s7call, "p", "callout")}`],
-  [11, `${at(0.1, T.s8k, "p", "kicker")}${at(0.3, T.s8t, "h2")}
-    ${at(0.8, `<img class="shot" src="${img("cash")}" alt="" style="width:1380px">`, "div", "shot-wrap")}
-    <div class="badges" style="margin-top:34px">${T.s8l.map((l, i) => at(2.2 + i * 0.9, l, "span", "badge")).join("")}</div>
-    ${at(5.4, T.s8call, "p", "callout neg")}`],
-  [12, `${at(0.1, T.s9k, "p", "kicker")}${at(0.3, T.s9t, "h2")}
-    <div class="steps">${T.s9s.map(([h, p], i) => at(1.0 + i * 1.6, `<div class="n num">${i + 1}</div><h3>${h}</h3><p>${p}</p>`, "div", "step")).join("")}</div>
-  `],
-  [14, `${at(0.1, T.s10k, "p", "kicker")}${at(0.3, T.s10t, "h2")}
-    <div class="two-col">
-      ${at(1.0, `<h3>${T.yesT}</h3><ul>${T.yes.map((l, i) => at(1.6 + i * 0.6, `<b>✓</b><span>${l}</span>`, "li")).join("")}</ul>`, "div", "col yes")}
-      ${at(5.0, `<h3>${T.noT}</h3><ul>${T.no.map((l, i) => at(5.6 + i * 0.6, `<b>✕</b><span>${l}</span>`, "li")).join("")}</ul>`, "div", "col no")}
-    </div>`],
-  [9, `${at(0.1, T.s11k, "p", "kicker")}${at(0.3, T.s11t, "h2")}
-    <div class="badges">${T.s11b.map((b, i) => at(1.0 + i * 0.35, b, "span", "badge")).join("")}</div>
-    ${at(4.2, T.s11l, "p", "callout")}`],
-  [8, `<div class="margin-line"></div>
-    ${at(0.2, T.brand, "div", "big-brand")}
-    ${at(0.8, T.s12t, "h2", "")}
-    ${at(1.6, T.s12l, "p", "lead")}
-    ${at(2.6, "github.com/ayoub-jaafar-dev/hamesh", "p", "url")}`],
+// ---------- Timeline helpers ----------
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const out3 = (p) => 1 - (1 - p) ** 3;
+const inout = (p) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
+const prog = (t, at, dur = 0.6, e = out3) => e(clamp((t - at) / dur));
+const lerp = (a, b, p) => a + (b - a) * p;
+const num = (s) => `<bdi class="num">${s}</bdi>`;
+const money = (v, plus) => `${v < 0 ? "−" : plus && v > 0 ? "+" : ""}${Math.round(Math.abs(v)).toLocaleString("en-US")} DH`;
+/** An element that rises into place at `at`. */
+const rise = (at, html, cls = "", style = "") => `<div class="${cls}" style="${style}" data-at="${at}">${html}</div>`;
+const mark = '<span class="mark"><i></i><i></i><i></i></span>';
+const ICON = {
+  box: '<svg viewBox="0 0 48 48"><path d="M6 15l18-9 18 9v19l-18 9-18-9zM6 15l18 9 18-9M24 24v19M15 10.5l18 9"/></svg>',
+  back: '<svg viewBox="0 0 48 48"><path d="M16 8L6 18l10 10M6 18h23a12 12 0 0 1 0 24H18"/></svg>',
+  truck: '<svg viewBox="0 0 48 48"><path d="M3 11h25v23H3zM28 19h9l8 8v7H28z"/><circle cx="13" cy="36" r="4.5"/><circle cx="36" cy="36" r="4.5"/></svg>',
+  check: '<svg viewBox="0 0 48 48"><path d="M8 25l11 11 21-24"/></svg>',
+};
+
+// The strip, green (yours) first; pieces are cut from the far end.
+const PIECES = [["net", net], ["rest", rest], ["shipping", share.shipping], ["ads", share.ads], ["productCost", share.productCost]];
+const stripHtml = (labels) => {
+  let x = 0;
+  return `<div class="bar">${PIECES.map(([k, v]) => {
+    const html = `<div class="pc ${k === "productCost" ? "big" : ""}" data-k="${k}" style="inset-inline-start:${x}%;inline-size:${v}%"><i></i>${k === "net" ? "" : "<b></b>"}</div>` +
+      (labels?.[k] ? `<div class="pl" data-l="${k}" style="inset-inline-start:${x}%;inline-size:${v}%"><strong>${num(v.toFixed(1))}</strong>${labels[k]}</div>` : "");
+    x += v;
+    return html;
+  }).join("")}</div>`;
+};
+/** Cut a piece: it turns from yours to a cost, drops, and leaves a gap. p: 0 whole … 1 cut. */
+const cut = (root, k, p, drop = 56) => {
+  const el = root.querySelector(`[data-k="${k}"]`);
+  el.style.transform = `translateY(${p * drop}px)`;
+  el.lastElementChild.style.opacity = p;
+  el.firstElementChild.style.visibility = p < 1 ? "" : "hidden"; // no green edge showing behind
+  const gap = `${p * 6}px`;
+  el.style.clipPath = `inset(0 ${gap} round 12px)`;
+  const l = root.querySelector(`[data-l="${k}"]`);
+  if (l) { l.style.opacity = p; l.style.transform = `translateY(${(p - 1) * 20}px)`; }
+};
+/** Join uncut pieces seamlessly: round only the outer corners while whole. */
+const whole = (root, cutAmount) => {
+  root.querySelectorAll(".pc").forEach((el, i, all) => {
+    const r = 12;
+    const start = i === 0 || cutAmount[i] > 0 ? r : 0;
+    const end = i === all.length - 1 || cutAmount[i] > 0 || cutAmount[i + 1] > 0 ? r : 0;
+    el.style.borderStartStartRadius = el.style.borderEndStartRadius = `${start}px`;
+    el.style.borderStartEndRadius = el.style.borderEndEndRadius = `${end}px`;
+    if (!cutAmount[i]) el.style.clipPath = "none";
+  });
+};
+
+const colChart = (key, i) => {
+  const vals = quarters.map((q) => q[key]);
+  const neg = Math.min(0, ...vals);
+  const span = Math.max(...vals) - neg;
+  const zero = (Math.max(...vals) / span) * 100;
+  return `<div class="ch" data-ch="${key}"><h3>${T.ch[i]}</h3><p class="v ${key === "cash" ? "is-neg" : ""}">${num("")}</p><p class="n">${T.notes[i].replace(/[+−]?[\d,.]+(%| DH)/, (m) => num(m))}</p>
+    <div class="plot">${vals.map((v, j) => `<div class="col ${j === 3 ? "now" : ""} ${v < 0 ? "neg" : ""}"><i data-v="${v}" style="${v < 0 ? `top:${zero}%` : `bottom:${100 - zero}%`}" data-h="${(Math.abs(v) / span) * 100}"></i><span>${T.qn[j]}</span></div>`).join("")}<div class="zero" style="top:${zero}%"></div></div></div>`;
+};
+
+const q4 = months.slice(-3);
+const maxCash = Math.max(...q4.flatMap((m) => [m.cashIn, m.cashOut]));
+const quick = { ...emptyMonth(months.at(-1).id) };
+const src = months.at(-1);
+Object.assign(quick, { revenue: src.revenue, productCost: src.productCost, ads: src.ads, shipping: src.shipping, expenses: src.tools + src.expenses + src.tax });
+const diagHtml = renderDiagnosis(ctx).html.replaceAll("<details>", "<details open>");
+
+// ---------- Scenes: [voice clip, base seconds, html, draw(root, t, duration)] ----------
+const SCENES = [
+  [1, 10, `<div class="word">${mark}<span>${T.brand}</span></div>
+    <h1 class="ttl" style="font-size:104px;margin-top:64px;max-width:1500px">${T.hook}</h1>
+    ${rise(1.7 + LEAD, T.free, "sub", "margin-top:22px")}
+    <div class="fill" style="bottom:150px">${stripHtml()}</div>`,
+  (r, t) => {
+    const p = PIECES.map(([k], i) => (k === "net" ? 0 : prog(t, C.s1[0] + (PIECES.length - 1 - i) * 0.55, 0.7, inout)));
+    PIECES.forEach(([k], i) => i && cut(r, k, p[i], 40));
+    whole(r, p);
+  }],
+
+  [2, 13, `<h1 class="ttl" style="font-size:104px;line-height:1.3">${T.problem}<br><span data-at="${C.s2[0]}" style="display:inline-block">${T.problem2}</span></h1>
+    ${rise(C.s2[1], T.paper, "sub", "margin-top:20px;font-size:44px")}
+    <div class="hide3 fill" style="bottom:120px">${T.spots.map(([h, p], i) => rise(C.s2[2 + i], `${[ICON.box, ICON.back, ICON.truck][i]}<h3>${h}</h3><p>${p}</p>`, "spot")).join("")}</div>
+    <div class="grow fill">${months.map((m) => `<i data-h="${(m.revenue / src.revenue) * 100}"></i>`).join("")}</div>`,
+  (r, t) => {
+    const box = r.querySelector(".grow");
+    box.style.opacity = 1 - prog(t, C.s2[2] - 0.6, 0.4);
+    [...box.children].forEach((b, i) => { b.style.height = `${b.dataset.h * prog(t, 0.25 + i * 0.09, 0.8)}%`; });
+  }],
+
+  [3, 16, `<h1 class="ttl" style="font-size:60px">${T.example.replace("4", num("4"))}</h1>
+    <div class="charts fill" style="top:250px">${colChart("rev", 0)}${colChart("profit", 1)}${colChart("cash", 2)}</div>`,
+  (r, t) => {
+    const cues = { rev: C.s3[0], profit: C.s3[2], cash: C.s3[3] };
+    r.querySelectorAll(".ch").forEach((ch) => {
+      const k = ch.dataset.ch;
+      const at = cues[k];
+      ch.style.opacity = lerp(0.16, 1, prog(t, at - 0.3, 0.5));
+      const lastAt = k === "cash" ? C.s3[4] : k === "rev" ? C.s3[1] - 0.6 : at + 0.6;
+      ch.querySelectorAll(".col i").forEach((b, j) => { b.style.height = `${b.dataset.h * (j < 3 ? prog(t, at + j * 0.18, 0.8) : prog(t, lastAt, 1, inout))}%`; });
+      const p = prog(t, lastAt, 1, inout);
+      const from = quarters[2][k];
+      const show = t < lastAt ? from * prog(t, at, 0.8) : lerp(from, quarters[3][k], p);
+      const v = ch.querySelector(".v");
+      v.firstElementChild.textContent = money(show, k === "cash");
+      v.classList.toggle("is-neg", k === "cash" && show < 0);
+      ch.querySelector(".n").style.opacity = p;
+    });
+  }],
+
+  [5, 14, `<h1 class="ttl" style="font-size:60px">${T.where}</h1>
+    <div style="display:flex;align-items:flex-end;gap:40px;margin-top:26px"><p class="huge">${num("100")}<span class="u">&nbsp;${T.unit}</span></p><p class="ttl keep" style="font-size:54px;padding-bottom:52px;color:var(--yours-text)">${T.keep}</p></div>
+    <div class="fill" style="top:600px">${stripHtml({ productCost: T.cuts[0], ads: T.cuts[1], shipping: T.cuts[2], rest: T.cuts[3] })}</div>`,
+  (r, t) => {
+    const at = { productCost: C.s5[0], ads: C.s5[1], shipping: C.s5[2], rest: C.s5[3] };
+    let left = 100;
+    const p = PIECES.map(([k, v]) => { const x = k === "net" ? 0 : prog(t, at[k], 0.8, inout); left -= x * v; return x; });
+    PIECES.forEach(([k], i) => i && cut(r, k, p[i]));
+    whole(r, p);
+    r.querySelector(".huge .num").textContent = left > 99.95 ? "100" : left.toFixed(1);
+    r.querySelector(".keep").style.opacity = prog(t, C.s5[4] - 1.2, 0.6);
+  }],
+
+  [8, 13, `<div style="display:flex;gap:140px">
+      ${rise(C.s8[0], `<p class="sub">${T.cash1}</p><p class="ttl" style="font-size:92px;line-height:1.25">${num(money(quarters[3].profit, true))}</p>`)}
+      ${rise(C.s8[1], `<p class="sub">${T.cash2}</p><p class="ttl is-neg" style="font-size:92px;line-height:1.25">${num(money(quarters[3].cash, true))}</p>`)}</div>
+    ${rise(C.s8[0] + 0.5, `<span><i style="background:var(--left)"></i>${T.inn}</span><span><i style="background:var(--cost)"></i>${T.out}</span>`, "legend", "margin-top:34px")}
+    <div class="months fill" style="bottom:140px">${q4.map((m, i) => `<div class="mo">
+      ${[["cashIn", ""], ["cashOut", i === 1 ? "out hotable" : "out"]].map(([k, c]) => `<div class="b ${c}"><i data-h="${(m[k] / maxCash) * 88}"></i><em data-h="${(m[k] / maxCash) * 88}">${num(m[k].toLocaleString("en-US"))}</em></div>`).join("")}
+      <span>${monthLabel(m.id).split(" ")[0]}</span></div>`).join("")}</div>`,
+  (r, t) => {
+    r.querySelectorAll(".mo").forEach((mo, i) => mo.querySelectorAll(".b").forEach((b, j) => {
+      const hot = b.classList.contains("hotable");
+      const p = prog(t, hot ? C.s8[3] + 0.4 : C.s8[0] + 0.7 + i * 0.12 + j * 0.06, hot ? 1.2 : 0.8, hot ? inout : out3);
+      const [bar, lab] = b.children;
+      bar.style.height = `${bar.dataset.h * p}%`;
+      lab.style.bottom = `calc(${lab.dataset.h * p}% + 10px)`;
+      lab.style.opacity = clamp(p * 2 - 1);
+      if (hot) {
+        b.classList.toggle("hot", p > 0);
+        if (!lab.dataset.done) { lab.dataset.done = 1; lab.innerHTML = `${T.stock}<br>${lab.innerHTML}`; }
+      }
+    }));
+  }],
+
+  [7, 13, `<h1 class="ttl" style="font-size:60px">${T.diag}</h1>
+    <div class="app" style="zoom:1.62;inset-inline:92px;top:148px" data-at="${C.s7[0]}">${diagHtml}</div>`,
+  (r, t) => {
+    const f = [...r.querySelectorAll(".finding")];
+    const steps = [[0, C.s7[1] - 0.5, C.s7[2] - 0.2], [1, C.s7[2] - 0.2, C.s7[3] - 0.2], [4, C.s7[3] - 0.2, 99]];
+    f.forEach((el, i) => {
+      const s = steps.find(([k]) => k === i);
+      const p = s ? prog(t, s[1], 0.55, inout) * (1 - prog(t, s[2], 0.55, inout)) : 0;
+      const body = el.querySelector(".finding-body");
+      body.dataset.full ??= body.scrollHeight;
+      body.style.height = `${body.dataset.full * p}px`;
+      body.style.paddingBlockEnd = `${20 * p}px`;
+      body.style.opacity = p;
+      el.style.opacity = t > steps[0][1] ? lerp(0.45, 1, s ? p : 0) : 1;
+      el.querySelector(".chev").style.transform = `translateY(${lerp(-3, 2, p)}px) rotate(${lerp(45, 225, p)}deg)`;
+    });
+  }],
+
+  [9, 12, `${T.steps.map(([h, s], i) => `<div class="step" data-step="${i}" style="position:absolute;top:78px"><b class="num">${i + 1}</b><span>${h}</span>${s ? `<small>${s}</small>` : ""}</div>`).join("")}
+    <div class="win" data-at="${C.s9[0] - 1.6}" style="inset-inline:150px;top:206px;height:790px">
+      <div class="app-form" style="zoom:${AR ? 1.5 : 1.4}"><div class="start"><form class="quick">${buildQuickForm({ currency: "MAD", monthId: src.id, monthIds: [src.id], values: {}, example: quick })}</form><div class="start-side"><div class="sheet"></div></div></div></div>
+      <div class="app-diag" style="zoom:1.5;position:absolute;inset:0;padding:32px 36px;background:var(--bg)"><h2 class="section-title">${renderDiagnosis(ctx).title}</h2>${diagHtml}</div>
+      <svg class="cursor" viewBox="0 0 24 24"><path d="M5 2l14 11-6.5.8L16.5 21l-3 1.3-3.3-7L5 19z" fill="#14211B" stroke="#fff" stroke-width="1.5"/></svg></div>`,
+  (r, t) => {
+    const at = [0.2, C.s9[1] - 0.35, C.s9[2] - 0.1];
+    r.querySelectorAll(".step").forEach((el, i) => {
+      const a = prog(t, at[i], 0.4) * (i < 2 ? 1 - prog(t, at[i + 1] - 0.25, 0.25) : 1);
+      el.style.opacity = a;
+      el.style.transform = `translateY(${(1 - prog(t, at[i], 0.5)) * 24}px)`;
+    });
+    // Type the five answers; the result is recomputed by the app's own code.
+    const t0 = C.s9[1] + 0.1;
+    const per = (C.s9[2] - 0.75 - t0) / QUICK_FIELDS.length;
+    const m = emptyMonth(src.id);
+    let active = -1;
+    QUICK_FIELDS.forEach((k, i) => {
+      const full = String(quick[k]);
+      const n = Math.floor(clamp((t - t0 - i * per) / (per * 0.75)) * full.length + 1e-6);
+      const input = r.querySelector(`[data-field="${k}"].quick-in`);
+      const txt = full.slice(0, n);
+      input.value = n === full.length ? quick[k].toLocaleString("en-US") : txt;
+      if (n) m[k] = Number(txt);
+      if (t >= t0 + i * per && t < C.s9[2] - 0.7) active = i;
+      input.parentElement.style.cssText = "";
+    });
+    if (active >= 0) r.querySelector(`[data-field="${QUICK_FIELDS[active]}"].quick-in`).parentElement.style.cssText = "outline:2px solid var(--focus);outline-offset:-1px";
+    const own = m.revenue > 0;
+    const html = renderQuickResult(ctx, own ? m : quick, !own);
+    const side = r.querySelector(".start-side .sheet");
+    if (side.dataset.h !== html) { side.dataset.h = html; side.innerHTML = html; }
+    // Pointer goes to the button, clicks, and the diagnosis opens.
+    const c = r.querySelector(".cursor");
+    const click = C.s9[2] - 0.15;
+    const go = prog(t, click - 0.65, 0.5, inout);
+    c.style.opacity = prog(t, click - 0.7, 0.15) * (1 - prog(t, click + 0.15, 0.2));
+    const win = r.querySelector(".win");
+    const wr = win.getBoundingClientRect();
+    const br = r.querySelector(".quick .btn").getBoundingClientRect();
+    const k = wr.width / win.offsetWidth; // the live page is scaled to the window
+    c.style.left = `${lerp(810, (br.left + br.width / 2 - wr.left) / k, go)}px`;
+    c.style.top = `${lerp(420, (br.top + br.height / 2 - wr.top) / k, go)}px`;
+    c.style.transform = `scale(${t > click - 0.08 && t < click + 0.08 ? 0.86 : 1})`;
+    const d = r.querySelector(".app-diag");
+    const p = prog(t, click + 0.1, 0.45);
+    d.style.opacity = p;
+    d.style.transform = `translateY(${(1 - p) * 26}px)`;
+    d.querySelectorAll(".finding").forEach((f, i) => {
+      f.querySelector(".finding-body").style.display = i ? "none" : "";
+      f.querySelector(".chev").style.transform = i ? "translateY(-3px) rotate(45deg)" : "translateY(2px) rotate(225deg)";
+    });
+  }],
+
+  [11, 9, `<div class="phone" data-at="0.15"><div class="start-side" style="zoom:1.18"><div class="sheet">${renderQuickResult(ctx, quick, false)}</div></div></div>
+    <h1 class="ttl" style="font-size:80px;max-width:980px">${T.priv}</h1>
+    <ul class="nos" style="margin-top:70px">${T.nos.map((n, i) => `<li data-at="${C.s11[i]}">${ICON.check}<span>${n}</span></li>`).join("")}</ul>
+    ${rise(C.s11[3], T.backup, "sub", "margin-top:60px;font-size:44px")}`],
+
+  [12, 8.5, `<div class="word" data-at="0.1" style="font-size:120px"><span class="mark" style="block-size:86px"><i></i><i></i><i></i></span><span>${T.brand}</span></div>
+    ${rise(0.35, T.cta, "ttl", "font-size:84px;margin-top:70px")}
+    ${rise(1.2, "ayoub-jaafar-dev.github.io/hamesh", "url", "margin-top:56px")}
+    <div class="fill" style="bottom:140px" data-at="0.7"><div style="zoom:.42">${stripHtml()}</div></div>`,
+  (r, t) => {
+    const p = PIECES.map(([k], i) => (k === "net" ? 0 : prog(t, C.s12[0] - 1 + (PIECES.length - 1 - i) * 0.3, 0.6, inout)));
+    PIECES.forEach(([k], i) => i && cut(r, k, p[i], 0));
+    whole(r, p);
+  }],
 ];
 
-// Slide durations can be stretched to fit a voice-over: ?durations=7,10.5,... (seconds, per
-// slide; 0 or missing keeps the default). render-video.cjs --audio sets it from the audio files.
-window.BASE_DURATIONS = SLIDES.map(([d]) => d);
-const OVERRIDE = (new URLSearchParams(location.search).get("durations") || "").split(",").map(Number);
-SLIDES.forEach((s, i) => {
-  if (OVERRIDE[i] > 0) s[0] = OVERRIDE[i];
-});
-
-const FADE = 0.5; // cross-fade between slides
-const starts = [];
-let acc = 0;
-for (const [d] of SLIDES) { starts.push(acc); acc += d; }
-const TOTAL = acc;
+// Durations can be stretched to fit the voice: ?durations=10.2,13,… (seconds per scene; 0 or
+// missing keeps the default). render-video.cjs --audio sets it from the audio files.
+const OVERRIDE = (Q.get("durations") || "").split(",").map(Number);
+const lens = SCENES.map(([, d], i) => (OVERRIDE[i] > 0 ? OVERRIDE[i] : d));
+const starts = lens.map((_, i) => lens.slice(0, i).reduce((a, b) => a + b, 0));
+const TOTAL = lens.reduce((a, b) => a + b, 0);
 
 const stage = document.getElementById("stage");
-stage.innerHTML = SLIDES.map(([, html]) => `<section class="slide">${html}</section>`).join("");
-document.getElementById("brandmark").textContent = T.brand;
-const slides = [...stage.children];
+stage.innerHTML = SCENES.map(([, , html]) => `<section class="scene">${html}</section>`).join("");
+const scenes = [...stage.children];
+stage.querySelectorAll(".quick .btn").forEach((b) => (b.type = "button"));
 
-// Music credit on the last slide (?credit=…, set by render-video.cjs). textContent: never HTML.
-const CREDIT = new URLSearchParams(location.search).get("credit");
-if (CREDIT) {
+// Music credit on the last scene (?credit=…, set by render-video.cjs). textContent: never HTML.
+if (Q.get("credit")) {
   const p = document.createElement("p");
-  p.className = "footnote num";
-  p.dataset.at = "3";
-  p.textContent = CREDIT.slice(0, 200);
-  slides[slides.length - 1].append(p);
+  p.className = "credit";
+  p.textContent = Q.get("credit").slice(0, 200);
+  scenes.at(-1).append(p);
 }
-
-const clamp = (v) => Math.max(0, Math.min(1, v));
-const ease = (p) => 1 - Math.pow(1 - p, 3);
-const fmt = (v) => `${v < 0 ? "−" : ""}${Math.round(Math.abs(v)).toLocaleString("en-US")}`;
 
 function renderAt(t) {
-  slides.forEach((s, i) => {
+  scenes.forEach((s, i) => {
     const lt = t - starts[i];
-    const d = SLIDES[i][0];
-    let op = 0;
-    if (lt >= 0 && lt < d + FADE) {
-      const fin = i === 0 ? 1 : clamp(lt / FADE);
-      const fout = i === slides.length - 1 ? 1 : clamp((d + FADE - lt) / FADE);
-      op = Math.min(fin, fout);
-    }
-    s.style.opacity = op;
-    s.style.visibility = op > 0 ? "visible" : "hidden";
-    if (op === 0) return;
+    const on = lt >= 0 && lt < lens[i];
+    s.style.visibility = on || (i === scenes.length - 1 && lt >= lens[i]) ? "visible" : "hidden";
+    if (!on) return;
+    // Out, then in: the page colour never changes, so two scenes never show through each other.
+    const fin = i === 0 ? 1 : prog(lt, 0, 0.3);
+    s.style.opacity = i === scenes.length - 1 ? fin : fin * (1 - prog(lt, lens[i] - 0.28, 0.28));
     s.querySelectorAll("[data-at]").forEach((el) => {
-      const p = ease(clamp((lt - Number(el.dataset.at)) / 0.6));
+      const p = prog(lt, Number(el.dataset.at), 0.65);
       el.style.opacity = p;
-      el.style.transform = `translateY(${(1 - p) * 26}px)`;
+      el.style.transform = p < 1 ? `translateY(${(1 - p) * 34}px)` : "";
     });
-    s.querySelectorAll("[data-bar]").forEach((el) => {
-      const p = ease(clamp((lt - Number(el.dataset.barAt)) / 0.9));
-      el.style.width = `${Number(el.dataset.bar) * p}%`;
-    });
-    s.querySelectorAll("[data-pan]").forEach((el) => {
-      const box = el.parentElement;
-      const max = Math.max(0, el.offsetHeight - box.clientHeight);
-      const a = Number(el.dataset.pan), b = Number(el.dataset.panEnd);
-      const p = clamp((lt - a) / (b - a));
-      const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-      el.style.transform = `translateY(${-max * e}px)`;
-    });
-    s.querySelectorAll("[data-count]").forEach((el) => {
-      const host = el.closest("[data-at]");
-      const p = ease(clamp((lt - Number(host?.dataset.at || 0) - 0.1) / 1.2));
-      const v = Number(el.dataset.count) * p;
-      el.textContent = `${v > 0 && Number(el.dataset.count) < 0 ? "" : ""}${fmt(v)}${el.dataset.suffix || ""}`;
-    });
+    SCENES[i][3]?.(s, lt, lens[i]);
   });
-  document.getElementById("progress").style.transform = `scaleX(${clamp(t / TOTAL)})`;
 }
 
+window.VOICE = SCENES.map(([v]) => v);
+window.BASE_DURATIONS = SCENES.map(([, d]) => d);
+window.LEAD = LEAD;
 window.TOTAL = TOTAL;
+window.STARTS = starts;
 window.renderAt = renderAt;
-window.deckReady = document.fonts.ready.then(() => Promise.all([...document.images].map((im) => im.decode().catch(() => {}))));
 renderAt(0);
+window.deckReady = Promise.all([400, 500, 600].flatMap((w) => [document.fonts.load(`${w} 40px "Readex Pro"`, "هامش"), document.fonts.load(`${w} 40px "Readex Pro"`, "Hamesh 123")])).then(() => {
+  document.querySelectorAll("[data-full]").forEach((b) => { b.style.height = ""; delete b.dataset.full; });
+});
 
-if (!new URLSearchParams(location.search).has("frames")) {
+if (!Q.has("frames")) {
   const fit = () => {
     const s = Math.min(innerWidth / 1920, innerHeight / 1080);
-    Object.assign(document.documentElement.style, { width: `${innerWidth}px`, height: `${innerHeight}px`, background: "#1B2136" });
+    Object.assign(document.documentElement.style, { width: `${innerWidth}px`, height: `${innerHeight}px`, background: "#14211B" });
     Object.assign(document.body.style, { position: "absolute", left: `${(innerWidth - 1920 * s) / 2}px`, top: `${(innerHeight - 1080 * s) / 2}px`, transformOrigin: "0 0", transform: `scale(${s})` });
   };
   fit();

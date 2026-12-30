@@ -3,93 +3,100 @@
 <head>
 <meta charset="utf-8">
 <!-- Same origin as the app (and its localStorage), so it gets a strict policy too. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Hamesh — presentation</title>
+<!-- The app's own stylesheet: the video shows the real components, drawn live, not screenshots. -->
+<link rel="stylesheet" href="../../src/styles.css">
 <style>
-@font-face { font-family: "Noto Sans Arabic"; font-weight: 400; src: url(fonts/noto-sans-arabic-arabic-400-normal.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "Noto Sans Arabic"; font-weight: 600; src: url(fonts/noto-sans-arabic-arabic-600-normal.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "Noto Sans Arabic"; font-weight: 800; src: url(fonts/noto-sans-arabic-arabic-800-normal.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF; }
-@font-face { font-family: "Inter"; font-weight: 400; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 600; src: url(fonts/inter-latin-600-normal.woff2) format("woff2"); }
-@font-face { font-family: "Inter"; font-weight: 800; src: url(fonts/inter-latin-800-normal.woff2) format("woff2"); }
-:root {
-  --bg: #F1F3F6; --surface: #FFFFFF; --text: #1B2136; --muted: #565D72; --border: #D5D9E2;
-  --accent: #2E3A9E; --accent-2: #5D69C2; --accent-soft: #E8EAF7;
-  --pos: #1C7348; --pos-bg: #E6F3EC; --neg: #B02A20; --neg-bg: #FBE9E7; --warn: #7F5300; --warn-bg: #FDF1D8;
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--text);
-  font-family: "Inter", "Noto Sans Arabic", sans-serif; -webkit-font-smoothing: antialiased; }
-.num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
-.slide { position: absolute; inset: 0; padding: 96px 150px 90px; display: flex; flex-direction: column; opacity: 0; }
-.margin-line { position: absolute; inset-block: 0; inset-inline-start: 86px; width: 6px; background: #E3A6A6; }
-.kicker { font-size: 30px; font-weight: 600; color: var(--accent); letter-spacing: .02em; margin-bottom: 22px; }
-h1 { font-size: 92px; font-weight: 800; line-height: 1.15; }
-h2 { font-size: 66px; font-weight: 800; line-height: 1.2; margin-bottom: 44px; }
-.lead { font-size: 40px; line-height: 1.5; color: var(--muted); max-width: 1500px; }
-.big-brand { font-size: 200px; font-weight: 800; color: var(--accent); line-height: 1.35; margin-bottom: 30px; }
-.list { list-style: none; display: grid; gap: 30px; }
-.list li { font-size: 42px; line-height: 1.45; display: flex; gap: 28px; align-items: baseline; }
-.list li .dot { flex: none; width: 54px; height: 54px; border-radius: 14px; background: var(--accent-soft); color: var(--accent);
-  font-weight: 800; font-size: 30px; display: grid; place-items: center; transform: translateY(8px); }
-.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; margin-top: 10px; }
-.card { background: var(--surface); border: 2px solid var(--border); border-radius: 22px; padding: 40px 44px; }
-.card .label { font-size: 30px; color: var(--muted); margin-bottom: 18px; }
-.card .value { font-size: 64px; font-weight: 800; }
-.card .sub { font-size: 30px; margin-top: 14px; font-weight: 600; }
-.pos { color: var(--pos); } .neg { color: var(--neg); }
-.card.is-neg { background: var(--neg-bg); border-color: #E7B4AE; }
-.footnote { margin-top: auto; font-size: 30px; color: var(--muted); }
-.callout { margin-top: 44px; font-size: 44px; line-height: 1.45; font-weight: 600; background: var(--surface);
-  border-inline-start: 10px solid var(--accent); border-radius: 18px; padding: 30px 40px; }
-.callout.neg { border-color: var(--neg); color: var(--text); }
-/* waterfall */
-.wf { display: grid; gap: 12px; margin-top: -10px; }
-.wf-row { display: grid; grid-template-columns: 430px 1fr 300px; align-items: center; gap: 30px; }
-.wf-name { font-size: 32px; font-weight: 600; }
-.wf-track { height: 50px; background: var(--accent-soft); border-radius: 10px; position: relative; overflow: hidden; }
-.wf-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 10px; background: var(--c, var(--accent)); }
-.wf-val { font-size: 33px; font-weight: 800; text-align: end; }
-.wf-val small { display: block; font-size: 24px; font-weight: 400; color: var(--muted); }
-.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: start; flex: 1; min-height: 0; }
-.shot { width: 100%; border-radius: 18px; border: 2px solid var(--border); box-shadow: 0 18px 50px rgba(27,33,54,.14); background: #fff; display: block; }
-.shot-wrap { position: relative; overflow: hidden; border-radius: 18px; flex: none; }
-.pan { flex: none; height: 520px; overflow: hidden; border-radius: 18px; border: 2px solid var(--border); box-shadow: 0 18px 50px rgba(27,33,54,.14); background: #fff; }
-.pan img { width: 100%; display: block; }
-.cmp { display: grid; gap: 14px; }
-.cmp-row { display: grid; grid-template-columns: 1fr 200px 60px 200px 250px; text-align: center; align-items: center; gap: 16px; font-size: 38px;
-  background: var(--surface); border: 2px solid var(--border); border-radius: 18px; padding: 16px 34px; }
-.cmp-row .name { font-weight: 600; text-align: start; }
-.cmp-row .arrow { color: var(--muted); text-align: center; }
-.pill { justify-self: center; font-size: 30px; font-weight: 800; border-radius: 999px; padding: 6px 22px; }
-.pill.bad { background: var(--neg-bg); color: var(--neg); border: 2px solid var(--neg); }
-.cmp-head { display: grid; grid-template-columns: 1fr 200px 60px 200px 250px; gap: 16px; font-size: 28px; color: var(--muted); padding: 0 36px; text-align: center; margin-bottom: 12px; }
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; flex: 1; }
-.col { background: var(--surface); border: 2px solid var(--border); border-radius: 24px; padding: 40px 48px; }
-.col h3 { font-size: 44px; margin-bottom: 26px; }
-.col.yes h3 { color: var(--pos); } .col.no h3 { color: var(--neg); }
-.col ul { list-style: none; display: grid; gap: 18px; }
-.col li { font-size: 33px; line-height: 1.4; display: flex; gap: 18px; }
-.col li b { flex: none; font-size: 32px; }
-.col.yes li b { color: var(--pos); } .col.no li b { color: var(--neg); }
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
-.step { background: var(--surface); border: 2px solid var(--border); border-radius: 22px; padding: 40px; }
-.step .n { width: 76px; height: 76px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 40px; font-weight: 800; display: grid; place-items: center; margin-bottom: 26px; }
-.step h3 { font-size: 40px; line-height: 1.3; margin-bottom: 14px; }
-.step p { font-size: 30px; line-height: 1.5; color: var(--muted); }
-.badges { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 46px; }
-.badge { font-size: 34px; font-weight: 600; background: var(--surface); border: 2px solid var(--border); border-radius: 999px; padding: 16px 32px; }
-.url { font-size: 44px; font-weight: 800; color: var(--accent); direction: ltr; unicode-bidi: isolate; }
-.progress { position: absolute; inset-inline: 0; bottom: 0; height: 10px; background: var(--accent); transform-origin: left; }
-[dir="rtl"] .progress { transform-origin: right; }
-.brandmark { position: absolute; top: 42px; inset-inline-end: 64px; font-size: 30px; font-weight: 800; color: var(--accent); opacity: .8; }
+*, *::before, *::after { transition: none !important; animation: none !important; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; }
+body { position: relative; line-height: 1.5; }
+.scene { position: absolute; inset: 0; padding: 104px 150px; visibility: hidden; }
+.ttl { font-size: 76px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.sub { font-size: 38px; color: var(--muted); line-height: 1.5; }
+.word { display: inline-flex; align-items: center; gap: 26px; font-size: 92px; font-weight: 600; line-height: 1; }
+.word .mark { block-size: 66px; gap: 7px; }
+.word .mark i { border-radius: 10px; inline-size: 50px; }
+.word .mark i:nth-child(2) { inline-size: 26px; } .word .mark i:nth-child(3) { inline-size: 14px; }
+.fill { position: absolute; inset-inline: 150px; }
+
+/* the strip */
+.bar { position: relative; block-size: 230px; }
+.pc { position: absolute; inset-block: 0; border-radius: 12px; overflow: hidden; }
+.pc > i { position: absolute; inset: 0; background: var(--yours); }
+.pc > b { position: absolute; inset: 0; background: var(--cost); }
+.pc.big > b { background: var(--biggest); }
+.pl { position: absolute; inset-block-start: 100%; padding-block-start: 72px; font-size: 30px; line-height: 1.35; }
+.pl strong { display: block; font-size: 52px; font-weight: 600; line-height: 1.2; }
+.huge { font-size: 250px; font-weight: 600; line-height: 1.1; letter-spacing: -.03em; color: var(--yours-text); }
+.huge .u { font-size: 72px; letter-spacing: 0; font-weight: 500; }
+
+/* where the money hides */
+.hide3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+.spot { background: var(--surface); border-radius: 36px; padding: 48px 48px 44px; }
+.spot svg { inline-size: 120px; block-size: 120px; fill: none; stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.spot h3 { font-size: 46px; font-weight: 600; margin-block-start: 26px; line-height: 1.4; }
+.spot p { font-size: 32px; color: var(--muted); line-height: 1.5; }
+
+.grow { bottom: 0; block-size: 520px; display: flex; align-items: flex-end; gap: 18px; }
+.grow i { flex: 1; background: var(--left); border-radius: 12px 12px 0 0; }
+
+/* Time runs left to right in both languages here: that is how sellers see it in Excel and Shopify,
+   and a rising chart must not look like a falling one. */
+.grow, .plot, .months { direction: ltr; }
+.mo em, .mo > span, .col span { unicode-bidi: plaintext; }
+
+/* quarter charts */
+.charts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 72px; }
+.ch h3 { font-size: 38px; font-weight: 500; color: var(--muted); }
+.ch .v { font-size: 74px; font-weight: 600; line-height: 1.3; }
+.ch .n { font-size: 32px; color: var(--muted); min-block-size: 1.5em; }
+.plot { position: relative; display: flex; gap: 20px; block-size: 400px; margin-block-start: 34px; }
+.col { position: relative; flex: 1; }
+.col i { position: absolute; inset-inline: 0; border-radius: 12px; background: var(--cost); }
+.col.now i { background: var(--left); } .col.neg i { background: var(--negative); }
+.col span { position: absolute; inset-inline: 0; inset-block-start: calc(100% + 14px); text-align: center; font-size: 28px; color: var(--muted); }
+.zero { position: absolute; inset-inline: 0; block-size: 3px; background: var(--border-strong); border-radius: 2px; }
+
+/* cash in / out, by month */
+.legend { display: flex; gap: 48px; font-size: 32px; color: var(--muted); }
+.legend i { display: inline-block; inline-size: 26px; block-size: 26px; border-radius: 8px; margin-inline-end: 14px; vertical-align: -3px; }
+.months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 90px; block-size: 440px; }
+.mo { position: relative; display: flex; gap: 16px; }
+.mo .b { position: relative; flex: 1; }
+.mo .b i { position: absolute; inset-inline: 0; inset-block-end: 0; border-radius: 12px; background: var(--left); }
+.mo .b.out i { background: var(--cost); } .mo .b.hot i { background: var(--biggest); }
+.mo .b em { position: absolute; inset-inline: -30px; text-align: center; font-style: normal; font-size: 30px; font-weight: 500; white-space: nowrap; }
+.mo > span { position: absolute; inset-inline: 0; inset-block-start: calc(100% + 16px); text-align: center; font-size: 34px; }
+
+/* real app parts, enlarged */
+.app { position: absolute; }
+.app .finding summary .chev { rotate: 0deg; }
+.app .findings { box-shadow: 0 10px 60px rgba(20,33,27,.08); }
+.app .finding-body { overflow: hidden; }
+.win { position: absolute; overflow: hidden; background: var(--bg); border-radius: 30px; box-shadow: 0 0 0 2px var(--border), 0 24px 80px rgba(20,33,27,.14); }
+.win .start { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto; column-gap: 56px; padding: 32px 36px; }
+.win .start-side { position: static; display: block; }
+.win .sheet { margin: 0; }
+.caret { display: inline-block; }
+.cursor { position: absolute; inline-size: 54px; block-size: 54px; z-index: 5; }
+.step { display: flex; align-items: center; gap: 24px; font-size: 60px; font-weight: 600; line-height: 1.4; }
+.step b { flex: none; inline-size: 76px; block-size: 76px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 40px; }
+.step small { font-size: 36px; font-weight: 400; color: var(--muted); }
+
+.phone { position: absolute; inset-inline-end: 170px; top: 90px; inline-size: 500px; block-size: 900px; border: 14px solid var(--text); border-radius: 76px; background: var(--bg); padding: 70px 14px 0; overflow: hidden; }
+.phone .start-side { position: static; }
+.phone .sheet { margin: 0; padding: 18px; }
+.nos { display: grid; gap: 16px; }
+.nos li { display: flex; align-items: center; gap: 30px; font-size: 64px; font-weight: 500; line-height: 1.5; }
+.nos svg { inline-size: 64px; block-size: 64px; fill: none; stroke: var(--yours); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.url { display: inline-block; direction: ltr; background: var(--accent); color: var(--on-accent); font-size: 54px; font-weight: 500; border-radius: 24px; padding: 22px 48px; line-height: 1.4; }
+.credit { position: absolute; inset-inline-start: 150px; inset-block-end: 56px; font-size: 24px; color: var(--muted); direction: ltr; }
 </style>
 </head>
-<body>
+<body data-view="deck">
 <div id="stage"></div>
-<div class="brandmark" id="brandmark"></div>
-<div class="progress" id="progress"></div>
-<script src="deck.js"></script>
+<script type="module" src="deck.js"></script>
 </body>
 </html>
