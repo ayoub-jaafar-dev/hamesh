@@ -1,5 +1,5 @@
 {
-  "_about": "Voice-over text, one entry per slide (12 slides, same order as deck.js). Numbers come from the example data and are written out in words so text-to-speech reads them correctly. Generate one audio file per entry as voice/<lang>/slide-01.<ext> … slide-12.<ext>, then run render-video.cjs with --audio.",
+  "_about": "Voice-over text, 12 entries. The video uses 1, 2, 3, 5, 8, 7, 9, 11 and 12, in that order (VOICE in deck.js); 4, 6 and 10 are kept but not used. Numbers come from the example data and are written out in words so text-to-speech reads them correctly. Generate one audio file per entry as voice/<lang>/slide-01.<ext> … slide-12.<ext>, then run render-video.cjs with --audio.",
   "_tts": {
     "en": {
       "engine": "edge-tts",

@@ -8,7 +8,7 @@
 - Downloaded: 2026-12-29
 
 The licence allows any use, commercial included, **as long as the author is credited**. Keep this
-credit wherever the videos are published (it is also on their last slide):
+credit wherever the videos are published (it is also on their last scene):
 
 > "Eternity" Kevin MacLeod (incompetech.com)
 > Licensed under Creative Commons: By Attribution 4.0 License
