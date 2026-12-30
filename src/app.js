@@ -171,7 +171,10 @@ function renderReport() {
   // Nothing to browse before the first numbers: the quick form is the whole page.
   showTabs(values || ui.view === "numbers");
   $('.tab[data-view="details"]').hidden = !has;
-  $$('[data-action="export-json"], [data-action="export-csv"], [data-action="clear"]').forEach((b) => (b.closest("li").hidden = !values));
+  $$('[data-action="export-json"], [data-action="export-csv"]').forEach((b) => (b.closest("li").hidden = !values));
+  $("#numbers-actions").hidden = !!ui.demo;
+  $('[data-action="clear"]').hidden = !values;
+  $("#leave-demo").textContent = t(ui.demo && anyValue(ui.demo) ? "demo.back" : "demo.leave");
   if (!has && ui.view === "details") setView("result");
 
   if (ui.hadData === false && has) ui.wfAnimate = true;
@@ -791,9 +794,21 @@ async function clearAll() {
     extra: { label: t("confirm.clear.export"), onClick: exportJson },
   });
   if (!ok) return;
+  const removed = state.months;
+  ui.mode = "form";
+  ui.quick = { month: defaultQuickMonth(), values: {} };
   replaceMonths([], null);
   setView("result", { push: true });
-  showToast(t("toast.cleared"));
+  showToast(t("toast.cleared"), {
+    action: t("btn.undo"),
+    ms: 15000, // it can be a whole year of numbers: more time than for one month
+    onAction: () => {
+      if (ui.demo || anyValue()) return; // new numbers were entered since
+      replaceMonths(removed, null);
+      setView("numbers", { push: true });
+      $("#main").focus({ preventScroll: true });
+    },
+  });
 }
 
 // ---------- Diagnosis links ----------

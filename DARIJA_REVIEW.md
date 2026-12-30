@@ -163,7 +163,7 @@ those are placeholders the app fills in (numbers, month names, field names).
 | 151 | `btn.export` | صدر | Export | |
 | 152 | `btn.exportJson` | JSON (نسخة احتياطية) | JSON (backup) | |
 | 153 | `btn.exportCsv` | CSV (إكسيل، Google Sheets) | CSV (Excel, Google Sheets) | |
-| 154 | `btn.clear` | مسح كلشي | Clear all | |
+| 154 | `btn.clear` | بدا من الصفر | Start from zero | |
 | 155 | `btn.cancel` | لا، رجع | Cancel | |
 | 156 | `btn.undo` | رجعها | Undo | |
 | 157 | `btn.delete` | مسح | Delete | |

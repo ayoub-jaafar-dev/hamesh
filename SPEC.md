@@ -118,7 +118,8 @@ whatever the browser prefers; the choice is stored in `hamesh:theme`).
    cash flow vs P&L.
 4. **My numbers**: month by month (month picker, one form with help under every field, that month's
    live result) or the full table. Autosave. Add the next or the previous month, change or delete a
-   month (with undo). "Copies and files": JSON copy, CSV, open a file, clear all (confirm).
+   month (with undo). "See a full example" and "Start from zero" (confirm, then undo) at the top. "Copies and
+   files": JSON copy, CSV, open a file.
 5. Footer: privacy note, disclaimer (not accounting advice), open-source note.
 
 ## Quality bar

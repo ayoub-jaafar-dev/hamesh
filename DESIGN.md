@@ -607,7 +607,7 @@ Months ar: يناير، فبراير، مارس، أبريل، ماي، يوني
 | btn.export | صدر | Export |
 | btn.exportJson | JSON (نسخة احتياطية) | JSON (backup) |
 | btn.exportCsv | CSV (إكسيل، Google Sheets) | CSV (Excel, Google Sheets) |
-| btn.clear | مسح كلشي | Clear all |
+| btn.clear | بدا من الصفر | Start from zero |
 | btn.cancel | لا، رجع | Cancel |
 | btn.undo | رجعها | Undo |
 | btn.delete | مسح | Delete |
