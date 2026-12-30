@@ -1,13 +1,16 @@
 // Hamesh — app entry: state, rendering, events.
-// Rendering strategy: the report sections (overview → cash) are rebuilt from state on every
-// change; the data grid is rebuilt only on structural changes, so typing never loses focus.
+// Three views (result, details, numbers), one visible at a time; before any numbers exist the
+// result view shows the 5-question quick form instead.
+// Rendering strategy: the report is rebuilt from state on every change; the forms and the table
+// are rebuilt only on structural changes, so typing never loses focus.
 
-import { FIELDS, FIELD_KEYS, emptyMonth, hasData, sortMonths, reportQuarters, nextMonthId, monthIdOf, isMonthId } from "./calc.js";
+import { FIELDS, FIELD_KEYS, emptyMonth, hasData, sortMonths, reportQuarters, nextMonthId, shiftMonth, monthIdOf, isMonthId } from "./calc.js";
 import { load, save, exportJSON, exportCSV, importJSON, importCSV, ImportError, MAX_MONTHS, MAX_IMPORT_BYTES, CURRENCY_CODES } from "./storage.js";
 import { sampleMonths } from "./sample.js";
-import { t, setLang, getLang, monthLabel, esc } from "./i18n.js";
-import { renderOverview, renderDiagnosis, renderWaterfall, renderQuarters, renderCash, quarterOptionLabel } from "./ui/report.js";
+import { t, tHtml, setLang, getLang, monthLabel, esc } from "./i18n.js";
+import { renderResult, periodOptions, hundredText, renderDiagnosis, renderWaterfall, renderQuarters, renderCash, quarterOptionLabel } from "./ui/report.js";
 import { buildGrid, parseCell, rawValue, displayValue, cellId, GROUPS } from "./ui/grid.js";
+import { QUICK_FIELDS, buildQuickForm, renderQuickResult, buildMonthPicker, buildMonthForm, renderMonthLive, pillNet } from "./ui/month.js";
 import { showToast, confirmDialog } from "./ui/feedback.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -25,13 +28,28 @@ const ui = {
   lastError: null, // cellId whose message is shown
   swipeSeen: false,
   hadData: null,
+  view: "result", // "result" | "details" | "numbers"
+  period: 3, // months in the result
+  fresh: true, // play the strip's one-time "cut" animation
+  mode: "form", // numbers view: "form" (month by month) | "table"
+  month: null, // month open in the form
+  demo: null, // the user's own months, kept aside while the example shop is shown
+  quick: { month: defaultQuickMonth(), values: {} },
 };
+const VIEWS = ["result", "details", "numbers"];
+
+/** The last finished month, except near the end of a month, when it is that month. */
+function defaultQuickMonth() {
+  const now = monthIdOf();
+  return new Date().getDate() >= 25 ? now : shiftMonth(now, -1);
+}
 
 function hasFunnelData() {
   return state.months.some((m) => ["orders", "confirmed", "delivered"].some((k) => typeof m[k] === "number"));
 }
 const anyData = () => state.months.some(hasData);
-const anyValue = () => state.months.some((m) => FIELD_KEYS.some((k) => typeof m[k] === "number"));
+const hasValue = (m) => FIELD_KEYS.some((k) => typeof m[k] === "number");
+const anyValue = (months = state.months) => months.some(hasValue);
 const findMonth = (id) => state.months.find((m) => m.id === id);
 
 // ---------- Persistence ----------
@@ -42,9 +60,10 @@ function scheduleSave() {
 }
 function saveNow() {
   clearTimeout(saveTimer);
-  const ok = save(state);
+  // The example shop is never written: only the language and currency are kept.
+  const ok = save(ui.demo ? { ...state, months: ui.demo } : state);
   const el = $("#save-status");
-  if (ok && !anyValue()) {
+  if (ok && (ui.demo || !anyValue())) {
     el.textContent = ""; // nothing entered yet: only the language or currency was stored
   } else if (ok) {
     const d = new Date();
@@ -63,7 +82,7 @@ function applyStaticText() {
   document.title = `${t("app.name")} · ${t("app.promise")}`;
   $$("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
   $$("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
-  $$(".lang-btn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  $("#empty .start-copy p").innerHTML = tHtml("empty.intro", { hundred: hundredText(context()) });
   $("#currency-select").value = state.currency;
   $("#numbers-subtitle").textContent = t("numbers.subtitle", { currency: t(`cur.${state.currency}`) });
   const d = new Date();
@@ -84,24 +103,28 @@ function context() {
 function renderReport() {
   const ctx = context();
   const has = anyData();
+  const values = anyValue();
 
   $("#empty").hidden = has;
   $$(".result").forEach((s) => (s.hidden = !has));
-  $$("#section-nav [data-result]").forEach((li) => (li.hidden = !has));
-  const ex = $("#tb-example");
-  ex.classList.toggle("btn-primary", !has);
-  ex.classList.toggle("btn-secondary", has);
-  $("#numbers").classList.toggle("is-first", !has);
-  // Nothing to export or clear yet: keep the toolbar to the two useful actions.
-  const values = anyValue();
-  $("#export-wrap").hidden = !values;
-  $("#tb-clear").hidden = !values;
+  $("#demo-bar").hidden = !ui.demo;
+  $("#files").hidden = !!ui.demo;
+  // Nothing to browse before the first numbers: the quick form is the whole page.
+  $("#tabs").hidden = !values && ui.view !== "numbers";
+  $('.tab[data-view="details"]').hidden = !has;
+  $$('[data-action="export-json"], [data-action="export-csv"], [data-action="clear"]').forEach((b) => (b.closest("li").hidden = !values));
+  if (!has && ui.view === "details") setView("result");
 
   if (ui.hadData === false && has) ui.wfAnimate = true;
+  if (!has && ui.hadData !== false) renderQuick();
   ui.hadData = has;
   if (!has) return;
 
-  $("#overview-tiles").innerHTML = renderOverview(ctx);
+  const opts = periodOptions(ctx.months);
+  const period = opts.includes(ui.period) ? ui.period : opts[opts.length - 1];
+  $("#overview-body").innerHTML = renderResult(ctx, period);
+  $("#overview-body").classList.toggle("is-fresh", ui.fresh);
+  ui.fresh = false;
 
   const diag = renderDiagnosis(ctx);
   $("#diagnosis-title").textContent = diag.title;
@@ -116,6 +139,96 @@ function renderReport() {
   scrollToLatest($("#quarters-body .table-scroll"));
 }
 
+// ---------- Views ----------
+function setView(view, { push = false, top = true } = {}) {
+  if (!VIEWS.includes(view)) return;
+  if (view === "details" && !anyData()) view = "result";
+  const changed = ui.view !== view;
+  ui.view = view;
+  document.body.dataset.view = view;
+  $$(".tab").forEach((a) => (a.dataset.view === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  if (push && location.hash !== `#${view}`) history.pushState(null, "", `#${view}`);
+  if (!changed) return;
+  closeHelp();
+  $("#tabs").hidden = !anyValue() && view !== "numbers";
+  // Widths can only be measured while visible.
+  alignColumns();
+  if (view === "details") scrollToLatest($("#quarters-body .table-scroll"));
+  if (view === "numbers") {
+    updateSwipeHint();
+    if (ui.mode === "table") scrollToLatest($("#grid-scroll"), $$("#grid-scroll .month-th").pop());
+  }
+  if (top) window.scrollTo(0, 0);
+}
+
+// ---------- First visit: 5 questions, live answer ----------
+/** The example month in quick-form shape: tools, expenses and tax asked as one figure. */
+const quickExample = (() => {
+  const m = sampleMonths().pop();
+  return { ...emptyMonth(m.id), revenue: m.revenue, productCost: m.productCost, ads: m.ads, shipping: m.shipping, expenses: m.tools + m.expenses + m.tax };
+})();
+
+function renderQuick() {
+  const now = monthIdOf();
+  $("#quick-form").innerHTML = buildQuickForm({
+    currency: state.currency,
+    monthId: ui.quick.month,
+    monthIds: Array.from({ length: 13 }, (_, i) => shiftMonth(now, -i)),
+    values: ui.quick.values,
+    example: quickExample,
+  });
+  renderQuickSide();
+}
+
+function quickMonth() {
+  const m = emptyMonth(ui.quick.month);
+  let invalid = null;
+  for (const k of QUICK_FIELDS) {
+    const v = parseCell(ui.quick.values[k]);
+    if (v === undefined) invalid ??= k;
+    else m[k] = v;
+  }
+  return { month: m, invalid };
+}
+
+function renderQuickSide() {
+  const { month } = quickMonth();
+  const own = month.revenue > 0;
+  $("#quick-result").innerHTML = renderQuickResult(context(), own ? month : quickExample, !own);
+}
+
+function onQuickInput(input) {
+  ui.quick.values[input.dataset.field] = input.value;
+  const bad = parseCell(input.value) === undefined;
+  if (bad) input.setAttribute("aria-invalid", "true");
+  else input.removeAttribute("aria-invalid");
+  $("#quick-error").textContent = quickMonth().invalid ? t("quick.invalid") : "";
+  renderQuickSide();
+}
+
+function submitQuick() {
+  const { month, invalid } = quickMonth();
+  const wrong = invalid ?? (month.revenue > 0 ? null : "revenue");
+  if (wrong) {
+    $("#quick-error").textContent = t(invalid ? "quick.invalid" : "quick.needRevenue");
+    const input = $(`#quick-${wrong}`);
+    input.setAttribute("aria-invalid", "true");
+    input.focus();
+    return;
+  }
+  const entered = Object.fromEntries(QUICK_FIELDS.filter((k) => month[k] !== null).map((k) => [k, month[k]]));
+  const merged = { ...(findMonth(month.id) ?? month), ...entered };
+  state.months = sortMonths([...state.months.filter((m) => m.id !== month.id && hasValue(m)), merged]);
+  ui.quick.values = {};
+  ui.month = month.id;
+  ui.fresh = true;
+  renderNumbers();
+  renderReport();
+  saveNow();
+  window.scrollTo(0, 0);
+  $("#main").focus({ preventScroll: true });
+}
+
 /**
  * Size columns so that, scrolled to the end, a whole number of them fits next to the sticky
  * label column: no half-hidden month or quarter whose digits could be misread.
@@ -123,7 +236,7 @@ function renderReport() {
 function alignColumns() {
   const grid = $("#grid-scroll");
   const month = grid && $(".month-th", grid);
-  if (month) {
+  if (month && grid.clientWidth) {
     // Measured without resetting the width first: narrowing it would clamp the scroll position.
     const m = month.offsetWidth;
     const free = grid.clientWidth - $("thead th:first-child", grid).offsetWidth;
@@ -134,7 +247,7 @@ function alignColumns() {
     grid.style.setProperty("--add-col", `${align ? add : 120}px`);
   }
   const quarters = $("#quarters-body .table-scroll");
-  if (quarters) {
+  if (quarters && quarters.clientWidth) {
     const at = quarters.scrollLeft;
     quarters.style.setProperty("--q-col", "112px");
     if (quarters.scrollWidth > quarters.clientWidth + 1) {
@@ -191,12 +304,45 @@ function renderWaterfallSection(ctx = context()) {
 }
 
 // ---------- Grid ----------
-function renderGrid({ toLatest = false } = {}) {
-  $("#grid-host").innerHTML = buildGrid({ months: state.months, groups: ui.groups, invalid: ui.invalid });
-  bindScrollShadows();
-  alignColumns();
+function renderNumbers({ toLatest = false } = {}) {
+  const host = $("#grid-host");
+  $$("#mode-seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === ui.mode)));
+  if (ui.mode === "table") {
+    host.innerHTML = buildGrid({ months: state.months, groups: ui.groups, invalid: ui.invalid });
+    bindScrollShadows();
+    alignColumns();
+    if (toLatest) scrollToLatest($("#grid-scroll"), $$("#grid-scroll .month-th").pop());
+  } else {
+    const month = findMonth(ui.month) ?? state.months[state.months.length - 1];
+    ui.month = month.id;
+    host.innerHTML = buildMonthPicker(state.months, month.id) +
+      buildMonthForm({ month, currency: state.currency, invalid: ui.invalid, codOpen: ui.groups.funnel });
+    renderLive();
+    // Bring the open month into the picker's visible part (only the row scrolls, never the page).
+    const row = $(".month-pills");
+    const r = row.getBoundingClientRect();
+    const p = $('.month-pill[aria-pressed="true"]').getBoundingClientRect();
+    if (p.left < r.left || p.right > r.right) row.scrollLeft += (p.left + p.right - r.left - r.right) / 2;
+  }
   updateSwipeHint();
-  if (toLatest) scrollToLatest($("#grid-scroll"), $$("#grid-scroll .month-th").pop());
+}
+
+/** Month form: this month's own result and its figure in the picker. */
+function renderLive() {
+  const box = $("#month-live");
+  const m = findMonth(ui.month);
+  if (!box || !m) return;
+  box.innerHTML = renderMonthLive(context(), m);
+  $(`[data-net="${m.id}"]`).innerHTML = pillNet(m);
+}
+
+function pickMonth(id) {
+  const x = $(".month-pills").scrollLeft;
+  ui.month = id;
+  renderNumbers();
+  setGridError();
+  $(".month-pills").scrollLeft = x;
+  $(`.month-pill[data-month="${id}"]`)?.focus({ preventScroll: true });
 }
 
 function updateSwipeHint() {
@@ -234,9 +380,8 @@ function setGridError() {
     el.textContent = "";
     return;
   }
-  const input = document.getElementById(id);
-  if (!input) return;
-  el.textContent = t("numbers.invalid", { field: t(`field.${input.dataset.field}`), month: monthLabel(input.dataset.month) });
+  // id = cell-YYYY-MM-field; the month may not be the one on screen.
+  el.textContent = t("numbers.invalid", { field: t(`field.${id.slice(13)}`), month: monthLabel(id.slice(5, 12)) });
 }
 
 function onCellInput(input) {
@@ -260,9 +405,8 @@ function onCellInput(input) {
   if (!m) return;
   m[input.dataset.field] = v;
   scheduleSave();
-  const before = ui.hadData;
   renderReport();
-  if (before === false && ui.hadData) input.scrollIntoView({ block: "nearest", inline: "nearest" });
+  renderLive();
 }
 
 function moveVertical(input, dir) {
@@ -276,7 +420,7 @@ function moveVertical(input, dir) {
 }
 
 function focusCell(monthId, field = "revenue") {
-  if (!ui.groups.pnl && field === "revenue") toggleGroup("pnl", true);
+  if (ui.mode === "table" && !ui.groups.pnl && field === "revenue") toggleGroup("pnl", true);
   const el = document.getElementById(cellId(monthId, field));
   if (el) {
     el.focus({ preventScroll: true });
@@ -293,14 +437,16 @@ function toggleGroup(g, force) {
   updateSwipeHint();
 }
 
-function addMonth() {
-  const sorted = sortMonths(state.months);
-  const id = sorted.length ? nextMonthId(sorted[sorted.length - 1].id) : monthIdOf();
+/** Add the month after the latest one, or (dir −1) the one before the first. */
+function addMonth(dir = 1) {
+  const id = dir < 0 ? shiftMonth(state.months[0].id, -1) : nextMonthId(state.months[state.months.length - 1].id);
   if (!isMonthId(id)) return; // past 9999-12 there is no valid next month
   state.months = sortMonths([...state.months, emptyMonth(id)]);
-  renderGrid();
+  ui.month = id;
+  renderNumbers();
   renderReport();
   saveNow();
+  setView("numbers", { push: true, top: false });
   focusCell(id);
 }
 
@@ -315,8 +461,8 @@ function startRename(monthId) {
   let done = false;
   const finish = (focusId) => {
     done = true;
-    renderGrid();
-    $(`.month-btn[data-month="${focusId}"]`)?.focus();
+    renderNumbers();
+    $(`[data-action="rename"][data-month="${focusId}"]`)?.focus();
   };
   const commit = () => {
     if (done) return;
@@ -329,6 +475,7 @@ function startRename(monthId) {
     }
     const m = findMonth(monthId);
     m.id = v;
+    ui.month = v;
     state.months = sortMonths(state.months);
     for (const k of [...ui.invalid.keys()]) if (k.startsWith(`cell-${monthId}-`)) ui.invalid.delete(k);
     setGridError();
@@ -363,21 +510,24 @@ async function deleteMonth(monthId) {
   if (!ok) return;
   const removed = findMonth(monthId);
   state.months = state.months.filter((m) => m.id !== monthId);
+  if (!state.months.length) state.months = [emptyMonth(monthIdOf())];
   for (const k of [...ui.invalid.keys()]) if (k.startsWith(`cell-${monthId}-`)) ui.invalid.delete(k);
   setGridError();
-  renderGrid();
+  renderNumbers();
   renderReport();
   saveNow();
-  $(".add-btn")?.focus();
+  $('[data-action="add-month"]')?.focus();
   showToast(t("toast.deleted", { month: label }), {
     action: t("btn.undo"),
     onAction: () => {
-      if (findMonth(removed.id)) return;
-      state.months = sortMonths([...state.months, removed]);
-      renderGrid();
+      const now = findMonth(removed.id);
+      if (now && hasValue(now)) return;
+      state.months = sortMonths([...state.months.filter((m) => m !== now), removed]);
+      ui.month = removed.id;
+      renderNumbers();
       renderReport();
       saveNow();
-      $(`.month-btn[data-month="${removed.id}"]`)?.focus();
+      $(`[data-action="rename"][data-month="${removed.id}"]`)?.focus();
     },
   });
 }
@@ -496,11 +646,13 @@ async function importFile(file) {
     showToast(t("toast.importError", { reason }), { sticky: true });
     return;
   }
-  if (anyValue()) {
+  if (anyValue(ui.demo ?? state.months)) {
     const ok = await confirmDialog({ title: t("confirm.import.t"), body: t("confirm.import.b"), ok: t("btn.replace") });
     if (!ok) return;
   }
+  ui.demo = null;
   replaceMonths(months, currency);
+  setView("result", { push: true });
   showToast(months.length === 1 ? t("toast.importedOne") : t("toast.imported", { n: months.length }));
 }
 
@@ -512,24 +664,32 @@ function replaceMonths(months, currency) {
   ui.groups.funnel = hasFunnelData();
   ui.wfQuarter = null;
   ui.wfAnimate = true;
+  ui.month = null;
+  ui.period = 3;
+  ui.fresh = true;
   setGridError();
   applyStaticText();
-  renderGrid({ toLatest: true });
+  renderNumbers({ toLatest: true });
   renderReport();
   saveNow();
 }
 
-async function loadExample() {
-  if (anyValue()) {
-    const ok = await confirmDialog({ title: t("confirm.import.t"), body: t("confirm.example.b"), ok: t("btn.replace") });
-    if (!ok) return;
-  }
+/** Show the example shop. The user's own months are set aside and never overwritten. */
+function openDemo() {
+  if (ui.demo) return;
+  ui.demo = state.months;
   replaceMonths(sampleMonths(), null);
-  showToast(t("toast.example"));
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-  $("#overview-title").setAttribute("tabindex", "-1");
-  $("#overview-title").focus({ preventScroll: true });
+  setView("result", { push: true });
+  window.scrollTo(0, 0);
+  $("#main").focus({ preventScroll: true });
+}
+function leaveDemo() {
+  const own = ui.demo ?? [];
+  ui.demo = null;
+  replaceMonths(own, null);
+  setView("result", { push: true });
+  window.scrollTo(0, 0);
+  ($("#quick-revenue") ?? $("#main")).focus({ preventScroll: true });
 }
 
 async function clearAll() {
@@ -541,23 +701,8 @@ async function clearAll() {
   });
   if (!ok) return;
   replaceMonths([], null);
+  setView("result", { push: true });
   showToast(t("toast.cleared"));
-}
-
-// ---------- Export menu ----------
-function openMenu(focusIndex = 0) {
-  const btn = $("#export-btn");
-  const menu = $("#export-menu");
-  menu.hidden = false;
-  btn.setAttribute("aria-expanded", "true");
-  $$("[role=menuitem]", menu)[focusIndex]?.focus();
-}
-function closeMenu(returnFocus = false) {
-  const menu = $("#export-menu");
-  if (menu.hidden) return;
-  menu.hidden = true;
-  $("#export-btn").setAttribute("aria-expanded", "false");
-  if (returnFocus) $("#export-btn").focus();
 }
 
 // ---------- Diagnosis links ----------
@@ -573,6 +718,7 @@ function flash(el) {
 }
 function goTo(target) {
   const [kind, key, qid] = target.split(":");
+  setView(kind === "grid" ? "numbers" : "details", { push: true, top: false });
   if (kind === "wf") {
     // The finding's quarter (may be an earlier complete quarter when the latest is partial).
     const ctx = context();
@@ -591,8 +737,10 @@ function goTo(target) {
   } else if (kind === "grid") {
     // Open the group that holds this field (revenue → P&L, delivered → COD funnel).
     const group = FIELDS.find((f) => f.key === key)?.group;
-    if (group) toggleGroup(group, true);
-    flash($(`.grid tr[data-field="${key}"]`));
+    if (group) ui.groups[group] = true;
+    ui.month = sortMonths(state.months).filter(hasData).pop()?.id ?? ui.month;
+    renderNumbers({ toLatest: true });
+    flash($(`#grid-host [data-field="${key}"]`));
   }
 }
 
@@ -604,33 +752,61 @@ function setLanguage(lang) {
   state.lang = lang;
   closeHelp();
   applyStaticText();
-  renderGrid({ toLatest: true });
+  renderNumbers({ toLatest: true });
   renderReport();
+  if (!anyData()) renderQuick();
   setGridError();
   saveNow();
   window.scrollTo(0, y);
 }
 
-/** Scroll the nav chip row (only it, never the page) so the active chip is visible. */
-function keepChipVisible(chip) {
-  const list = chip.closest(".nav-list");
-  if (!list || list.scrollWidth <= list.clientWidth) return;
-  const l = list.getBoundingClientRect();
-  const c = chip.getBoundingClientRect();
-  if (c.left < l.left + 8) list.scrollLeft -= l.left + 8 - c.left;
-  else if (c.right > l.right - 16) list.scrollLeft += c.right - (l.right - 16);
+// ---------- Theme ----------
+function syncTheme() {
+  $("#theme-btn").setAttribute("aria-pressed", String(document.documentElement.dataset.theme === "dark"));
+}
+function toggleTheme() {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  if (dark) document.documentElement.dataset.theme = "dark";
+  else delete document.documentElement.dataset.theme;
+  try {
+    localStorage.setItem("hamesh:theme", dark ? "dark" : "light");
+  } catch {
+    /* storage blocked: the choice lasts until the page closes */
+  }
+  syncTheme();
 }
 
 // ---------- Events ----------
 function bindEvents() {
-  $(".lang-toggle").addEventListener("click", (e) => {
-    const b = e.target.closest(".lang-btn");
-    if (b) setLanguage(b.dataset.lang);
+  $$(".lang-btn").forEach((b) => b.addEventListener("click", () => {
+    setLanguage(b.dataset.lang);
+    $(".lang-btn:not([data-lang=" + b.dataset.lang + "])").focus();
+  }));
+  $("#theme-btn").addEventListener("click", toggleTheme);
+
+  $$(".tab, .wordmark").forEach((a) => a.addEventListener("click", (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    setView(a.dataset.view ?? "result", { push: true });
+  }));
+  window.addEventListener("popstate", () => setView(location.hash.slice(1) || "result"));
+
+  $("#quick-form").addEventListener("input", (e) => {
+    if (e.target.matches(".quick-in")) onQuickInput(e.target);
+  });
+  $("#quick-form").addEventListener("change", (e) => {
+    if (e.target.id === "quick-month") ui.quick.month = e.target.value;
+  });
+  $("#quick-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitQuick();
   });
   $("#currency-select").addEventListener("change", (e) => {
     state.currency = e.target.value;
     applyStaticText();
+    renderNumbers();
     renderReport();
+    if (!anyData()) renderQuick();
     saveNow();
   });
   $("#wf-quarter").addEventListener("change", (e) => {
@@ -643,7 +819,6 @@ function bindEvents() {
     const el = e.target.closest("[data-action], [data-goto], .help-btn");
     // outside clicks close popovers
     if (helpOpenFor && !e.target.closest(".help-btn, #help-pop")) closeHelp();
-    if (!e.target.closest(".menu-wrap")) closeMenu();
     if (!el) return;
     if (el.matches(".help-btn")) {
       if (helpOpenFor === el && !helpByHover) closeHelp();
@@ -652,15 +827,20 @@ function bindEvents() {
     }
     if (el.dataset.goto) return goTo(el.dataset.goto);
     switch (el.dataset.action) {
-      case "example": return loadExample();
-      case "start": {
-        const first = sortMonths(state.months)[0];
-        if (!first) return addMonth();
-        return focusCell(first.id);
-      }
+      case "example": return openDemo();
+      case "leave-demo": return leaveDemo();
+      case "period":
+        ui.period = Number(el.dataset.n);
+        renderReport();
+        return $(`[data-action="period"][data-n="${ui.period}"]`)?.focus();
+      case "mode":
+        ui.mode = el.dataset.mode;
+        return renderNumbers({ toLatest: true });
+      case "pick-month": return pickMonth(el.dataset.month);
+      case "add-prev": return addMonth(-1);
       case "import": return $("#file-input").click();
-      case "export-json": closeMenu(true); return exportJson();
-      case "export-csv": closeMenu(true); return exportCsv();
+      case "export-json": return exportJson();
+      case "export-csv": return exportCsv();
       case "clear": return clearAll();
       case "add-month": return addMonth();
       case "rename": return startRename(el.dataset.month);
@@ -668,28 +848,6 @@ function bindEvents() {
       case "toggle-group": return toggleGroup(el.dataset.group);
       default:
     }
-  });
-
-  $("#export-btn").addEventListener("click", (e) => {
-    e.stopPropagation();
-    if ($("#export-menu").hidden) openMenu(0);
-    else closeMenu();
-  });
-  $("#export-btn").addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      openMenu(e.key === "ArrowUp" ? 1 : 0);
-    }
-  });
-  $("#export-menu").addEventListener("keydown", (e) => {
-    const items = $$("[role=menuitem]", e.currentTarget);
-    const i = items.indexOf(document.activeElement);
-    if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
-    else if (e.key === "Home") { e.preventDefault(); items[0].focus(); }
-    else if (e.key === "End") { e.preventDefault(); items[items.length - 1].focus(); }
-    else if (e.key === "Escape") { e.preventDefault(); closeMenu(true); }
-    else if (e.key === "Tab") closeMenu();
   });
 
   $("#file-input").addEventListener("change", (e) => {
@@ -720,6 +878,10 @@ function bindEvents() {
       moveVertical(e.target, e.shiftKey ? -1 : 1);
     }
   });
+  // Keep the COD section open or closed when the form is rebuilt ("toggle" does not bubble).
+  host.addEventListener("toggle", (e) => {
+    if (e.target.id === "cod-group") ui.groups.funnel = e.target.open;
+  }, true);
   // Toggletip on hover (hover-capable devices only), after 300ms.
   if (matchMedia("(hover: hover)").matches) {
     host.addEventListener("mouseover", (e) => {
@@ -749,46 +911,34 @@ function bindEvents() {
     updateSwipeHint();
   });
 
-  // Sticky header shadow + keep the nav's sticky offset equal to the real header height
-  // (the header grows past 56px when the promise line wraps).
-  const header = $("#app-header");
-  const syncHeaderHeight = () =>
-    document.documentElement.style.setProperty("--header-h", `${Math.max(56, Math.round(header.getBoundingClientRect().height))}px`);
-  new ResizeObserver(syncHeaderHeight).observe(header);
-  syncHeaderHeight();
-  new IntersectionObserver(([entry]) => header.classList.toggle("is-scrolled", !entry.isIntersecting)).observe($("#top-sentinel"));
-
-  // Active nav chip.
-  const chips = new Map($$(".section-nav .chip").map((a) => [a.getAttribute("href").slice(1), a]));
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const en of entries) {
-        if (!en.isIntersecting) continue;
-        chips.forEach((a, id) => {
-          const on = id === en.target.id;
-          a.classList.toggle("is-active", on);
-          if (on) {
-            a.setAttribute("aria-current", "true");
-            keepChipVisible(a);
-          }
-          else a.removeAttribute("aria-current");
-        });
-      }
-    },
-    { rootMargin: "-40% 0px -55% 0px" },
-  );
-  chips.forEach((a, id) => {
-    const s = document.getElementById(id);
-    if (s) io.observe(s);
+  // Print the whole report: every finding open, and the full table instead of one month.
+  let before = null;
+  window.addEventListener("beforeprint", () => {
+    if (before) return;
+    before = { mode: ui.mode, closed: $$(".finding details:not([open])") };
+    before.closed.forEach((d) => (d.open = true));
+    ui.mode = "table";
+    renderNumbers();
+  });
+  window.addEventListener("afterprint", () => {
+    if (!before) return;
+    before.closed.forEach((d) => (d.open = false));
+    ui.mode = before.mode;
+    before = null;
+    renderNumbers({ toLatest: true });
   });
 }
 
 // ---------- Boot ----------
 setLang(state.lang);
 applyStaticText();
-renderGrid({ toLatest: true });
+syncTheme();
+document.body.dataset.view = ui.view;
+renderNumbers({ toLatest: true });
 renderReport();
 bindEvents();
+setView(location.hash.slice(1), { top: false });
+if (ui.view === "result") $('.tab[data-view="result"]').setAttribute("aria-current", "page");
 
 // Expose for debugging/tests (read-only use).
 window.__hamesh = { state, ui, GROUPS, FIELDS };

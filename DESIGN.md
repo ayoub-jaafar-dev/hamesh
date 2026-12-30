@@ -1,4 +1,34 @@
-# Hamesh (هامش) — design spec v1
+# Hamesh (هامش) — design spec
+
+## 0. Version 2 (current)
+
+This section replaces §1–§4 and the matching strings in §6 wherever they differ. The rest (number
+rendering, RTL rules, accessibility checklist, sentences and hints) still applies. Exact values live
+in `src/styles.css`; strings in `src/i18n.js`.
+
+**Why.** The first reviewer said v1 "looks like Excel": an empty table on the first screen, a long
+scroll of equal boxes, a system font that was tiring to read, and a dark mode nobody had chosen.
+
+**The idea.** One sentence answers the only question a seller has: *out of every 100 you sell, how
+much do you keep?* The strip is that 100, cut into pieces. Everything else is one step behind it.
+
+- **Colour has one job.** Green is money you keep. Costs are grey, the biggest cost is amber, a loss
+  is red. Buttons and selected controls are ink, never green.
+- **Type.** Readex Pro (Arabic and Latin drawn together, made for easy reading), weights 400/500/600,
+  served from `src/fonts/`.
+- **Light by default**, whatever the browser prefers. Dark is a button, with its own colours.
+- **Three views**, not one long page: Result, Details, My numbers. Tabs sit at the bottom on phones.
+- **Ask, don't present a table.** First visit: 5 questions. After that, one month per form, with the
+  help text visible under each field. The full table is still there for people who want it.
+- **Findings are one line each**; open one for the detail. The most urgent starts open.
+- **The example is a demo**, never mixed with or saved over the user's numbers.
+- **One animated moment**: the strip starts all green, then each cost takes its piece (once, and not
+  with `prefers-reduced-motion`).
+- **On a loss** the costs run past 100; a red bar sits under the part that does.
+
+---
+
+# Version 1 (background)
 
 Implementation target: plain HTML + `src/styles.css` + vanilla JS. No external fonts, no CDNs.
 Read alongside `SPEC.md`. Everything here is buildable as written; values are exact.
