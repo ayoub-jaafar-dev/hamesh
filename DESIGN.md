@@ -288,11 +288,14 @@ aria-labelledby="numbers-title">` with `overflow-x: auto; overscroll-behavior-x:
 - **Formatting**: while focused show the raw number; on blur show grouped `12,500` (no
   currency symbol in cells; the currency is stated once in the section subtitle).
   Accept digits, spaces and commas as thousands separators and one "." decimal
-  ("12 500", "12,500", "12500.5"); strip spaces/commas on parse.
-- **Invalid input** (negative, letters, two dots): cell gets 2px `--negative` border,
-  `aria-invalid="true"`, `--negative-bg` background; the message appears in a single
-  `aria-live="polite"` region under the grid (not per row):
-  "Revenue, May 2026: enter a number 0 or more." Value is not saved until valid; the
+  ("12 500", "12,500", "12500.5"); strip spaces/commas on parse. Entering a cell selects its
+  number, so typing replaces it. Letters, "/", "-" and a second dot never get in while typing (a
+  short message says why); pasted text is kept and flagged instead. Arabic digits become 0-9.
+- **Invalid input** (pasted negative or letters, bad grouping, over 999,999,999, a decimal in an order
+  count): cell gets 2px `--negative` border,
+  `aria-invalid="true"`, `--negative-bg` background; in the forms the message appears
+  right under the box; in the full table, in a single `aria-live="polite"` line that sticks to the
+  bottom of the screen: "Revenue, May 2026: Enter a number 0 or more, like 1200 or 12.5." Value is not saved until valid; the
   previous saved value stays in state.
 - **Autosave**: on input (debounced 300ms). A quiet status under the grid in `--fs-xs --muted`:
   "Saved on this device" with the time; no toast per keystroke.
@@ -452,7 +455,7 @@ note, disclaimer, open-source note with link to the repository. Version "v1" at 
 ---
 
 ## 5. RTL / LTR rules
-- `<html lang="ar" dir="rtl">` default; `lang="en" dir="ltr"` for English. Set both on toggle.
+- `<html lang="ar-MA" dir="rtl">` default (Darija); `ar` + rtl for Standard Arabic, `fr` and `en` + ltr. Set both on change.
 - Use logical properties only: `margin-inline-*`, `padding-inline-*`, `inset-inline-*`,
   `border-inline-start`, `text-align: start|end`, `border-start-start-radius` etc.
   Never `left/right` except the two documented exceptions (select chevron position,
@@ -592,7 +595,7 @@ Months ar: يناير، فبراير، مارس، أبريل، ماي، يوني
 | numbers.renameMonth | بدل الشهر | Change month |
 | numbers.swipe | سحب للجنب باش تشوف كاع الشهور | Swipe sideways to see all months |
 | numbers.saved | تسجل فهاد الجهاز · {time} | Saved on this device at {time} |
-| numbers.invalid | {field}، {month}: دخل رقم 0 ولا كثر. | {field}, {month}: enter a number 0 or more. |
+| numbers.invalid | {field}، {month}: {problem} | {field}, {month}: {problem} |
 | numbers.duplicate | هاد الشهر ديجا كاين. | This month already exists. |
 
 ### Buttons, empty state, dialogs, toasts
@@ -604,7 +607,7 @@ Months ar: يناير، فبراير، مارس، أبريل، ماي، يوني
 | btn.export | صدر | Export |
 | btn.exportJson | JSON (نسخة احتياطية) | JSON (backup) |
 | btn.exportCsv | CSV (إكسيل، Google Sheets) | CSV (Excel, Google Sheets) |
-| btn.clear | مسح كلشي | Clear all |
+| btn.clear | بدا من الصفر | Start from zero |
 | btn.cancel | لا، رجع | Cancel |
 | btn.undo | رجعها | Undo |
 | btn.delete | مسح | Delete |
@@ -707,7 +710,7 @@ diagnosis show the two signed amounts ("from +31,000 DH to −54,100 DH") instea
 - [ ] Scroll regions (`.grid-scroll`, quarter table) are focusable (`tabindex=0`) with a name.
 - [ ] Collapsible groups: `button[aria-expanded][aria-controls]`.
 - [ ] Toggletips: `button[aria-expanded][aria-controls]`, Esc closes and returns focus.
-- [ ] Lang toggle: `aria-pressed`; currency: labelled `<select>`; export menu: menu pattern.
+- [ ] Language and currency: labelled `<select>`; export menu: menu pattern.
 - [ ] Dialogs: native `<dialog>` modal, focus trapped, initial focus on Cancel, restore focus.
 - [ ] Toasts in `role="status"`; validation errors in an `aria-live="polite"` region.
 - [ ] Colour is never alone: signs (+/−), glyphs (▲▼●✓), words ("loss", "low", "worse").

@@ -7,11 +7,12 @@
 import { FIELDS, FIELD_KEYS, emptyMonth, hasData, sortMonths, reportQuarters, nextMonthId, shiftMonth, monthIdOf, isMonthId } from "./calc.js";
 import { load, save, exportJSON, exportCSV, importJSON, importCSV, ImportError, MAX_MONTHS, MAX_IMPORT_BYTES, CURRENCY_CODES } from "./storage.js";
 import { sampleMonths } from "./sample.js";
-import { t, tHtml, setLang, getLang, monthLabel, esc } from "./i18n.js";
+import { t, tHtml, setLang, getLang, LANGUAGES, monthLabel, esc } from "./i18n.js";
+import { formatNumber } from "./format.js";
 import { renderResult, periodOptions, hundredText, renderDiagnosis, renderWaterfall, renderQuarters, renderCash, quarterOptionLabel } from "./ui/report.js";
-import { buildGrid, parseCell, rawValue, displayValue, cellId, GROUPS } from "./ui/grid.js";
+import { buildGrid, parseCell, readCell, cleanTyped, cleanPasted, MAX_VALUE, rawValue, displayValue, cellId, GROUPS } from "./ui/grid.js";
 import { QUICK_FIELDS, buildQuickForm, renderQuickResult, buildMonthPicker, buildMonthForm, renderMonthLive, pillNet } from "./ui/month.js";
-import { showToast, confirmDialog } from "./ui/feedback.js";
+import { showToast, hideToast, confirmDialog } from "./ui/feedback.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -26,6 +27,7 @@ const ui = {
   wfAnimate: true,
   invalid: new Map(), // cellId → raw text the user typed
   lastError: null, // cellId whose message is shown
+  refused: null, // id of the input that just refused a character
   swipeSeen: false,
   hadData: null,
   view: "result", // "result" | "details" | "numbers"
@@ -61,6 +63,7 @@ function scheduleSave() {
 }
 function saveNow() {
   clearTimeout(saveTimer);
+  saveTimer = null;
   // The example shop is never written: only the language and currency are kept.
   const ok = save(ui.demo ? { ...state, months: ui.demo } : state);
   const el = $("#save-status");
@@ -75,19 +78,74 @@ function saveNow() {
   }
 }
 
+// ---------- Typing numbers ----------
+/**
+ * Keep what cannot be part of a number out of the box while typing. Pasted text is not cut:
+ * "-5" or "12/5" must be flagged, not turned into another number.
+ */
+function filterInput(input, e) {
+  if (e.isComposing) return; // cleaned on compositionend: rewriting now would confuse the keyboard
+  const type = e.inputType ?? "";
+  const typed = e.type === "compositionend" || type === "insertText" || type === "insertCompositionText";
+  if (!typed && !type.startsWith("insertFrom")) return; // deleting, undo…
+  const clean = typed ? cleanTyped : (text) => ({ text: cleanPasted(text), dropped: false });
+  const { text, dropped } = clean(input.value);
+  if (text !== input.value) {
+    const caret = clean(input.value.slice(0, input.selectionStart ?? input.value.length)).text.length;
+    input.value = text;
+    input.setSelectionRange(caret, caret);
+  }
+  if (dropped) noteRefused(input.id);
+}
+
+/**
+ * Entering a box shows the plain number, all of it selected, so typing replaces it. Without the
+ * selection, changing the value here makes "55" typed over "29,200" read 2,920,055.
+ */
+function enterBox(input, value) {
+  if (value !== undefined) input.value = rawValue(value);
+  input.select();
+}
+/** A mouse click ends by placing the caret: select again when it is the click that entered the box. */
+function keepSelectionOnClick(root, selector) {
+  let entered = null;
+  root.addEventListener("pointerdown", (e) => (entered = e.target.matches(selector) && e.target !== document.activeElement ? e.target : null));
+  root.addEventListener("click", (e) => {
+    if (e.target === entered && entered.selectionStart === entered.selectionEnd) entered.select();
+    entered = null;
+  });
+}
+
+let refusedTimer = null;
+/** Say for a few seconds why a character did not appear. */
+function noteRefused(id) {
+  const show = (v) => {
+    ui.refused = v;
+    showQuickErrors();
+    setGridError();
+  };
+  clearTimeout(refusedTimer);
+  refusedTimer = setTimeout(show, 4000, null);
+  show(id);
+}
+
+const inputError = (code) => t(`input.${code}`, { max: formatNumber(MAX_VALUE) });
+/** Set only when different, so screen readers do not repeat a message on every key. */
+const setText = (el, text) => el.textContent !== text && (el.textContent = text);
+
 // ---------- Static text ----------
 function applyStaticText() {
   const lang = getLang();
-  document.documentElement.lang = lang;
-  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.documentElement.lang = LANGUAGES[lang].tag;
+  document.documentElement.dir = LANGUAGES[lang].dir;
   document.title = `${t("app.name")} · ${t("app.promise")}`;
   $$("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
   $$("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
   $("#empty .start-copy p").innerHTML = tHtml("empty.intro", { hundred: hundredText(context()) });
   $("#currency-select").value = state.currency;
+  $("#lang-select").value = lang;
   $("#numbers-subtitle").textContent = t("numbers.subtitle", { currency: t(`cur.${state.currency}`) });
-  const d = new Date();
-  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const date = lang === "fr" ? today().split("-").reverse().join("/") : today();
   $("#print-meta").textContent = `${t("print.generated", { date })} · ${t("print.currency", { currency: t(`cur.${state.currency}`) })}`;
 }
 
@@ -113,7 +171,10 @@ function renderReport() {
   // Nothing to browse before the first numbers: the quick form is the whole page.
   showTabs(values || ui.view === "numbers");
   $('.tab[data-view="details"]').hidden = !has;
-  $$('[data-action="export-json"], [data-action="export-csv"], [data-action="clear"]').forEach((b) => (b.closest("li").hidden = !values));
+  $$('[data-action="export-json"], [data-action="export-csv"]').forEach((b) => (b.closest("li").hidden = !values));
+  $("#numbers-actions").hidden = !!ui.demo;
+  $('[data-action="clear"]').hidden = !values;
+  $("#leave-demo").textContent = t(ui.demo && anyValue(ui.demo) ? "demo.back" : "demo.leave");
   if (!has && ui.view === "details") setView("result");
 
   if (ui.hadData === false && has) ui.wfAnimate = true;
@@ -199,6 +260,7 @@ function renderQuick() {
     values: ui.quick.values,
     example: quickExample,
   });
+  showQuickErrors();
   renderQuickSide();
 }
 
@@ -206,7 +268,7 @@ function quickMonth() {
   const m = emptyMonth(ui.quick.month);
   let invalid = null;
   for (const k of QUICK_FIELDS) {
-    const v = parseCell(ui.quick.values[k]);
+    const v = parseCell(ui.quick.values[k], k);
     if (v === undefined) invalid ??= k;
     else m[k] = v;
   }
@@ -221,21 +283,29 @@ function renderQuickSide() {
 
 function onQuickInput(input) {
   ui.quick.values[input.dataset.field] = input.value;
-  const bad = parseCell(input.value) === undefined;
-  if (bad) input.setAttribute("aria-invalid", "true");
-  else input.removeAttribute("aria-invalid");
-  $("#quick-error").textContent = quickMonth().invalid ? t("quick.invalid") : "";
+  showQuickErrors();
   renderQuickSide();
+}
+
+/** Message under each question that needs one. */
+function showQuickErrors({ needRevenue = false } = {}) {
+  for (const k of QUICK_FIELDS) {
+    const input = $(`#quick-${k}`);
+    if (!input) return;
+    const { error } = readCell(ui.quick.values[k], k);
+    const missing = needRevenue && k === "revenue";
+    if (error || missing) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+    setText($(`#err-quick-${k}`), error ? inputError(error) : missing ? t("quick.needRevenue") : ui.refused === input.id ? inputError("digits") : "");
+  }
 }
 
 function submitQuick() {
   const { month, invalid } = quickMonth();
   const wrong = invalid ?? (month.revenue > 0 ? null : "revenue");
   if (wrong) {
-    $("#quick-error").textContent = t(invalid ? "quick.invalid" : "quick.needRevenue");
-    const input = $(`#quick-${wrong}`);
-    input.setAttribute("aria-invalid", "true");
-    input.focus();
+    showQuickErrors({ needRevenue: !invalid });
+    $(`#quick-${wrong}`).focus();
     return;
   }
   const entered = Object.fromEntries(QUICK_FIELDS.filter((k) => month[k] !== null).map((k) => [k, month[k]]));
@@ -346,6 +416,7 @@ function renderNumbers({ toLatest = false } = {}) {
     const p = $('.month-pill[aria-pressed="true"]').getBoundingClientRect();
     if (p.left < r.left || p.right > r.right) row.scrollLeft += (p.left + p.right - r.left - r.right) / 2;
   }
+  setGridError();
   updateSwipeHint();
 }
 
@@ -362,7 +433,6 @@ function pickMonth(id) {
   const x = $(".month-pills").scrollLeft;
   ui.month = id;
   renderNumbers();
-  setGridError();
   $(".month-pills").scrollLeft = x;
   $(`.month-pill[data-month="${id}"]`)?.focus({ preventScroll: true });
 }
@@ -395,31 +465,32 @@ function bindScrollShadows() {
   });
 }
 
+/** Messages for the wrong cells: under each one in the form, else in one line that stays in view. */
 function setGridError() {
-  const el = $("#grid-error");
-  const id = ui.lastError && ui.invalid.has(ui.lastError) ? ui.lastError : [...ui.invalid.keys()].pop();
-  if (!id) {
-    el.textContent = "";
-    return;
-  }
-  // id = cell-YYYY-MM-field; the month may not be the one on screen.
-  el.textContent = t("numbers.invalid", { field: t(`field.${id.slice(13)}`), month: monthLabel(id.slice(5, 12)) });
+  // id = cell-YYYY-MM-field
+  const messages = new Map([...ui.invalid].map(([id, raw]) => [id, inputError(readCell(raw, id.slice(13)).error)]));
+  if (ui.refused?.startsWith("cell-") && !messages.has(ui.refused)) messages.set(ui.refused, inputError("digits"));
+  $$("#grid-host .field-err").forEach((el) => setText(el, messages.get(el.id.slice(4)) ?? ""));
+  const rest = [...messages.keys()].filter((id) => !document.getElementById(`err-${id}`));
+  const id = rest.includes(ui.lastError) ? ui.lastError : rest.pop();
+  setText($("#grid-error"), id ? t("numbers.invalid", { field: t(`field.${id.slice(13)}`), month: monthLabel(id.slice(5, 12)), problem: messages.get(id) }) : "");
 }
 
 function onCellInput(input) {
   const id = input.id;
-  const v = parseCell(input.value);
+  const v = parseCell(input.value, input.dataset.field);
+  const inline = document.getElementById(`err-${id}`); // the form describes its inputs once and for all
   if (v === undefined) {
     ui.invalid.set(id, input.value);
     ui.lastError = id;
     input.setAttribute("aria-invalid", "true");
-    input.setAttribute("aria-describedby", `help-${input.dataset.field} grid-error`);
+    if (!inline) input.setAttribute("aria-describedby", `help-${input.dataset.field} grid-error`);
     setGridError();
     return;
   }
   if (ui.invalid.delete(id)) {
     input.removeAttribute("aria-invalid");
-    input.setAttribute("aria-describedby", `help-${input.dataset.field}`);
+    if (!inline) input.setAttribute("aria-describedby", `help-${input.dataset.field}`);
     if (ui.lastError === id) ui.lastError = null;
     setGridError();
   }
@@ -679,6 +750,7 @@ async function importFile(file) {
 }
 
 function replaceMonths(months, currency) {
+  hideToast(); // its "undo" would put a deleted month back among other numbers
   state.months = months.length ? months : [emptyMonth(monthIdOf())];
   if (currency && CURRENCY_CODES.includes(currency)) state.currency = currency;
   ui.invalid.clear();
@@ -722,9 +794,21 @@ async function clearAll() {
     extra: { label: t("confirm.clear.export"), onClick: exportJson },
   });
   if (!ok) return;
+  const removed = state.months;
+  ui.mode = "form";
+  ui.quick = { month: defaultQuickMonth(), values: {} };
   replaceMonths([], null);
   setView("result", { push: true });
-  showToast(t("toast.cleared"));
+  showToast(t("toast.cleared"), {
+    action: t("btn.undo"),
+    ms: 15000, // it can be a whole year of numbers: more time than for one month
+    onAction: () => {
+      if (ui.demo || anyValue()) return; // new numbers were entered since
+      replaceMonths(removed, null);
+      setView("numbers", { push: true });
+      $("#main").focus({ preventScroll: true });
+    },
+  });
 }
 
 // ---------- Diagnosis links ----------
@@ -824,10 +908,7 @@ function watchColours() {
 
 // ---------- Events ----------
 function bindEvents() {
-  $$(".lang-btn").forEach((b) => b.addEventListener("click", () => {
-    setLanguage(b.dataset.lang);
-    $(".lang-btn:not([data-lang=" + b.dataset.lang + "])").focus();
-  }));
+  $("#lang-select").addEventListener("change", (e) => setLanguage(e.target.value));
   $("#theme-btn").addEventListener("click", toggleTheme);
 
   $$(".tab, .wordmark").forEach((a) => a.addEventListener("click", (e) => {
@@ -838,8 +919,21 @@ function bindEvents() {
   window.addEventListener("popstate", () => setView(location.hash.slice(1) || "result"));
 
   $("#quick-form").addEventListener("input", (e) => {
-    if (e.target.matches(".quick-in")) onQuickInput(e.target);
+    if (!e.target.matches(".quick-in")) return;
+    filterInput(e.target, e);
+    onQuickInput(e.target);
   });
+  // Same as the cells: "12000" while typing, "12,000" once done, so what was understood is visible.
+  $("#quick-form").addEventListener("focusin", (e) => {
+    const k = e.target.dataset.field;
+    // Read what was typed, not the text shown: French shows 3.125 as "3,125".
+    if (e.target.matches(".quick-in")) enterBox(e.target, parseCell(ui.quick.values[k], k));
+  });
+  $("#quick-form").addEventListener("focusout", (e) => {
+    const v = e.target.matches(".quick-in") ? parseCell(e.target.value, e.target.dataset.field) : undefined;
+    if (v !== undefined) e.target.value = displayValue(v);
+  });
+  keepSelectionOnClick($("#quick-form"), ".quick-in");
   $("#quick-form").addEventListener("change", (e) => {
     if (e.target.id === "quick-month") ui.quick.month = e.target.value;
   });
@@ -917,14 +1011,23 @@ function bindEvents() {
 
   const host = $("#grid-host");
   host.addEventListener("input", (e) => {
-    if (e.target.matches(".cell")) onCellInput(e.target);
+    if (!e.target.matches(".cell")) return;
+    filterInput(e.target, e);
+    onCellInput(e.target);
   });
+  for (const root of [host, $("#quick-form")]) {
+    root.addEventListener("compositionend", (e) => {
+      if (!e.target.matches(".cell, .quick-in")) return;
+      filterInput(e.target, e);
+      if (e.target.matches(".cell")) onCellInput(e.target);
+      else onQuickInput(e.target);
+    });
+  }
   host.addEventListener("focusin", (e) => {
     const c = e.target;
-    if (!c.matches(".cell") || ui.invalid.has(c.id)) return;
-    const m = findMonth(c.dataset.month);
-    if (m) c.value = rawValue(m[c.dataset.field]);
+    if (c.matches(".cell")) enterBox(c, ui.invalid.has(c.id) ? undefined : findMonth(c.dataset.month)?.[c.dataset.field]);
   });
+  keepSelectionOnClick(host, ".cell");
   host.addEventListener("focusout", (e) => {
     const c = e.target;
     if (!c.matches(".cell") || ui.invalid.has(c.id)) return;
@@ -969,6 +1072,11 @@ function bindEvents() {
     alignColumns();
     updateSwipeHint();
   });
+
+  // The last number typed is saved even when the page is closed right away.
+  const flush = () => saveTimer && saveNow();
+  window.addEventListener("pagehide", flush);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flush());
 
   // Print the whole report: every finding open, and the full table instead of one month.
   let before = null;

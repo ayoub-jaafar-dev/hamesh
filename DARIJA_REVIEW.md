@@ -150,7 +150,7 @@ those are placeholders the app fills in (numbers, month names, field names).
 | 138 | `numbers.swipe` | سحب للجنب باش تشوف كاع الشهور | Swipe sideways to see all months | |
 | 139 | `numbers.saved` | تسجل فهاد الجهاز · {time} | Saved on this device at {time} | |
 | 140 | `numbers.saveFailed` | ما قدرناش نسجلو فهاد البراوزر. صدر JSON باش ما تضيعش الأرقام. | Couldn't save in this browser. Export JSON so you don't lose your numbers. | |
-| 141 | `numbers.invalid` | {field}، {month}: دخل رقم 0 ولا كثر. | {field}, {month}: enter a number 0 or more. | |
+| 141 | `numbers.invalid` | {field}، {month}: {problem} | {field}, {month}: {problem} | |
 | 142 | `numbers.duplicate` | هاد الشهر ديجا كاين. | This month already exists. | |
 | 143 | `numbers.field` | الخانة | Field | |
 | 144 | `numbers.cellLabel` | {field}، {month} | {field}, {month} | |
@@ -163,7 +163,7 @@ those are placeholders the app fills in (numbers, month names, field names).
 | 151 | `btn.export` | صدر | Export | |
 | 152 | `btn.exportJson` | JSON (نسخة احتياطية) | JSON (backup) | |
 | 153 | `btn.exportCsv` | CSV (إكسيل، Google Sheets) | CSV (Excel, Google Sheets) | |
-| 154 | `btn.clear` | مسح كلشي | Clear all | |
+| 154 | `btn.clear` | بدا من الصفر | Start from zero | |
 | 155 | `btn.cancel` | لا، رجع | Cancel | |
 | 156 | `btn.undo` | رجعها | Undo | |
 | 157 | `btn.delete` | مسح | Delete | |

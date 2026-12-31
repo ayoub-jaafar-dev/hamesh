@@ -6,7 +6,7 @@ import {
   isPartialQuarter, periodGrowth, cashChange, hasCashData,
 } from "../calc.js";
 import { formatMoney, formatNumber, formatPct, formatGrowth, formatDelta, direction } from "../format.js";
-import { t, tHtml, esc, quarterLabel, monthLabel } from "../i18n.js";
+import { t, tHtml, esc, isArabic, quarterLabel, monthLabel } from "../i18n.js";
 
 const EPS = 1e-9;
 const THRESHOLD = 2;
@@ -18,7 +18,7 @@ export const LAYER_OF_LINE = Object.fromEntries(COST_LINES.map((l, i) => [l, LAY
 
 // ---------- number helpers (always LTR-isolated) ----------
 export function bdi(text, cls = "") {
-  return `<bdi class="num${cls ? " " + cls : ""}">${esc(text)}</bdi>`;
+  return `<bdi class="num${cls ? " " + cls : ""}${String(text).length > 15 ? " is-long" : ""}">${esc(text)}</bdi>`;
 }
 export function money(ctx, v, opts) {
   return bdi(formatMoney(v, ctx.currency, ctx.lang, opts));
@@ -57,12 +57,17 @@ function fromToHtml(ctx, c) {
 const signClass = (v) => (typeof v !== "number" ? "" : Math.round(v) > 0 ? "is-pos" : Math.round(v) < 0 ? "is-neg" : "");
 
 // ---------- 1. Result: what is left out of every 100 sold ----------
+/** Decimals of an amount out of 100: none from 1,000 up, where they only make the figure longer. */
+const per100Decimals = (abs) => (abs >= 1000 ? 0 : 1);
+/** Rough width of a figure in em, so the CSS can shrink one that would not fit its box. */
+const emWidth = (text) => [...text].reduce((w, c) => w + (/[\d$€]/.test(c) ? 0.62 : /[A-Z]/.test(c) ? 0.8 : 0.32), 0);
+
 /** An amount out of 100 in words: "21.9 درهم" (ar + MAD) or "21.9 DH" / "$21.9" / "21.9 €". */
 export function per100Html(ctx, v) {
   const abs = Math.abs(v ?? 0);
-  return ctx.lang === "ar" && ctx.currency === "MAD"
-    ? `${bdi(formatNumber(abs, 1))}<span class="unit">\u00a0${esc(t("wf.dirham"))}</span>`
-    : bdi(formatMoney(abs, ctx.currency, ctx.lang, { decimals: 1 }));
+  return isArabic(ctx.lang) && ctx.currency === "MAD"
+    ? `${bdi(formatNumber(abs, per100Decimals(abs)))}<span class="unit">\u00a0${esc(t("wf.dirham"))}</span>`
+    : bdi(formatMoney(abs, ctx.currency, ctx.lang, { decimals: per100Decimals(abs) }));
 }
 
 /**
@@ -77,8 +82,10 @@ export function renderCut(ctx, totals) {
   const net = layers[layers.length - 1].pct;
   const biggest = shares.reduce((a, b) => (b.share > (a?.share ?? 0) ? b : a), null);
   const loss = net < -0.05;
-  const seg = (cls, line, share, name, i = 0) =>
-    `<div class="seg-cut ${cls}" data-line="${line}" style="flex-grow:${Math.max(share, 0.01).toFixed(3)};--i:${i}"><span class="seg-name">${esc(name)}</span><span class="seg-val">${bdi(formatNumber(share, share < 10 ? 1 : 0))}</span></div>`;
+  const seg = (cls, line, share, name, i = 0) => {
+    const val = formatNumber(share, share < 10 ? 1 : 0);
+    return `<div class="seg-cut ${cls}${share >= 1000 ? " is-long" : ""}" data-line="${line}" style="flex-grow:${Math.max(share, 0.01).toFixed(3)};--i:${i};--em:${emWidth(val).toFixed(2)}"><span class="seg-name">${esc(name)}</span><span class="seg-val">${bdi(val)}</span></div>`;
+  };
   const cls = (s) => (s === biggest ? "is-biggest" : "");
   const pieces = (net > 0.05 ? seg("is-yours", "net", net, t("cut.yours")) : "") +
     shares.map((s, i) => seg(cls(s), s.line, s.share, t(`field.${s.line}`), i)).join("");
@@ -97,8 +104,14 @@ export function renderCut(ctx, totals) {
 /** "Out of every 100 DH you sell, you keep" + the big figure. */
 export function renderVerdictLine(ctx, net, tag = "h1") {
   const loss = net < -0.05;
+  const abs = Math.abs(net);
+  const decimals = per100Decimals(abs);
+  // 0.9em: "درهم", written smaller than the figure (.unit in styles.css).
+  const em = isArabic(ctx.lang) && ctx.currency === "MAD"
+    ? emWidth(formatNumber(abs, decimals)) + 0.9
+    : emWidth(formatMoney(abs, ctx.currency, ctx.lang, { decimals }));
   return `<${tag} class="verdict${loss ? " is-loss" : ""}"><span class="verdict-line">${tHtml(loss ? "verdict.lose" : "verdict.keep", { hundred: hundredText(ctx) })}</span>
-    <span class="verdict-num">${per100Html(ctx, net)}</span></${tag}>`;
+    <span class="verdict-num" style="--em:${em.toFixed(2)}">${per100Html(ctx, net)}</span></${tag}>`;
 }
 
 /** Periods worth offering: a longer one only when it adds months that have data. */
@@ -274,10 +287,10 @@ export function renderDiagnosis(ctx) {
 const clampPct = (v) => Math.max(0, Math.min(100, typeof v === "number" ? v : 0));
 
 function hundredPlain(ctx) {
-  return ctx.lang === "ar" && ctx.currency === "MAD" ? t("wf.hundredMAD") : formatMoney(100, ctx.currency, ctx.lang);
+  return isArabic(ctx.lang) && ctx.currency === "MAD" ? t("wf.hundredMAD") : formatMoney(100, ctx.currency, ctx.lang);
 }
 export function hundredText(ctx) {
-  if (ctx.lang === "ar") {
+  if (isArabic(ctx.lang)) {
     if (ctx.currency === "MAD") return esc(t("wf.hundredMAD"));
     return bdi(`100 ${ctx.currency === "USD" ? "$" : "€"}`);
   }
@@ -342,9 +355,9 @@ export function renderWaterfall(ctx, quarter, animate) {
   const readingKey = net.amount < 0 ? "wf.readingLoss" : "wf.reading";
   const reading = tHtml(readingKey, {
     hundred: hundredText(ctx),
-    net: ctx.lang === "ar" && ctx.currency === "MAD"
-      ? `${bdi(formatNumber(netPer100, 1))}\u00a0${esc(t("wf.dirham"))}`
-      : bdi(formatMoney(netPer100, ctx.currency, ctx.lang, { decimals: 1 })),
+    net: isArabic(ctx.lang) && ctx.currency === "MAD"
+      ? `${bdi(formatNumber(netPer100, per100Decimals(netPer100)))}\u00a0${esc(t("wf.dirham"))}`
+      : bdi(formatMoney(netPer100, ctx.currency, ctx.lang, { decimals: per100Decimals(netPer100) })),
     line: esc(t(`field.${biggest.line}`)),
     pct: pct(biggest.share),
   });
@@ -479,7 +492,7 @@ export function renderCash(ctx) {
       </div>
       <div class="meter-wrap">
         <div class="mini-head"><span>${esc(t("cash.collection"))}</span>${collectionHtml(last)}</div>
-        <div class="meter" aria-hidden="true"><div class="meter-fill" style="inline-size:${clampPct(last.collection).toFixed(2)}%"></div><span class="meter-tick"><span class="num">80%</span></span></div>
+        <div class="meter" aria-hidden="true"><div class="meter-fill" style="inline-size:${clampPct(last.collection).toFixed(2)}%"></div><span class="meter-tick"><span class="num">${esc(formatPct(80, 0))}</span></span></div>
       </div>
     </div>`;
 

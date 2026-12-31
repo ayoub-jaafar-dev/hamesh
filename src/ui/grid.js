@@ -3,8 +3,8 @@
 // structural changes (months added/removed/renamed, language, import). Typing never rebuilds it.
 
 import { FIELDS } from "../calc.js";
-import { formatNumber } from "../format.js";
-import { coerceNumber } from "../storage.js";
+import { formatNumber, decimalMark } from "../format.js";
+import { coerceNumber, westernDigits } from "../storage.js";
 import { t, esc, monthLabel } from "../i18n.js";
 
 export const GROUPS = Object.freeze([
@@ -15,29 +15,69 @@ export const GROUPS = Object.freeze([
 
 const TRASH = `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 2h4M2.5 4h11M4 4l.7 9.2a1 1 0 0 0 1 .8h4.6a1 1 0 0 0 1-.8L12 4M6.6 6.5v5M9.4 6.5v5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
+/** Largest amount or count that can be typed: longer than any real month, short enough to read. */
+export const MAX_VALUE = 999_999_999;
+/** Fields that count orders: no decimals. */
+const COUNT_FIELDS = new Set(FIELDS.filter((f) => f.group === "funnel").map((f) => f.key));
+
 /**
- * Parse a grid cell. Accepts digits, spaces and commas as thousands separators, one "." decimal.
- * @returns {number|null|undefined} null = empty, undefined = invalid
+ * Read a typed number. Same rules as CSV import: "12,5" → 12.5, "12,000" / "12 000" → 12000.
+ * @param {string} text
+ * @param {string} [field] field key; order counts must be whole numbers
+ * @returns {{ value: number|null } | { error: "invalid"|"tooBig"|"whole" }} value null = empty.
+ *   The error is the end of an "input.*" message key.
  */
-export function parseCell(text) {
-  // Same rules as CSV import: "12,5" → 12.5, "12,000" / "12 000" → 12000, rejects "-5", "abc", "1,2,3".
-  const s = String(text ?? "").trim();
-  if (s === "") return null;
-  if (!/^[\d\s.,\u00a0\u202f]+$/.test(s)) return undefined;
-  const n = coerceNumber(s);
-  return typeof n === "number" ? n : undefined;
+export function readCell(text, field) {
+  const s = westernDigits(String(text ?? "")).trim();
+  if (s === "") return { value: null };
+  const n = /^[\d\s.,]+$/.test(s) ? coerceNumber(s) : undefined;
+  if (typeof n !== "number") return { error: "invalid" };
+  if (n > MAX_VALUE) return { error: "tooBig" };
+  if (COUNT_FIELDS.has(field) && !Number.isInteger(n)) return { error: "whole" };
+  return { value: Math.round(n * 100) / 100 }; // cents, as displayed
 }
 
-/** Value shown while the cell is focused (raw). */
+/** @returns {number|null|undefined} null = empty, undefined = invalid */
+export function parseCell(text, field) {
+  return readCell(text, field).value;
+}
+
+/**
+ * What typing leaves in a number box: digits, spaces and one "." or "," at a time. Anything else
+ * ("/", "-", letters, a second dot) never gets in, and a leading "." reads "0.".
+ * @returns {{ text: string, dropped: boolean }} dropped: a character was refused
+ */
+export function cleanTyped(text) {
+  const marks = (s) => s.replace(/[^.,]/g, "").length;
+  const western = westernDigits(text);
+  const kept = western.replace(/[^\d.,\s]/g, "");
+  const clean = kept
+    .replace(/^\s+/, "")
+    .replace(/[.,\s]{2,}/g, (run) => /[.,]/.exec(run)?.[0] ?? " ")
+    .replace(/^[.,]/, "0$&");
+  return { text: clean, dropped: kept !== western || marks(clean) < marks(kept) };
+}
+
+/** Pasted text: only the currency around a number is removed; the rest is kept so it can be flagged. */
+export function cleanPasted(text) {
+  return westernDigits(text).replace(/MAD|DHS?|درهم|[$€]/gi, "").trim();
+}
+
+const decimalsOf = (v) => (String(v).split(".")[1] || "").length;
+
+/**
+ * Value shown while the cell is focused: no thousands separators. More than 2 decimals (from an
+ * imported file) keep the ".", because "3,125" would be read back as 3125.
+ */
 export function rawValue(v) {
-  return typeof v === "number" && Number.isFinite(v) ? String(v) : "";
+  if (typeof v !== "number" || !Number.isFinite(v)) return "";
+  return decimalsOf(v) <= 2 ? String(v).replace(".", decimalMark()) : String(v);
 }
 
 /** Value shown when the cell is not focused (grouped, no currency). */
 export function displayValue(v) {
   if (typeof v !== "number" || !Number.isFinite(v)) return "";
-  const frac = (String(v).split(".")[1] || "").length;
-  return formatNumber(v, Math.min(frac, 4));
+  return formatNumber(v, Math.min(decimalsOf(v), 2));
 }
 
 export const cellId = (monthId, field) => `cell-${monthId}-${field}`;
@@ -82,7 +122,7 @@ export function buildGrid(model) {
             const bad = invalid.get(id);
             const value = bad !== undefined ? bad : displayValue(m[f.key]);
             const label = t("numbers.cellLabel", { field: name, month: monthLabel(m.id) });
-            return `<td><input class="cell" id="${id}" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"
+            return `<td><input class="cell" id="${id}" type="text" inputmode="${g.id === "funnel" ? "numeric" : "decimal"}" autocomplete="off" spellcheck="false"
               placeholder="—" value="${esc(value)}" data-month="${m.id}" data-field="${f.key}"
               aria-label="${esc(label)}" aria-describedby="help-${f.key}${bad !== undefined ? " grid-error" : ""}"${bad !== undefined ? ' aria-invalid="true"' : ""}></td>`;
           })

@@ -17,11 +17,13 @@
 // A number cell may contain spaces (incl. no-break spaces) as thousands separators, and an
 // optional currency word/symbol (MAD, DH, $, €) which are stripped. Then:
 //   - both "." and "," present → the LAST of them is the decimal mark, the other is grouping
-//        "12,000.50" → 12000.5     "12.000,50" → 12000.5
-//   - only ","  → grouping if every "," is followed by exactly 3 digits ("12,000", "1,234,567"),
+//        "12,000.50" → 12000.5     "12.000,50" → 12000.5     "1,23.5" → rejected
+//   - only ","  → grouping if every "," is followed by exactly 3 digits ("12,000", "1,234,567")
+//                 and the number does not start with 0 ("0,125" → 0.125),
 //                 otherwise a single "," is the decimal mark ("12,5" → 12.5)
 //   - only "."  → a single "." is the decimal mark ("12.5", "12.000" → 12);
 //                 several dots are grouping ("1.234.567" → 1234567)
+// Arabic digits and marks (٠-٩ ۰-۹ ٫ ٬ ،) are read as their Western equivalents.
 // Negative numbers are rejected (all fields are >= 0). Unknown columns are ignored.
 // exportCSV always writes plain numbers with "." decimals and no grouping, so it round-trips.
 // ----------------------------------------------------------------------------------------
@@ -29,7 +31,8 @@
 import { FIELD_KEYS, isMonthId, emptyMonth, sortMonths } from "./calc.js";
 
 export const STORAGE_KEY = "hamesh:v1";
-export const LANGS = Object.freeze(["ar", "en"]);
+/** "ar" is Darija (the first language of the app, kept as is in saved data), "arb" Standard Arabic. */
+export const LANGS = Object.freeze(["ar", "arb", "fr", "en"]);
 export const CURRENCY_CODES = Object.freeze(["MAD", "USD", "EUR"]);
 
 export class ImportError extends Error {
@@ -67,7 +70,7 @@ export function preview(v) {
   return s.length > PREVIEW_MAX ? `${s.slice(0, PREVIEW_MAX)}…` : s;
 }
 
-/** @returns {{ version: 1, lang: "ar"|"en", currency: "MAD"|"USD"|"EUR", months: import("./calc.js").Month[] }} */
+/** @returns {{ version: 1, lang: "ar"|"arb"|"fr"|"en", currency: "MAD"|"USD"|"EUR", months: import("./calc.js").Month[] }} */
 export function defaultState() {
   return { version: 1, lang: "ar", currency: "MAD", months: [] };
 }
@@ -97,6 +100,15 @@ export function coerceNumber(v) {
   return undefined;
 }
 
+/** Arabic-Indic and Persian digits and separators → "0-9", "." and ",". */
+export function westernDigits(text) {
+  return text
+    .replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660)
+    .replace(/[\u06f0-\u06f9]/g, (d) => d.charCodeAt(0) - 0x6f0)
+    .replace(/\u066b/g, ".")
+    .replace(/[\u066c\u060c]/g, ",");
+}
+
 /**
  * Parse a localized number string per the CSV number rule above.
  * @returns {number|null|undefined} null for empty, undefined for unparseable. May be negative.
@@ -104,7 +116,7 @@ export function coerceNumber(v) {
 export function parseNumber(text) {
   if (typeof text === "number") return Number.isFinite(text) ? text : undefined;
   if (typeof text !== "string") return undefined;
-  let s = text.replace(/[\s\u00a0\u202f\u2009]/g, "").replace(/^(MAD|DH|\$|€)|(MAD|DH|\$|€)$/gi, "");
+  let s = westernDigits(text).replace(/[\s\u00a0\u202f\u2009]/g, "").replace(/^(MAD|DH|\$|€)|(MAD|DH|\$|€)$/gi, "");
   if (s === "") return null;
   let negative = false;
   if (/^[-\u2212]/.test(s)) {
@@ -118,10 +130,12 @@ export function parseNumber(text) {
   if (lastDot >= 0 && lastComma >= 0) {
     const dec = lastDot > lastComma ? "." : ",";
     const grp = dec === "." ? "," : ".";
-    if (s.split(dec).length !== 2) return undefined;
-    normalized = s.split(grp).join("").replace(dec, ".");
+    const [int, frac, more] = s.split(dec);
+    // The part before the decimal mark must be grouped by thousands: "1,23.5" is a typo, not 123.5.
+    if (more !== undefined || !/^\d{1,3}([.,]\d{3})+$/.test(int)) return undefined;
+    normalized = `${int.split(grp).join("")}.${frac}`;
   } else if (lastComma >= 0) {
-    if (/^\d{1,3}(,\d{3})+$/.test(s)) normalized = s.replace(/,/g, "");
+    if (/^[1-9]\d{0,2}(,\d{3})+$/.test(s)) normalized = s.replace(/,/g, "");
     else if (s.split(",").length === 2) normalized = s.replace(",", ".");
     else return undefined;
   } else if (lastDot >= 0) {

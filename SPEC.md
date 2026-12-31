@@ -13,13 +13,15 @@ quarter check which layer shrank.
   framework, no backend, no third-party requests (no CDN; the one font is served from `src/fonts/`). Opens via any
   static server; deployable to GitHub Pages.
 - Data lives in `localStorage` only. Say so in the UI ("your numbers never leave this device").
-- Languages: Darija in Arabic script (default, `dir="rtl"`) and English (`dir="ltr"`), toggle
-  in header, choice persisted. All strings in `src/i18n.js`. Numbers always in Western digits.
+- Languages: Darija in Arabic script (default, key `ar`), Standard Arabic (`arb`), French (`fr`) and
+  English (`en`), menu in the header, choice persisted. Strings in `src/i18n.js` and `src/lang/`, same keys
+  and placeholders in all four (tested). Numbers always in Western digits: `12,500.5` and `21.9%`, except
+  in French, where a comma is the decimal mark: `12 500,5` and `21,9 %`, currency symbol after the amount.
 - Currency selectable: MAD (default), USD, EUR. Display only, no conversion.
 - Works on mobile (≥360px) and desktop. Keyboard accessible, visible focus, WCAG AA contrast.
 
 ## Data model
-`state = { version: 1, lang: "ar"|"en", currency: "MAD"|"USD"|"EUR", months: Month[] }`
+`state = { version: 1, lang: "ar"|"arb"|"fr"|"en", currency: "MAD"|"USD"|"EUR", months: Month[] }`
 
 `Month` — keyed by `id: "YYYY-MM"`; every numeric field is a number ≥ 0 or `null` (not entered):
 | field | meaning |
@@ -118,7 +120,8 @@ whatever the browser prefers; the choice is stored in `hamesh:theme`).
    cash flow vs P&L.
 4. **My numbers**: month by month (month picker, one form with help under every field, that month's
    live result) or the full table. Autosave. Add the next or the previous month, change or delete a
-   month (with undo). "Copies and files": JSON copy, CSV, open a file, clear all (confirm).
+   month (with undo). "See a full example" and "Start from zero" (confirm, then undo) at the top. "Copies and
+   files": JSON copy, CSV, open a file.
 5. Footer: privacy note, disclaimer (not accounting advice), open-source note.
 
 ## Quality bar

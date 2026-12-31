@@ -13,7 +13,7 @@ A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers f
 <img src="https://img.shields.io/badge/license-MIT-1C7348" alt="MIT license">
 <img src="https://img.shields.io/badge/runs-100%25%20in%20your%20browser-2E3A9E" alt="Runs 100% in your browser">
 <img src="https://img.shields.io/badge/account-none%20needed-2E3A9E" alt="No account needed">
-<img src="https://img.shields.io/badge/languages-Darija%20%7C%20English-5D69C2" alt="Darija and English">
+<img src="https://img.shields.io/badge/languages-Darija%20%7C%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9%20%7C%20Fran%C3%A7ais%20%7C%20English-5D69C2" alt="Darija, Standard Arabic, French and English">
 <a href="https://github.com/ayoub-jaafar-dev/hamesh/actions/workflows/pages.yml"><img src="https://github.com/ayoub-jaafar-dev/hamesh/actions/workflows/pages.yml/badge.svg" alt="Tests and deploy"></a>
 
 <a href="https://ayoub-jaafar-dev.github.io/hamesh/"><img src="docs/screenshots/desktop-ar.png" alt="هامش: من كل 100 درهم كتبيع، شحال كيبقى ليك" width="880"></a>
@@ -74,7 +74,7 @@ A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers f
 | المارج طبقة بطبقة، بالدرهم وبالنسبة | ماشي محاسب، وماشي استشارة ديال الضرائب |
 | مقارنة الأرباع بالنقط (أخضر = مزيان، حمر = خايب) | ما مربوطش مع Shopify ولا YouCan: كتدخل الأرقام بيدك |
 | الكاش فلو حدا الربح فالورق، ونسبة التحصيل | ما كيبدلش العملات (MAD، USD، EUR غير للعرض) |
-| تشخيص بالدارجة ولا بالإنجليزية، مع فين تقلب | ما كيسنكرونيزيش بين الأجهزة: خاصك تصدر وتستورد |
+| تشخيص بالدارجة، العربية الفصحى، الفرنسية ولا الإنجليزية، مع فين تقلب | ما كيسنكرونيزيش بين الأجهزة: خاصك تصدر وتستورد |
 | نسخة احتياطية JSON و CSV (إكسيل، Google Sheets) | ما كيصلحش الأرقام الغالطين: النتيجة على قد الأرقام اللي دخلتي |
 | بلا حساب، بلا تسجيل، بلا إشهار، مجاني | ما كيعطيكش نصائح باش تخلص ضرائب قل |
 
@@ -200,9 +200,13 @@ python --version
 - **زيد شهر**: الأزرار اللي بخط مقطع كيزيدو الشهر اللي من بعد ولا الشهر اللي قبل.
 - **«بدل الشهر»** و **«مسح هاد الشهر»**: حدا سمية الشهر (المسح كيسولك قبل، وتقدر «رجعها» من بعد).
 - **«جدول كامل»**: كاع الشهور فجدول واحد، إلا بغيتي تعمر بزاف دقة وحدة.
+- **«شوف مثال كامل»** (لفوق): كيوريك المثال، والأرقام ديالك كيبقاو على جنب حتى ترجع ليهم.
+- **«بدا من الصفر»** (لفوق): كيمسح كاع الشهور من هاد الجهاز وكيرجعك للصفحة الأولى. كيسولك قبل،
+  كيقترح عليك تصدر JSON، ومن بعد عندك 15 ثانية باش «رجعها».
 - **كيتسجل بوحدو**: كل رقم كتكتبو كيتسجل دغيا فالبراوزر. ما كاينش زر «Enregistrer».
 - الأرقام تقدر تكتبهم `12000` ولا `12 000` ولا `12,000`. الفاصلة العشرية: `12.5` ولا `12,5`.
-  ما تكتبش `DH` وسط الخانة، وما كيتقبلش رقم سالب.
+  الحروف، `/` و `-` ما كيدخلوش للخانة. أكبر رقم هو `999,999,999`، والكوموندات خاصهم عدد كامل.
+  إلا كان شي رقم غالط، الميساج كيبان تحت الخانة ديالو.
 - **خانة خاوية** ماشي هي **0**: خاوية = «ما دخلتيش هاد الرقم». شهر كيتحسب «فيه أرقام» غير إلا
   دخلتي فيه **الشيفر دافير**.
 
@@ -266,7 +270,6 @@ python --version
 - **«حل فـ Excel»**: كيعطيك ملف CSV، باش تحل الأرقام فـ Excel ولا Google Sheets.
 - **«حل ملف»**: اختار ملف JSON ولا CSV. **رد البال: كيبدل الأرقام اللي كاينين دابا** (كيسولك قبل).
   بهادي تنقل الأرقام من بيسي لبيسي آخر، ولا من البيسي للتيليفون.
-- **«مسح كلشي»**: كيمسح كاع الشهور من هاد الجهاز (كيسولك قبل، وكيقترح عليك تصدر JSON قبل).
 
 #### 5.6 فالتيليفون والطباعة
 
@@ -340,7 +343,7 @@ It is built on three rules:
 | Your margin layer by layer, in money and % | Replace an accountant or give tax advice |
 | Quarter comparison in points (green = better, red = worse) | Connect to Shopify or YouCan: you type the numbers |
 | Cash flow next to profit on paper, and the collection rate | Convert currencies (MAD, USD, EUR are display only) |
-| A diagnosis in Darija or English, with where to look | Sync between devices: you export and import |
+| A diagnosis in Darija, Standard Arabic, French or English, with where to look | Sync between devices: you export and import |
 | JSON and CSV backups (Excel, Google Sheets) | Fix wrong numbers: the result is only as good as what you enter |
 | No account, no sign-up, no ads, free | Give tips to pay less tax |
 
@@ -453,9 +456,13 @@ At the top: the currency (display only, no conversion), the language (**EN / د�
 - **Change month** and **Delete this month** are next to the month's name (deleting asks first, and
   you can Undo).
 - **Full table**: every month in one table, if you want to fill in a lot at once.
+- **See a full example** (at the top): opens the example shop; your numbers wait until you come back.
+- **Start from zero** (at the top): deletes every month from this device and goes back to the first
+  screen. It asks first, offers to export JSON, and "Undo" stays for 15 seconds.
 - **Autosave**: every number is saved immediately in your browser. There is no Save button.
-- Numbers can be typed `12000`, `12 000` or `12,000`; decimals `12.5` or `12,5`. Don't type `DH`
-  in a cell; negative numbers are refused.
+- Numbers can be typed `12000`, `12 000` or `12,000`; decimals `12.5` or `12,5`. Letters, `/`
+  and `-` don't go in. The most is `999,999,999`, and orders are whole numbers. A wrong number gets a
+  message right under its box.
 - **Empty is not 0**: empty means "not entered". A month counts as "with data" only when its
   **revenue** is entered.
 
@@ -518,7 +525,6 @@ At the bottom of **My numbers**, open **Copies and files**:
 - **Open in Excel** gives you a CSV file, to open the numbers in Excel or Google Sheets.
 - **Open a file**: pick a JSON or CSV file. **It replaces your current numbers** (it asks first).
   This is how you move your numbers to another computer, or to your phone.
-- **Clear all** deletes every month from this device (it asks first and offers to export JSON).
 
 #### 5.6 Phone and printing
 
@@ -584,6 +590,7 @@ month,revenue,productCost,ads,shipping,tools,expenses,tax,cashIn,cashOut,orders,
 - An empty cell means "not entered" (different from `0`).
 - `;` works as a separator too (Excel in French locales). Numbers may use spaces or `,` as
   thousands separators, `.` or `,` as the decimal mark, and may carry `MAD`, `DH`, `$` or `€`.
+  Arabic digits are read too. A badly grouped number (`1,23.5`) is rejected.
   Negative numbers are rejected (in CSV and in JSON imports).
 
 JSON export (`hamesh-YYYY-MM-DD.json`) is a full backup, including currency and language.
@@ -597,7 +604,8 @@ src/app.js            state, rendering, events
 src/ui/               report sections, month form, data table, toasts and dialogs
 src/theme.js          applies the saved light/dark choice before first paint
 src/fonts/            Readex Pro (SIL Open Font License), Arabic and Latin
-src/i18n.js           every UI string, Darija and English
+src/i18n.js           UI strings in Darija and English, and the list of languages
+src/lang/             UI strings in French (fr.js) and Standard Arabic (arb.js)
 src/calc.js           calculation engine (pure functions)
 src/format.js         number, money and percentage formatting
 src/storage.js        localStorage, JSON and CSV import/export (validated)
