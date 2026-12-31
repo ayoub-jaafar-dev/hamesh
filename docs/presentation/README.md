@@ -21,7 +21,21 @@ screenshots to refresh.
   node docs/presentation/render-video.cjs en docs/video/hamesh-presentation-english.mp4 --audio docs/presentation/voice/en --music docs/presentation/music/bed.mp3
   ```
 
-The videos are 2560×1440 at 60 frames per second, H.264. Frames are captured as PNG, so text stays
+  Two more videos, in Darija only, use the same parts and numbers: `--video problem` starts with the
+  problem (`video-problem.js`, 65 seconds), and `--video reel` is an Instagram reel (`video-reel.js`,
+  29.5 seconds; Instagram buttons and texts cover the edges, so keep words inside its safe box).
+
+  ```bash
+  node docs/presentation/render-video.cjs ar docs/video/hamesh-problem-first-darija.mp4 --video problem --audio docs/presentation/voice/ar-problem --music docs/presentation/music/bed.mp3
+  ```
+
+  ```bash
+  node docs/presentation/render-video.cjs ar docs/video/hamesh-reel-darija.mp4 --video reel --audio docs/presentation/voice/ar-reel --music docs/presentation/music/bed.mp3
+  ```
+
+  To watch them live, add `&video=problem` or `&video=reel` to the address above.
+
+The videos are 2560×1440 (the reel 1080×1920) at 60 frames per second, H.264. Frames are captured as PNG, so text stays
 sharp until the final encode.
 
 ## Voice-over
@@ -29,12 +43,38 @@ sharp until the final encode.
 The narration is in [`narration.json`](narration.json) (`en` and `ar`; numbers are
 written out in words so text-to-speech reads them correctly).
 
-1. Generate one audio file per entry into `voice/<lang>/`, named `slide-01.<ext>` … `slide-12.<ext>`
-   (mp3, wav, m4a… all fine). For example with [edge-tts](https://pypi.org/project/edge-tts/):
+1. Get one audio file per entry into `voice/<lang>/`, named `slide-01.<ext>` … `slide-12.<ext>`
+   (mp3, wav, m4a… all fine). The voices and settings are in `_tts`.
+
+   **English**, with [edge-tts](https://pypi.org/project/edge-tts/), one file per entry:
 
    ```bash
-   edge-tts --voice en-US-AndrewMultilingualNeural --text "…" --write-media docs/presentation/voice/en/slide-01.mp3
+   edge-tts --voice en-US-AndrewMultilingualNeural --rate=-8% --text "…" --write-media docs/presentation/voice/en/slide-01.mp3
    ```
+
+   **Darija**, with Gemini (`gemini-3.8-flash-tts`, voice Sadachbia), all scenes in one request, so
+   the voice does not change between them:
+
+   - Join the entries the video uses, in playing order (1, 2, 3, 5, 8, 7, 9, 11, 12), with a line
+     `<long pause>` between them. Copy them exactly, vowel marks and `<short pause>` included.
+   - Send the style in its own field, not in the text (put your key in `GEMINI_API_KEY`):
+
+     ```bash
+     curl https://generativelanguage.googleapis.com/v1beta/interactions \
+       -H "x-goog-api-key: $GEMINI_API_KEY" -H "Content-Type: application/json" -d '{
+         "model": "gemini-3.8-flash-tts",
+         "input": [{"type": "user_input", "content": [{"type": "text", "text": "…",
+           "annotations": [{"type": "speech_metadata", "style": "energetic, friendly, clear, steady pace"}]}]}],
+         "response_format": {"type": "audio"},
+         "generation_config": {"speech_config": [{"voice": "Sadachbia"}]}
+       }'
+     ```
+
+     The answer holds a 24 kHz WAV in base64 (`steps[].content[].data`). Keep it unchanged and work on a copy.
+   - Listen to all of it: numbers, missing words, the edges of each scene. Slow only the rushed phrases,
+     by up to 15% (ffmpeg `atempo`, which keeps the pitch).
+   - Cut it at the long pauses, bring the clips to the same loudness with small gains (1.5 dB at most),
+     and save them as 160 kbit/s mp3.
 
 2. Render with `--audio`:
 
@@ -45,6 +85,11 @@ written out in words so text-to-speech reads them correctly).
 Each scene lasts as long as its audio plus a short pause, and the whole track is loudness-normalized. A
 scene without an audio file stays silent. Entries 4, 6 and 10 have audio but no scene: the video was cut
 to the essentials. If you record a clip again, update its moments in `C`.
+
+The texts of the two other Darija videos are in `ar-problem` and `ar-reel`, and their clips in
+`voice/ar-problem/` and `voice/ar-reel/`; their moments are in `video-problem.js` (`CUES`) and
+`video-reel.js` (`PHRASES`). In both, 21.9 appears only when the voice says it: before that the screen
+shows "؟".
 
 ## Background music
 

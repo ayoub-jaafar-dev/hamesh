@@ -22,7 +22,7 @@ A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers f
 
 <table>
 <tr>
-<td align="center"><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-presentation-darija.mp4"><img src="docs/screenshots/video-darija.jpg" alt="الفيديو بالدارجة" width="420"></a><br><b>بالدارجة</b></td>
+<td align="center"><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-presentation-darija.mp4"><img src="docs/screenshots/video-darija.jpg" alt="الفيديو بالدارجة" width="420"></a><br><b>بالدارجة</b><br><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-problem-first-darija.mp4">فيديو قصير: فين كيمشيو الأرباح ديالك؟</a></td>
 <td align="center"><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-presentation-english.mp4"><img src="docs/screenshots/video-english.jpg" alt="Video in English" width="420"></a><br><b>In English</b></td>
 </tr>
 </table>

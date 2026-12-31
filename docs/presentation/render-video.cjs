@@ -26,6 +26,9 @@
 // --remix keeps the images of the existing <out.mp4> and only rebuilds its sound (seconds instead
 // of minutes), e.g. to try another --music-lufs. The voice files must be the same ones.
 //
+// --video problem | reel renders the other Darija videos (video-problem.js, video-reel.js; the reel is
+// 1080×1920).
+//
 // Frames are rendered by several browser pages in parallel (--jobs n, default: up to 4).
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('child_process');
@@ -43,16 +46,18 @@ const take = (flag) => {
 };
 const audioDir = take('--audio');
 const musicFile = take('--music');
+const video = take('--video');
 const musicLufs = Number(take('--music-lufs') ?? -27);
 const jobs = Math.max(1, Number(take('--jobs')) || Math.min(4, Math.ceil(os.cpus().length / 2)));
 const [lang = 'ar', out, mode] = args;
 const preview = mode === 'preview';
 const FPS = 60;
-const SCALE = 4 / 3; // 1920×1080 stage → 2560×1440 video
-const VIEW = { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 }; // enlarged by the capture itself, which redraws text at full size
+const SIZE = video === 'reel' ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 };
+const SCALE = video === 'reel' ? 1 : 4 / 3; // 1920×1080 stage → 2560×1440 video; the reel stays 1080×1920
+const VIEW = { viewport: SIZE, deviceScaleFactor: 1 }; // enlarged by the capture itself, which redraws text at full size
 const TAIL = 0.6; // pause after the voice before the next scene
 if (!out) {
-  console.error('usage: render-video.cjs <ar|en> <out.mp4> [preview] [--audio <dir>] [--music <file>] [--music-lufs <n>] [--jobs <n>] [--remix]');
+  console.error('usage: render-video.cjs <ar|en> <out.mp4> [preview] [--audio <dir>] [--music <file>] [--music-lufs <n>] [--video problem|reel] [--jobs <n>] [--remix]');
   process.exit(1);
 }
 
@@ -114,7 +119,7 @@ async function renderFrames(b, url, frames, tmp, silent) {
       }, i / FPS);
       if (changed || !buf) {
         drawn++;
-        buf = Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, captureBeyondViewport: false, clip: { x: 0, y: 0, width: 1920, height: 1080, scale: SCALE } })).data, 'base64');
+        buf = Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, captureBeyondViewport: false, clip: { x: 0, y: 0, ...SIZE, scale: SCALE } })).data, 'base64');
       }
       if (!ff.stdin.write(buf)) await new Promise((ok) => ff.stdin.once('drain', ok));
       if (++rendered % 1000 === 0) console.log(lang, rendered, '/', frames, `(${drawn} drawn)`);
@@ -133,7 +138,7 @@ async function renderFrames(b, url, frames, tmp, silent) {
   const server = await serve(path.join(__dirname, '..', '..'));
   const deck = `http://127.0.0.1:${server.address().port}/docs/presentation/index.html`;
   const b = await chromium.launch();
-  let query = `?frames&lang=${lang}`;
+  let query = `?frames&lang=${lang}${video ? `&video=${video}` : ''}`;
   const creditFile = musicFile && musicFile.replace(/\.[^.]+$/, '.credit.txt');
   if (creditFile && fs.existsSync(creditFile)) query += `&credit=${encodeURIComponent(fs.readFileSync(creditFile, 'utf8').trim())}`;
   let files = null;
@@ -149,7 +154,7 @@ async function renderFrames(b, url, frames, tmp, silent) {
     const missing = files.map((f, i) => (f ? null : voice[i])).filter(Boolean);
     if (missing.length) console.warn(`no audio for slide(s) ${missing.join(', ')}: they stay silent`);
     durations = base.map((d, i) => (files[i] ? Math.ceil((lead + durationOf(files[i]) + TAIL) * 10) / 10 : d));
-    durations[durations.length - 1] += 1.5; // leave time to read the address
+    durations[durations.length - 1] += await p.evaluate(() => window.HOLD); // leave time to read the address
     console.log('scene durations (s):', durations.join(', '));
     query += `&durations=${durations.join(',')}`;
   }
