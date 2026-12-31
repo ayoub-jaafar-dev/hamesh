@@ -75,7 +75,7 @@ A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers f
 | مقارنة الأرباع بالنقط (أخضر = مزيان، حمر = خايب) | ما مربوطش مع Shopify ولا YouCan: كتدخل الأرقام بيدك |
 | الكاش فلو حدا الربح فالورق، ونسبة التحصيل | ما كيبدلش العملات (MAD، USD، EUR غير للعرض) |
 | تشخيص بالدارجة، العربية الفصحى، الفرنسية ولا الإنجليزية، مع فين تقلب | ما كيسنكرونيزيش بين الأجهزة: خاصك تصدر وتستورد |
-| نسخة احتياطية JSON و CSV (إكسيل، Google Sheets) | ما كيصلحش الأرقام الغالطين: النتيجة على قد الأرقام اللي دخلتي |
+| نسخة احتياطية JSON وملف Excel (كيتحل حتى فـ Google Sheets) | ما كيصلحش الأرقام الغالطين: النتيجة على قد الأرقام اللي دخلتي |
 | بلا حساب، بلا تسجيل، بلا إشهار، مجاني | ما كيعطيكش نصائح باش تخلص ضرائب قل |
 
 ### 3. الطريقة الساهلة: تحلو من الإنترنت
@@ -267,8 +267,8 @@ python --version
 
 - **«حفظ نسخة»**: كيتيليشارجا ملف `hamesh-AAAA-MM-JJ.json` فيه كلشي.
   دير هادشي مرة فالشهر على الأقل، وخبي الملف فشي بلاصة مزيانة (Google Drive، USB…).
-- **«حل فـ Excel»**: كيعطيك ملف CSV، باش تحل الأرقام فـ Excel ولا Google Sheets.
-- **«حل ملف»**: اختار ملف JSON ولا CSV. **رد البال: كيبدل الأرقام اللي كاينين دابا** (كيسولك قبل).
+- **«حل فـ Excel»**: كيعطيك ملف Excel. تقدر تبدل فيه الأرقام، تحفظو، وترجعو بـ «حل ملف».
+- **«حل ملف»**: اختار ملف JSON، Excel ولا CSV. **رد البال: كيبدل الأرقام اللي كاينين دابا** (كيسولك قبل).
   بهادي تنقل الأرقام من بيسي لبيسي آخر، ولا من البيسي للتيليفون.
 
 #### 5.6 فالتيليفون والطباعة
@@ -297,7 +297,7 @@ python --version
 | `'python' n'est pas reconnu…` | جرب `py -m http.server 8080`. إلا ما خدمش، عاود دير Python وعلّم **Add python.exe to PATH**. |
 | `Address already in use` / `OSError` | البور 8080 مشغول. سد النافذة القديمة، ولا استعمل `8081` (وحل `http://localhost:8081`). |
 | الأرقام ديالي مشاو! | واش نفس البراوزر؟ نفس العنوان والبور؟ ماشي navigation privée؟ إلا عندك JSON، دير «حل ملف». |
-| «ما قدرناش نقراو الملف» | الملف خاص يكون JSON ولا CSV ديال هامش. الشهر يتكتب `2026-03`، والأرقام ما يكونوش سالبين. الرسالة كتقول ليك السطر والخانة. |
+| «ما قدرناش نقراو الملف» | الملف خاص يكون JSON، Excel ولا CSV ديال هامش. الشهر يتكتب `2026-03`، والأرقام ما يكونوش سالبين. الرسالة كتقول ليك السطر والخانة. |
 | بغيت نخدم بيه فبيسي آخر | صدر JSON، نقلو، وفالبيسي الآخر دير «حل ملف». |
 
 ---
@@ -344,7 +344,7 @@ It is built on three rules:
 | Quarter comparison in points (green = better, red = worse) | Connect to Shopify or YouCan: you type the numbers |
 | Cash flow next to profit on paper, and the collection rate | Convert currencies (MAD, USD, EUR are display only) |
 | A diagnosis in Darija, Standard Arabic, French or English, with where to look | Sync between devices: you export and import |
-| JSON and CSV backups (Excel, Google Sheets) | Fix wrong numbers: the result is only as good as what you enter |
+| JSON backup and an Excel file (also for Google Sheets) | Fix wrong numbers: the result is only as good as what you enter |
 | No account, no sign-up, no ads, free | Give tips to pay less tax |
 
 ### 3. The easy way: open it online
@@ -522,8 +522,9 @@ At the bottom of **My numbers**, open **Copies and files**:
 
 - **Save a copy** downloads `hamesh-YYYY-MM-DD.json` with everything. Do it at least
   monthly and keep the file somewhere safe (Google Drive, USB stick…).
-- **Open in Excel** gives you a CSV file, to open the numbers in Excel or Google Sheets.
-- **Open a file**: pick a JSON or CSV file. **It replaces your current numbers** (it asks first).
+- **Open in Excel** gives you an Excel file. You can change the numbers in it, save it, and bring it back
+  with **Open a file**.
+- **Open a file**: pick a JSON, Excel or CSV file. **It replaces your current numbers** (it asks first).
   This is how you move your numbers to another computer, or to your phone.
 
 #### 5.6 Phone and printing
@@ -553,7 +554,7 @@ At the bottom of **My numbers**, open **Copies and files**:
 | `'python' is not recognized…` | Try `py -m http.server 8080`. Otherwise reinstall Python and tick **Add python.exe to PATH**. |
 | `Address already in use` / `OSError` | Port 8080 is busy. Close the old window, or use `8081` (and open `http://localhost:8081`). |
 | My numbers are gone! | Same browser? Same address and port? Not a private window? If you have a saved copy, use "Open a file". |
-| "Couldn't read the file" | The file must be a Hamesh JSON or CSV. Months are written `2026-03`; numbers can't be negative. The message names the line and the field. |
+| "Couldn't read the file" | The file must be a Hamesh JSON, Excel or CSV file. Months are written `2026-03`; numbers can't be negative. The message names the line and the field. |
 | I want to use it on another computer | Save a copy, move the file, and use "Open a file" on the other computer. |
 
 ---
@@ -575,9 +576,11 @@ npm start        # python3 -m http.server 8080
 npm test         # node --test tests/*.test.js (Node 18+; CI uses Node 22)
 ```
 
-### CSV format
+### Excel and CSV format
 
-Export and import use the same format. The first line is the header; one row per month:
+**Open in Excel** writes a real `.xlsx` (`src/xlsx.js`, no library): one row per month, titles in the
+active language, months as dates. It can be edited and opened again in Hamesh, whatever the language.
+A CSV can be opened too, with those titles or with these names:
 
 ```csv
 month,revenue,productCost,ads,shipping,tools,expenses,tax,cashIn,cashOut,orders,confirmed,delivered
@@ -608,7 +611,8 @@ src/i18n.js           UI strings in Darija and English, and the list of language
 src/lang/             UI strings in French (fr.js) and Standard Arabic (arb.js)
 src/calc.js           calculation engine (pure functions)
 src/format.js         number, money and percentage formatting
-src/storage.js        localStorage, JSON and CSV import/export (validated)
+src/storage.js        localStorage, JSON export, JSON/CSV/Excel import (validated)
+src/xlsx.js           writes and reads Excel files, no library
 src/sample.js         example data
 tests/                node:test unit tests
 docs/video/           presentation videos (Darija, English)
@@ -622,8 +626,8 @@ docs/presentation/    the animation the videos are rendered from (uses the app's
   'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'`, plus
   `referrer: no-referrer`.
 - All imported or stored data is normalized (month ids `YYYY-MM`, numbers ≥ 0, unknown fields
-  dropped); every dynamic value inserted as HTML is escaped; CSV export cannot start a cell with
-  `= + - @`. Regression tests: `tests/security.test.js`.
+  dropped); every dynamic value inserted as HTML is escaped; the Excel file holds only numbers, dates
+  and the app's own titles, never a formula. Regression tests: `tests/security.test.js`.
 - CI (`.github/workflows/pages.yml`): no default token permissions, per-job least privilege,
   actions pinned to commit SHAs, `persist-credentials: false`.
 

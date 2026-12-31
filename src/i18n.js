@@ -34,8 +34,9 @@ export const STRINGS = {
     "empty.haveFile": "عندك نسخة محفوظة؟",
     "files.title": "النسخ والملفات",
     "files.json": "ملف فيه كاع الأرقام ديالك. خليه عندك باش ما يضيع والو.",
-    "files.csv": "ملف CSV كيتحل فـ Excel ولا Google Sheets.",
-    "files.import": "رجع نسخة محفوظة، ولا دخل ملف CSV.",
+    "files.excel": "ملف Excel، كيتحل حتى فـ Google Sheets.",
+    "file.month": "الشهر", // title of the first column in the Excel file
+    "files.import": "رجع نسخة محفوظة، ولا دخل ملف Excel ولا CSV.",
     "quick.month": "شمن شهر؟",
     "quick.revenue": "بشحال بعتي؟",
     "quick.revenue.h": "غير الكوموندات اللي توصلات وتخلصات.",
@@ -238,7 +239,7 @@ export const STRINGS = {
     "btn.example": "شوف مثال كامل",
     "btn.import": "حل ملف",
     "btn.exportJson": "حفظ نسخة",
-    "btn.exportCsv": "حل فـ Excel",
+    "btn.exportExcel": "حل فـ Excel",
     "btn.clear": "بدا من الصفر",
     "btn.cancel": "لا، رجع",
     "btn.undo": "رجعها",
@@ -264,7 +265,7 @@ export const STRINGS = {
     "toast.importedOne": "دخل شهر واحد من الفيشي (تبدلو الأرقام القدام).",
     "toast.exported": "تصدر الملف.",
     "toast.importError": "ما قدرناش نقراو الملف: {reason}",
-    "err.format": "ماشي JSON ولا CSV ديال هامش.",
+    "err.format": "ماشي ملف JSON ولا Excel ولا CSV ديال هامش.",
     "err.version": "نسخة ديال الملف ما معروفاش.",
     "err.noMonths": "ما لقينا حتى شهر فالملف.",
     "err.month": "«{value}» ماشي شهر صحيح (كتب YYYY-MM).", // added (ImportError badMonth)
@@ -295,8 +296,9 @@ export const STRINGS = {
     "empty.haveFile": "Have a saved copy?",
     "files.title": "Copies and files",
     "files.json": "One file with all your numbers. Keep it somewhere safe.",
-    "files.csv": "A CSV file for Excel or Google Sheets.",
-    "files.import": "Bring back a saved copy, or load a CSV file.",
+    "files.excel": "An Excel file, which also opens in Google Sheets.",
+    "file.month": "Month", // title of the first column in the Excel file
+    "files.import": "Bring back a saved copy, or load an Excel or CSV file.",
     "quick.month": "Which month?",
     "quick.revenue": "How much did you sell?",
     "quick.revenue.h": "Only orders that were delivered and paid.",
@@ -498,7 +500,7 @@ export const STRINGS = {
     "btn.example": "See a full example",
     "btn.import": "Open a file",
     "btn.exportJson": "Save a copy",
-    "btn.exportCsv": "Open in Excel",
+    "btn.exportExcel": "Open in Excel",
     "btn.clear": "Start from zero",
     "btn.cancel": "Cancel",
     "btn.undo": "Undo",
@@ -524,7 +526,7 @@ export const STRINGS = {
     "toast.importedOne": "1 month imported (replaced your previous numbers).",
     "toast.exported": "File exported.",
     "toast.importError": "Couldn't read the file: {reason}",
-    "err.format": "Not a Hamesh JSON or CSV file.",
+    "err.format": "Not a Hamesh JSON, Excel or CSV file.",
     "err.version": "Unknown file version.",
     "err.noMonths": "No months found in the file.",
     "err.month": "“{value}” is not a valid month (use YYYY-MM).",
@@ -597,6 +599,21 @@ export function tHtml(key, vars = {}, lang = current) {
     const k = keys[Number(i)];
     return k in vars ? String(vars[k]) : `{${k}}`;
   });
+}
+
+/** Titles of the Excel file's columns in the active language: the month, then the given fields. */
+export function columnTitles(fields) {
+  return [t("file.month"), ...fields.map((k) => t(`field.${k}`))];
+}
+
+/** Those titles in every language, in lower case → "month" or the field key, to read a file back. */
+export function columnLabels(fields) {
+  const labels = new Map();
+  for (const lang of Object.keys(LANGUAGES)) {
+    labels.set(lookup("file.month", lang).toLowerCase(), "month");
+    for (const k of fields) labels.set(lookup(`field.${k}`, lang).toLowerCase(), k);
+  }
+  return labels;
 }
 
 /** "2026-05" → "May 2026" / "ماي 2026". */

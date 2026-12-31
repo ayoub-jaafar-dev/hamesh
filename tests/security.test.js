@@ -3,7 +3,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { importJSON, importCSV, exportCSV, normalizeState, preview, PREVIEW_MAX, ImportError, MAX_MONTHS } from "../src/storage.js";
+import { importJSON, importCSV, normalizeState, preview, PREVIEW_MAX, ImportError, MAX_MONTHS } from "../src/storage.js";
 import { STRINGS, t, tHtml, esc, setLang } from "../src/i18n.js";
 import { sampleMonths } from "../src/sample.js";
 
@@ -50,32 +50,6 @@ describe("import error details are short strings", () => {
     const e = catchErr(() => importCSV(`month,revenue\n${"x".repeat(5000)},1`));
     assert.equal(e.code, "badMonth");
     assert.ok(e.details.value.length <= PREVIEW_MAX + 1);
-  });
-});
-
-describe("CSV export cannot carry spreadsheet formulas", () => {
-  const FORMULA = /(^|,)"?[=+\-@\t\r]/m;
-
-  test("unnormalized input is normalized first", () => {
-    const csv = exportCSV([
-      { id: '=HYPERLINK("http://x")', revenue: 5 },
-      { id: "2026-01", revenue: -5, ads: "=1+1", tax: "@SUM(A1)", tools: "+1" },
-      { id: "@cmd", revenue: 1 },
-    ]);
-    const lines = csv.trim().split("\n");
-    assert.equal(lines.length, 2); // header + the one valid month
-    assert.ok(!FORMULA.test(lines.slice(1).join("\n")), csv);
-    assert.match(lines[1], /^2026-01,,/); // -5 dropped to empty, not exported
-  });
-
-  test("sample export has only ids, plain numbers and empty cells", () => {
-    const body = exportCSV(sampleMonths()).trim().split("\n").slice(1);
-    for (const line of body) assert.match(line, /^\d{4}-\d{2}(,(\d+(\.\d+)?)?)+$/);
-  });
-
-  test("non-array input exports just the header", () => {
-    assert.equal(exportCSV(null).trim().split("\n").length, 1);
-    assert.equal(exportCSV({ length: 3 }).trim().split("\n").length, 1);
   });
 });
 

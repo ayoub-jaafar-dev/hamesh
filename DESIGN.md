@@ -441,7 +441,7 @@ secondary "Start with my numbers" (focuses the first revenue cell). Note under a
   aria-live="polite"`. Max 1 visible; new replaces old.
 
 ### 4.12 Import / Export
-- Import: button opens hidden `<input type="file" accept=".json,.csv">`. If data exists,
+- Import: button opens hidden `<input type="file" accept=".json,.xlsx,.csv">`. If data exists,
   confirm dialog "Replace your current numbers?" Results via toast: success with
   "{n} months imported", or error toast (stays until dismissed) with the reason.
 - Export menu: `<button aria-haspopup="menu" aria-expanded>` + `role="menu"` with 2
@@ -606,7 +606,7 @@ Months ar: يناير، فبراير، مارس، أبريل، ماي، يوني
 | btn.import | استورد | Import |
 | btn.export | صدر | Export |
 | btn.exportJson | JSON (نسخة احتياطية) | JSON (backup) |
-| btn.exportCsv | CSV (إكسيل، Google Sheets) | CSV (Excel, Google Sheets) |
+| btn.exportExcel | حل فـ Excel | Open in Excel |
 | btn.clear | بدا من الصفر | Start from zero |
 | btn.cancel | لا، رجع | Cancel |
 | btn.undo | رجعها | Undo |
@@ -634,7 +634,7 @@ Months ar: يناير، فبراير، مارس، أبريل، ماي، يوني
 | toast.imported | تزادو {n} شهور. | {n} months imported. |
 | toast.exported | تصدر الملف. | File exported. |
 | toast.importError | ما قدرناش نقراو الملف: {reason} | Couldn't read the file: {reason} |
-| err.format | ماشي JSON ولا CSV ديال هامش. | Not a Hamesh JSON or CSV file. |
+| err.format | ماشي ملف JSON ولا Excel ولا CSV ديال هامش. | Not a Hamesh JSON, Excel or CSV file. |
 | err.version | نسخة ديال الملف ما معروفاش. | Unknown file version. |
 | err.noMonths | ما لقينا حتى شهر فالملف. | No months found in the file. |
 

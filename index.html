@@ -17,6 +17,7 @@
   <link rel="modulepreload" href="src/app.js">
   <link rel="modulepreload" href="src/calc.js">
   <link rel="modulepreload" href="src/storage.js">
+  <link rel="modulepreload" href="src/xlsx.js">
   <link rel="modulepreload" href="src/sample.js">
   <link rel="modulepreload" href="src/i18n.js">
   <link rel="modulepreload" href="src/lang/arb.js">
@@ -153,13 +154,13 @@
           <summary data-i18n="files.title"></summary>
           <ul>
             <li><button type="button" class="btn btn-secondary" data-action="export-json" data-i18n="btn.exportJson"></button><span data-i18n="files.json"></span></li>
-            <li><button type="button" class="btn btn-secondary" data-action="export-csv" data-i18n="btn.exportCsv"></button><span data-i18n="files.csv"></span></li>
+            <li><button type="button" class="btn btn-secondary" data-action="export-excel" data-i18n="btn.exportExcel"></button><span data-i18n="files.excel"></span></li>
             <li><button type="button" class="btn btn-secondary" data-action="import" data-i18n="btn.import"></button><span data-i18n="files.import"></span></li>
           </ul>
         </details>
       </section>
     </div>
-    <input type="file" id="file-input" accept=".json,.csv,application/json,text/csv" hidden>
+    <input type="file" id="file-input" accept=".json,.xlsx,.csv,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
   </main>
 
   <footer class="app-footer">
