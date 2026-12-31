@@ -455,7 +455,7 @@ note, disclaimer, open-source note with link to the repository. Version "v1" at 
 ---
 
 ## 5. RTL / LTR rules
-- `<html lang="ar" dir="rtl">` default; `lang="en" dir="ltr"` for English. Set both on toggle.
+- `<html lang="ar-MA" dir="rtl">` default (Darija); `ar` + rtl for Standard Arabic, `fr` and `en` + ltr. Set both on change.
 - Use logical properties only: `margin-inline-*`, `padding-inline-*`, `inset-inline-*`,
   `border-inline-start`, `text-align: start|end`, `border-start-start-radius` etc.
   Never `left/right` except the two documented exceptions (select chevron position,
@@ -710,7 +710,7 @@ diagnosis show the two signed amounts ("from +31,000 DH to −54,100 DH") instea
 - [ ] Scroll regions (`.grid-scroll`, quarter table) are focusable (`tabindex=0`) with a name.
 - [ ] Collapsible groups: `button[aria-expanded][aria-controls]`.
 - [ ] Toggletips: `button[aria-expanded][aria-controls]`, Esc closes and returns focus.
-- [ ] Lang toggle: `aria-pressed`; currency: labelled `<select>`; export menu: menu pattern.
+- [ ] Language and currency: labelled `<select>`; export menu: menu pattern.
 - [ ] Dialogs: native `<dialog>` modal, focus trapped, initial focus on Cancel, restore focus.
 - [ ] Toasts in `role="status"`; validation errors in an `aria-live="polite"` region.
 - [ ] Colour is never alone: signs (+/−), glyphs (▲▼●✓), words ("loss", "low", "worse").

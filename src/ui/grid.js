@@ -3,7 +3,7 @@
 // structural changes (months added/removed/renamed, language, import). Typing never rebuilds it.
 
 import { FIELDS } from "../calc.js";
-import { formatNumber } from "../format.js";
+import { formatNumber, decimalMark } from "../format.js";
 import { coerceNumber, westernDigits } from "../storage.js";
 import { t, esc, monthLabel } from "../i18n.js";
 
@@ -34,7 +34,7 @@ export function readCell(text, field) {
   if (typeof n !== "number") return { error: "invalid" };
   if (n > MAX_VALUE) return { error: "tooBig" };
   if (COUNT_FIELDS.has(field) && !Number.isInteger(n)) return { error: "whole" };
-  return { value: Math.round(n * 1e4) / 1e4 }; // 4 decimals, as displayed
+  return { value: Math.round(n * 100) / 100 }; // cents, as displayed
 }
 
 /** @returns {number|null|undefined} null = empty, undefined = invalid */
@@ -63,16 +63,21 @@ export function cleanPasted(text) {
   return westernDigits(text).replace(/MAD|DHS?|درهم|[$€]/gi, "").trim();
 }
 
-/** Value shown while the cell is focused (raw). */
+const decimalsOf = (v) => (String(v).split(".")[1] || "").length;
+
+/**
+ * Value shown while the cell is focused: no thousands separators. More than 2 decimals (from an
+ * imported file) keep the ".", because "3,125" would be read back as 3125.
+ */
 export function rawValue(v) {
-  return typeof v === "number" && Number.isFinite(v) ? String(v) : "";
+  if (typeof v !== "number" || !Number.isFinite(v)) return "";
+  return decimalsOf(v) <= 2 ? String(v).replace(".", decimalMark()) : String(v);
 }
 
 /** Value shown when the cell is not focused (grouped, no currency). */
 export function displayValue(v) {
   if (typeof v !== "number" || !Number.isFinite(v)) return "";
-  const frac = (String(v).split(".")[1] || "").length;
-  return formatNumber(v, Math.min(frac, 4));
+  return formatNumber(v, Math.min(decimalsOf(v), 2));
 }
 
 export const cellId = (monthId, field) => `cell-${monthId}-${field}`;

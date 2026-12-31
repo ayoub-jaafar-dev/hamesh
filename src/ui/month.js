@@ -4,7 +4,7 @@
 // same typing, validation and saving code. Only one of the two is in the page at a time.
 
 import { FIELDS, sumMonths, netMargin, hasData, hasCashData, cashFlow, nextMonthId, shiftMonth, isMonthId } from "../calc.js";
-import { CURRENCIES, formatPct } from "../format.js";
+import { CURRENCIES, symbolFirst, formatPct } from "../format.js";
 import { t, tHtml, esc, monthLabel } from "../i18n.js";
 import { GROUPS, cellId, displayValue, parseCell } from "./grid.js";
 import { bdi, renderCut, renderVerdictLine, signedMoneyText } from "./report.js";
@@ -12,12 +12,12 @@ import { bdi, renderCut, renderVerdictLine, signedMoneyText } from "./report.js"
 /** The 5 questions of the first visit. "expenses" stands for everything else (tools, tax…). */
 export const QUICK_FIELDS = Object.freeze(["revenue", "productCost", "ads", "shipping", "expenses"]);
 
-/** Input with its currency next to it. Always LTR so "12,000 DH" reads the same in both languages. */
+/** Input with its currency next to it. Always LTR so "12,000 DH" reads the same in every language. */
 function moneyInput(currency, attrs) {
   const c = CURRENCIES[currency];
   const unit = `<span class="unit-tag" aria-hidden="true">${esc(c.symbol)}</span>`;
   const input = `<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" ${attrs}>`;
-  return `<span class="money-in">${c.prefix ? unit + input : input + unit}</span>`;
+  return `<span class="money-in">${symbolFirst(currency) ? unit + input : input + unit}</span>`;
 }
 
 /** Where the message about one input shows: right under it, not at the end of the page. */

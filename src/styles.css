@@ -127,7 +127,7 @@ body {
   line-height: var(--lh-body);
   overflow-x: clip;
 }
-:root[lang="ar"] body { line-height: var(--lh-ar); }
+:root:lang(ar) body { line-height: var(--lh-ar); }
 h1, h2, h3, h4, p, ol, ul, dl, dd { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 button, input, select { font: inherit; color: inherit; }
@@ -196,7 +196,6 @@ a { color: inherit; text-underline-offset: 3px; }
 }
 .quiet-btn:hover { background: var(--surface-2); color: var(--text); }
 .quiet-btn svg, .tab svg { inline-size: 20px; block-size: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-:root[lang="ar"] .lang-btn[data-lang="ar"], :root[lang="en"] .lang-btn[data-lang="en"] { display: none; }
 .i-sun, [data-theme="dark"] .i-moon { display: none; }
 [data-theme="dark"] .i-sun { display: block; }
 
@@ -243,6 +242,15 @@ a { color: inherit; text-underline-offset: 3px; }
 .select-quiet { border-color: transparent; background-color: transparent; color: var(--muted); font-size: var(--fs-sm); font-weight: var(--fw-medium); padding-inline: 10px 28px; }
 .select-quiet:hover { background-color: var(--surface-2); border-color: transparent; color: var(--text); }
 .select option { background: var(--surface); color: var(--text); }
+@media (max-width: 359px) { .header-inner { gap: 4px; padding-inline: 12px; } }
+/* On a phone the language menu is a globe: the four names do not fit next to the currency. */
+@media (max-width: 479px) {
+  #lang-select {
+    inline-size: 44px; padding: 0; color: transparent;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2378857E' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'/%3E%3C/svg%3E");
+    background-position: center; background-size: 20px;
+  }
+}
 
 /* ---------- 4. Page frame ---------- */
 /* Until app.js has drawn the page: only the headline (first visit), or nothing (returning). */
@@ -386,9 +394,12 @@ body:not([data-view]) .view:not([data-view="result"]) { display: none; }
 .facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); }
 .facts dt { color: var(--muted); font-size: var(--fs-sm); }
 .facts dd { font-weight: var(--fw-bold); font-size: var(--fs-lg); }
-/* Last resort for amounts too long for their box: wrap instead of running out of the card. */
-.facts dd .num, .finding-text .num, .finding-fig, .finding-fig .num, .wf-value .num, .wf-caption .num, .cut-share .num, .cut-amount .num { white-space: normal; overflow-wrap: anywhere; }
+/* Last resort for figures of more than 15 characters (see bdi() in report.js): they may wrap
+   instead of running out of the card. Any other amount stays on one line. */
+.num.is-long, .finding-fig { white-space: normal; overflow-wrap: anywhere; }
 .facts dd, .finding-fig, .wf-value { min-inline-size: 0; }
+/* …and only then: the label beside an amount wraps first. */
+.facts dt, .mini-head > :first-child { flex: 1 1 0; min-inline-size: min-content; }
 .month-live .facts { margin-block-start: var(--sp-3); padding-block-start: var(--sp-3); border-block-start: 1px solid var(--border); }
 .month-live .facts dd { font-size: var(--fs-md); }
 @media (min-width: 900px) {
@@ -975,12 +986,13 @@ body:not([data-view]) .view:not([data-view="result"]) { display: none; }
   .cash-table-wrap { display: block !important; }
   .cash-blocks { display: none !important; }
   .numbers { break-before: page; page: numbers; }
-  .grid { font-size: 9pt; table-layout: auto; inline-size: 100% !important; }
+  /* Equal month columns: by content, a short name ("mai") gave a column too narrow for its amounts. */
+  .grid { font-size: 8pt; inline-size: 100% !important; }
   .grid-scroll { inline-size: auto; }
-  .grid col.c-label, .grid col.c-month { inline-size: auto; }
+  .grid col.c-label { inline-size: 17%; } .grid col.c-month { inline-size: auto; } .grid col.c-add { inline-size: 0; }
   .grid th[scope="row"], .grid thead th:first-child { inline-size: auto; min-inline-size: 0; max-inline-size: none; }
-  .cell { block-size: auto; font-size: 9pt; border: 0; padding: 2px 4px; }
-  .month-btn { min-block-size: 0; }
+  .cell { block-size: auto; font-size: 8pt; border: 0; padding: 2px 2px; }
+  .month-btn { min-block-size: 0; padding: 0; font-size: 7.5pt; } .grid thead th.month-th { padding: 4px 1px; }
   .group-btn { inline-size: auto; min-block-size: 0; }
   .grid tbody[hidden] { display: table-row-group !important; }
   .app-footer { border: 0; padding-block: 12pt 0; }

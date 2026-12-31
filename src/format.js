@@ -7,8 +7,8 @@ export const DASH = "—";
 export const MINUS = "\u2212";
 
 /**
- * Currency display symbols, same placement in every language (DESIGN.md §2):
- * MAD → "12,500 DH", USD → "$12,500", EUR → "12,500 €".
+ * Currency display symbols (DESIGN.md §2): MAD → "12,500 DH", USD → "$12,500", EUR → "12,500 €".
+ * French puts every symbol after the amount: "12 500 $".
  */
 export const CURRENCIES = Object.freeze({
   MAD: { symbol: "DH", prefix: false },
@@ -16,20 +16,35 @@ export const CURRENCIES = Object.freeze({
   EUR: { symbol: "€", prefix: false },
 });
 
+/**
+ * How numbers are written. French reads "12,500" as twelve and a half, so it gets "12 500" and
+ * "21,9 %"; every other language of the app uses "12,500" and "21.9%".
+ */
+const NBSP = "\u00a0";
+const COMMON = { thousands: ",", decimal: ".", percent: "%", symbolAfter: false };
+const FRENCH = { thousands: NBSP, decimal: ",", percent: `${NBSP}%`, symbolAfter: true };
+const styleOf = (lang) => (lang === "fr" ? FRENCH : COMMON);
+
+let style = COMMON;
+/** Follow the active language (called by setLang in i18n.js). */
+export function setNumberStyle(lang) {
+  style = styleOf(lang);
+}
+
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 /**
- * Group an absolute value with "," thousands separators and a "." decimal point.
+ * Group an absolute value by thousands, in the given style.
  * @param {number} abs  value >= 0
  * @param {number} decimals
  */
-function group(abs, decimals) {
+function group(abs, decimals, st) {
   const rounded = roundHalfUp(abs, decimals);
   // toFixed switches to exponent notation at 1e21 ("1e+21"); spell huge values out in digits.
   const fixed = rounded >= 1e21 ? `${BigInt(rounded)}${decimals > 0 ? "." + "0".repeat(decimals) : ""}` : rounded.toFixed(decimals);
   const [int, frac] = fixed.split(".");
-  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  return frac ? `${grouped}.${frac}` : grouped;
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, st.thousands);
+  return frac ? `${grouped}${st.decimal}${frac}` : grouped;
 }
 
 /** Decimal half-up rounding of a value >= 0 (12.35 → 12.4, unlike toFixed's binary 12.3). */
@@ -39,8 +54,8 @@ function roundHalfUp(abs, decimals) {
 }
 
 /** Signed rounding that never yields "-0". Returns { negative, body }. */
-function signed(v, decimals) {
-  const body = group(Math.abs(v), decimals);
+function signed(v, decimals, st = style) {
+  const body = group(Math.abs(v), decimals, st);
   const isZero = roundHalfUp(Math.abs(v), decimals) === 0;
   return { negative: v < 0 && !isZero, body, isZero };
 }
@@ -58,32 +73,39 @@ export function formatNumber(value, decimals = 0) {
 
 /**
  * Money: thousands separators, Western digits, currency symbol, leading "−" (U+2212) for negatives.
- * Placement is the same in both languages.
  *   formatMoney(-12345, "MAD", "ar") → "−12,345 DH"
  *   formatMoney(1234.5, "USD", "en") → "$1,235"     formatMoney(1234, "USD", "ar") → "$1,234"
- *   formatMoney(-50, "EUR", "en")    → "−50 €"
+ *   formatMoney(-50, "EUR", "en")    → "−50 €"      formatMoney(1234, "USD", "fr") → "1 234 $"
  * In RTL text, wrap the result in an element with dir="ltr" (or <bdi>) so the minus stays left.
- * `lang` is accepted for API stability but does not change the output.
  * @param {number|null} value
  * @param {"MAD"|"USD"|"EUR"} [currency="MAD"]
- * @param {"ar"|"en"} [lang="ar"]
+ * @param {"ar"|"arb"|"fr"|"en"} [lang]  default: the active language
  * @param {{ decimals?: number }} [opts]  decimals defaults to 0 (whole units)
  */
-export function formatMoney(value, currency = "MAD", lang = "ar", opts = {}) {
+export function formatMoney(value, currency = "MAD", lang = undefined, opts = {}) {
+  const st = lang ? styleOf(lang) : style;
   if (!isNum(value)) return DASH;
   const decimals = opts.decimals ?? 0;
   const cur = CURRENCIES[currency] || CURRENCIES.MAD;
-  const { negative, body } = signed(value, decimals);
+  const { negative, body } = signed(value, decimals, st);
   const minus = negative ? MINUS : "";
-  if (cur.prefix) return `${minus}${cur.symbol}${body}`;
-  return `${minus}${body} ${cur.symbol}`;
+  if (cur.prefix && !st.symbolAfter) return `${minus}${cur.symbol}${body}`;
+  return `${minus}${body}${st.symbolAfter ? NBSP : " "}${cur.symbol}`;
+}
+
+/** The decimal mark of the active language. */
+export const decimalMark = () => style.decimal;
+
+/** True when the currency symbol goes before the amount in the active language. */
+export function symbolFirst(currency) {
+  return CURRENCIES[currency].prefix && !style.symbolAfter;
 }
 
 /** Percentage with 1 decimal: formatPct(12.345) → "12.3%". */
-export function formatPct(value) {
+export function formatPct(value, decimals = 1) {
   if (!isNum(value)) return DASH;
-  const { negative, body } = signed(value, 1);
-  return `${negative ? MINUS : ""}${body}%`;
+  const { negative, body } = signed(value, decimals);
+  return `${negative ? MINUS : ""}${body}${style.percent}`;
 }
 
 /**
@@ -107,7 +129,7 @@ export function formatPts(value, unit = "pts") {
 /** Signed percentage, for growth: formatGrowth(12.34) → "+12.3%". */
 export function formatGrowth(value) {
   const d = formatDelta(value);
-  return d === DASH ? DASH : `${d}%`;
+  return d === DASH ? DASH : `${d}${style.percent}`;
 }
 
 /** Direction of a value for coloring: "up" | "down" | "flat" | null (rounded to 1 decimal). */

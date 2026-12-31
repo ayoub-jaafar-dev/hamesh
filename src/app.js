@@ -7,7 +7,7 @@
 import { FIELDS, FIELD_KEYS, emptyMonth, hasData, sortMonths, reportQuarters, nextMonthId, shiftMonth, monthIdOf, isMonthId } from "./calc.js";
 import { load, save, exportJSON, exportCSV, importJSON, importCSV, ImportError, MAX_MONTHS, MAX_IMPORT_BYTES, CURRENCY_CODES } from "./storage.js";
 import { sampleMonths } from "./sample.js";
-import { t, tHtml, setLang, getLang, monthLabel, esc } from "./i18n.js";
+import { t, tHtml, setLang, getLang, LANGUAGES, monthLabel, esc } from "./i18n.js";
 import { formatNumber } from "./format.js";
 import { renderResult, periodOptions, hundredText, renderDiagnosis, renderWaterfall, renderQuarters, renderCash, quarterOptionLabel } from "./ui/report.js";
 import { buildGrid, parseCell, readCell, cleanTyped, cleanPasted, MAX_VALUE, rawValue, displayValue, cellId, GROUPS } from "./ui/grid.js";
@@ -136,16 +136,16 @@ const setText = (el, text) => el.textContent !== text && (el.textContent = text)
 // ---------- Static text ----------
 function applyStaticText() {
   const lang = getLang();
-  document.documentElement.lang = lang;
-  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.documentElement.lang = LANGUAGES[lang].tag;
+  document.documentElement.dir = LANGUAGES[lang].dir;
   document.title = `${t("app.name")} · ${t("app.promise")}`;
   $$("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
   $$("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
   $("#empty .start-copy p").innerHTML = tHtml("empty.intro", { hundred: hundredText(context()) });
   $("#currency-select").value = state.currency;
+  $("#lang-select").value = lang;
   $("#numbers-subtitle").textContent = t("numbers.subtitle", { currency: t(`cur.${state.currency}`) });
-  const d = new Date();
-  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const date = lang === "fr" ? today().split("-").reverse().join("/") : today();
   $("#print-meta").textContent = `${t("print.generated", { date })} · ${t("print.currency", { currency: t(`cur.${state.currency}`) })}`;
 }
 
@@ -908,10 +908,7 @@ function watchColours() {
 
 // ---------- Events ----------
 function bindEvents() {
-  $$(".lang-btn").forEach((b) => b.addEventListener("click", () => {
-    setLanguage(b.dataset.lang);
-    $(".lang-btn:not([data-lang=" + b.dataset.lang + "])").focus();
-  }));
+  $("#lang-select").addEventListener("change", (e) => setLanguage(e.target.value));
   $("#theme-btn").addEventListener("click", toggleTheme);
 
   $$(".tab, .wordmark").forEach((a) => a.addEventListener("click", (e) => {
@@ -928,7 +925,9 @@ function bindEvents() {
   });
   // Same as the cells: "12000" while typing, "12,000" once done, so what was understood is visible.
   $("#quick-form").addEventListener("focusin", (e) => {
-    if (e.target.matches(".quick-in")) enterBox(e.target, parseCell(e.target.value, e.target.dataset.field));
+    const k = e.target.dataset.field;
+    // Read what was typed, not the text shown: French shows 3.125 as "3,125".
+    if (e.target.matches(".quick-in")) enterBox(e.target, parseCell(ui.quick.values[k], k));
   });
   $("#quick-form").addEventListener("focusout", (e) => {
     const v = e.target.matches(".quick-in") ? parseCell(e.target.value, e.target.dataset.field) : undefined;
