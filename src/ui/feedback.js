@@ -19,7 +19,7 @@ export function hideToast() {
 
 /**
  * @param {string} message plain text
- * @param {{ action?: string, onAction?: () => void, sticky?: boolean }} [opts]
+ * @param {{ action?: string, onAction?: () => void, sticky?: boolean, ms?: number }} [opts]
  */
 export function showToast(message, opts = {}) {
   hideToast();
@@ -36,7 +36,7 @@ export function showToast(message, opts = {}) {
   el.querySelector(".toast-close")?.addEventListener("click", hideToast);
   if (opts.sticky) return;
 
-  const duration = opts.action ? 6000 : 5000;
+  const duration = opts.ms ?? (opts.action ? 6000 : 5000);
   const start = (ms) => {
     toastRemaining = ms;
     toastStarted = Date.now();

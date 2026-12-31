@@ -65,7 +65,7 @@
 
     <div class="demo-bar" id="demo-bar" hidden>
       <p data-i18n="demo.text"></p>
-      <button type="button" class="btn btn-primary btn-small" data-action="leave-demo" data-i18n="demo.leave"></button>
+      <button type="button" class="btn btn-primary btn-small" data-action="leave-demo" id="leave-demo"></button>
     </div>
 
     <div class="view" data-view="result">
@@ -133,6 +133,10 @@
             <button type="button" data-action="mode" data-mode="table" data-i18n="numbers.modeTable"></button>
           </div>
         </div>
+        <div class="numbers-actions" id="numbers-actions">
+          <button type="button" class="btn btn-secondary" data-action="example" data-i18n="btn.example"></button>
+          <button type="button" class="btn btn-ghost-danger" data-action="clear" data-i18n="btn.clear"></button>
+        </div>
         <div id="grid-host"></div>
         <p class="swipe-hint" id="swipe-hint" data-i18n="numbers.swipe" hidden></p>
         <p class="grid-error" id="grid-error" aria-live="polite"></p>
@@ -144,7 +148,6 @@
             <li><button type="button" class="btn btn-secondary" data-action="export-json" data-i18n="btn.exportJson"></button><span data-i18n="files.json"></span></li>
             <li><button type="button" class="btn btn-secondary" data-action="export-csv" data-i18n="btn.exportCsv"></button><span data-i18n="files.csv"></span></li>
             <li><button type="button" class="btn btn-secondary" data-action="import" data-i18n="btn.import"></button><span data-i18n="files.import"></span></li>
-            <li><button type="button" class="btn btn-ghost-danger" data-action="clear" data-i18n="btn.clear"></button><span data-i18n="files.clear"></span></li>
           </ul>
         </details>
       </section>

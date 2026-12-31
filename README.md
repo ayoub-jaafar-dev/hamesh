@@ -200,6 +200,9 @@ python --version
 - **زيد شهر**: الأزرار اللي بخط مقطع كيزيدو الشهر اللي من بعد ولا الشهر اللي قبل.
 - **«بدل الشهر»** و **«مسح هاد الشهر»**: حدا سمية الشهر (المسح كيسولك قبل، وتقدر «رجعها» من بعد).
 - **«جدول كامل»**: كاع الشهور فجدول واحد، إلا بغيتي تعمر بزاف دقة وحدة.
+- **«شوف مثال كامل»** (لفوق): كيوريك المثال، والأرقام ديالك كيبقاو على جنب حتى ترجع ليهم.
+- **«بدا من الصفر»** (لفوق): كيمسح كاع الشهور من هاد الجهاز وكيرجعك للصفحة الأولى. كيسولك قبل،
+  كيقترح عليك تصدر JSON، ومن بعد عندك 15 ثانية باش «رجعها».
 - **كيتسجل بوحدو**: كل رقم كتكتبو كيتسجل دغيا فالبراوزر. ما كاينش زر «Enregistrer».
 - الأرقام تقدر تكتبهم `12000` ولا `12 000` ولا `12,000`. الفاصلة العشرية: `12.5` ولا `12,5`.
   الحروف، `/` و `-` ما كيدخلوش للخانة. أكبر رقم هو `999,999,999`، والكوموندات خاصهم عدد كامل.
@@ -267,7 +270,6 @@ python --version
 - **«حل فـ Excel»**: كيعطيك ملف CSV، باش تحل الأرقام فـ Excel ولا Google Sheets.
 - **«حل ملف»**: اختار ملف JSON ولا CSV. **رد البال: كيبدل الأرقام اللي كاينين دابا** (كيسولك قبل).
   بهادي تنقل الأرقام من بيسي لبيسي آخر، ولا من البيسي للتيليفون.
-- **«مسح كلشي»**: كيمسح كاع الشهور من هاد الجهاز (كيسولك قبل، وكيقترح عليك تصدر JSON قبل).
 
 #### 5.6 فالتيليفون والطباعة
 
@@ -454,6 +456,9 @@ At the top: the currency (display only, no conversion), the language (**EN / د�
 - **Change month** and **Delete this month** are next to the month's name (deleting asks first, and
   you can Undo).
 - **Full table**: every month in one table, if you want to fill in a lot at once.
+- **See a full example** (at the top): opens the example shop; your numbers wait until you come back.
+- **Start from zero** (at the top): deletes every month from this device and goes back to the first
+  screen. It asks first, offers to export JSON, and "Undo" stays for 15 seconds.
 - **Autosave**: every number is saved immediately in your browser. There is no Save button.
 - Numbers can be typed `12000`, `12 000` or `12,000`; decimals `12.5` or `12,5`. Letters, `/`
   and `-` don't go in. The most is `999,999,999`, and orders are whole numbers. A wrong number gets a
@@ -520,7 +525,6 @@ At the bottom of **My numbers**, open **Copies and files**:
 - **Open in Excel** gives you a CSV file, to open the numbers in Excel or Google Sheets.
 - **Open a file**: pick a JSON or CSV file. **It replaces your current numbers** (it asks first).
   This is how you move your numbers to another computer, or to your phone.
-- **Clear all** deletes every month from this device (it asks first and offers to export JSON).
 
 #### 5.6 Phone and printing
 
