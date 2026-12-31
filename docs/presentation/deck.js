@@ -1,27 +1,29 @@
 // Hamesh presentation: a deterministic timeline. window.renderAt(seconds) draws one frame.
-// ?lang=ar (default) or ?lang=en. Numbers come from the app's example data and its own
+// ?lang=ar (Darija, default), arb (Standard Arabic), fr or en. Numbers come from the app's example data and its own
 // calculations, and the app parts on screen (form, result, diagnosis) are the real components.
 // Opened in a browser it plays by itself, scaled to the window, and loops (serve the repo root).
 // ?video=problem (16:9, starts with the problem) and ?video=reel (1080×1920) are other videos made
-// of the same parts, in Darija only: their words, moments and scenes are in video-problem.js and
-// video-reel.js.
+// of the same parts: their words, moments and scenes are in video-problem.js and video-reel.js.
+// cues.js holds the moments of the voices made with make-voice.py.
 // With ?frames (used by render-video.cjs) it does nothing until renderAt(t) is called.
 import { sampleMonths } from "../../src/sample.js";
 import { trailing, costShares, cashFlow, reportQuarters, waterfall, emptyMonth } from "../../src/calc.js";
-import { setLang, t as tr, monthLabel } from "../../src/i18n.js";
+import { setLang, monthLabel, LANGUAGES } from "../../src/i18n.js";
+import { formatNumber, decimalMark } from "../../src/format.js";
 import { renderDiagnosis } from "../../src/ui/report.js";
 import { buildQuickForm, renderQuickResult, QUICK_FIELDS } from "../../src/ui/month.js";
+import { CUES } from "./cues.js";
 import * as problemVideo from "./video-problem.js";
 import * as reelVideo from "./video-reel.js";
 
 const Q = new URLSearchParams(location.search);
 const OTHER = { problem: problemVideo, reel: reelVideo }[Q.get("video")]; // undefined: the main video
-const LANG = Q.get("lang") === "en" && !OTHER ? "en" : "ar";
+const LANG = Object.hasOwn(LANGUAGES, Q.get("lang")) ? Q.get("lang") : "ar";
 const [W, H] = OTHER?.SIZE ?? [1920, 1080];
 document.documentElement.dataset.video = OTHER ? Q.get("video") : "main";
-const AR = LANG === "ar";
-document.documentElement.lang = LANG;
-document.documentElement.dir = AR ? "rtl" : "ltr";
+const RTL = LANGUAGES[LANG].dir === "rtl";
+document.documentElement.lang = LANG === "arb" ? "ar" : LANG;
+document.documentElement.dir = LANGUAGES[LANG].dir;
 setLang(LANG);
 
 // ---------- Data ----------
@@ -34,7 +36,8 @@ const net = 100 - share.productCost - share.ads - share.shipping - rest;
 const quarters = ctx.quarters.map((q) => ({ rev: q.totals.revenue, profit: waterfall(q.totals).at(-1).amount, cash: cashFlow(q.totals).net }));
 
 // ---------- Words ----------
-const T = AR ? {
+const T = {
+ ar: {
   brand: "هامش", hook: "شحال كيبقى ليك بصح من كل 100 درهم كتبيع؟", free: "أداة مجانية ومفتوحة المصدر",
   problem: "المبيعات طالعة…", problem2: "والفلوس فين هي؟", paper: "الأرباح فالوراق ماشي هي الفلوس اللي فجيبك.",
   spots: [["الستوك", "سلعة شريتيها وباقا ما تباعت."], ["الروتور", "كوموندات رجعو وخلصتي عليهم."], ["شركة التوصيل", "فلوسك اللي باقا عندهم."]],
@@ -46,7 +49,34 @@ const T = AR ? {
   steps: [["حل الصفحة", "بلا حساب"], ["دخل الأرقام ديال كل شهر", "ولا جرب المثال"], ["كل 3 شهور، قرا التشخيص", ""]],
   priv: "الأرقام ديالك ما كيخرجوش من الجهاز ديالك.", nos: ["بلا حساب", "بلا سيرفور", "بلا تتبع"], backup: "ودير نسخة احتياطية من وقت لوقت.",
   cta: "جرب هامش بأرقام المثال فدقيقة",
-} : {
+ },
+ arb: {
+  brand: "هامش", hook: "كم يبقى لك فعلًا من كل 100 درهم من مبيعاتك؟", free: "أداة مجانية ومفتوحة المصدر",
+  problem: "المبيعات ترتفع…", problem2: "ولكن أين المال؟", paper: "الربح على الورق ليس المال الذي في جيبك.",
+  spots: [["المخزون", "سلع اشتريتها ولم تُبَع بعد."], ["المرتجعات", "طلبات عادت ودفعت تكلفتها."], ["شركة التوصيل", "أموالك التي ما زالت لديها."]],
+  example: "مثال: متجر بالدفع عند الاستلام، آخر 4 أرباع", ch: ["المبيعات", "الربح على الورق", "النقد"], qn: ["ر1", "ر2", "ر3", "ر4"],
+  notes: ["+17.7% مقارنةً بالربع السابق", "يبدو جيدًا", "كان +31,000 DH"],
+  where: "أين يذهب كل درهم؟", unit: "درهم", cuts: ["تكلفة المنتجات", "الإعلانات", "الشحن والمرتجعات", "أدوات ومصاريف"], keep: "يبقى للمتجر",
+  cash1: "الربح على الورق", cash2: "النقد الذي تحرّك", inn: "الأموال الداخلة", out: "الأموال الخارجة", stock: "مخزون كبير",
+  diag: "يخبرك أين المشكلة، وأين تبحث.",
+  steps: [["افتح الصفحة", "بلا حساب"], ["أدخل أرقام كل شهر", "أو جرّب المثال"], ["كل 3 أشهر، اقرأ التشخيص", ""]],
+  priv: "أرقامك لا تغادر جهازك أبدًا.", nos: ["بلا حساب", "بلا خادم", "بلا تتبّع"], backup: "واحفظ نسخة احتياطية من حين إلى آخر.",
+  cta: "جرّب هامش بأرقام المثال في دقيقة",
+ },
+ fr: {
+  brand: "Hamesh", hook: "Que vous reste-t-il vraiment sur 100\u00a0DH de ventes\u00a0?", free: "Gratuit et open source",
+  problem: "Les ventes montent…", problem2: "mais où est l’argent\u00a0?", paper: "Le bénéfice sur le papier n’est pas l’argent dans votre poche.",
+  spots: [["Stock", "Des produits achetés, pas encore vendus."], ["Retours", "Des commandes revenues, qui vous ont coûté."], ["Société de livraison", "Votre argent, encore chez elle."]],
+  example: "Exemple\u00a0: une boutique COD, 4 derniers trimestres", ch: ["Ventes", "Bénéfice sur le papier", "Trésorerie"], qn: ["T1", "T2", "T3", "T4"],
+  notes: ["+17,7\u00a0% en un trimestre", "Semble bon", "Était à +31\u00a0000\u00a0DH"],
+  where: "Où part chaque dirham\u00a0?", unit: "DH", cuts: ["Produits", "Publicité", "Livraison<br>et retours", "Outils<br>et autres"], keep: "restent à la boutique",
+  cash1: "Bénéfice sur le papier", cash2: "Trésorerie", inn: "Entrées d’argent", out: "Sorties d’argent", stock: "Gros stock",
+  diag: "Où est le problème, et où regarder.",
+  steps: [["Ouvrez la page", "sans compte"], ["Saisissez les chiffres de chaque mois", "ou essayez l’exemple"], ["Tous les 3 mois, lisez le diagnostic", ""]],
+  priv: "Vos chiffres ne quittent jamais votre appareil.", nos: ["Sans compte", "Sans serveur", "Sans pistage"], backup: "Enregistrez une copie de temps en temps.",
+  cta: "Essayez Hamesh avec l’exemple, en une minute",
+ },
+ en: {
   brand: "Hamesh", hook: "What do you really keep out of every 100 DH?", free: "Free and open source",
   problem: "Sales are going up…", problem2: "so where is the money?", paper: "Profit on paper is not the cash in your pocket.",
   spots: [["Stock", "Products you bought and haven't sold."], ["Returns", "Orders that came back, and still cost you."], ["Delivery company", "Your money, still with them."]],
@@ -58,17 +88,24 @@ const T = AR ? {
   steps: [["Open the page", "no account"], ["Enter a month's numbers", "or try the example"], ["Every 3 months, read the diagnosis", ""]],
   priv: "Your numbers never leave your device.", nos: ["No account", "No server", "No tracking"], backup: "Just save a copy from time to time.",
   cta: "Try Hamesh with the example, in one minute",
-};
+ },
+}[LANG];
 
 // Seconds into each voice clip when a phrase starts (measured from the audio in voice/).
 const LEAD = OTHER?.LEAD ?? 0.45; // the voice starts this long after its scene
-const C = AR ? {
+const MEASURED = {
+ ar: {
   s1: [4.5, 6.2], s2: [1.4, 3.3, 8.1, 9.25, 10.1], s3: [4.4, 7.1, 10.0, 12.2, 15.5], s5: [2.55, 3.7, 4.55, 5.6, 10.7],
   s8: [0.3, 4.1, 5.6, 7.6, 11.5], s7: [0.3, 3.35, 5.9, 11.3], s9: [2.9, 4.9, 7.85], s11: [2.5, 3.35, 4.1, 5.0], s12: [4.1],
-} : {
+ },
+ en: {
   s1: [3.0, 4.3], s2: [1.5, 3.0, 8.3, 9.5, 10.6], s3: [4.2, 7.1, 10.1, 12.1, 15.5], s5: [3.2, 4.8, 5.7, 7.2, 10.2],
   s8: [0.3, 4.1, 5.8, 8.0, 12.7], s7: [0.3, 5.6, 9.2, 12.0], s9: [2.5, 5.1, 9.3], s11: [2.6, 3.8, 5.0, 6.3], s12: [3.4],
+ },
 };
+// Scene by scene for the voices made with make-voice.py: { s1: [...], s2: [...] … }.
+const fromVoice = (name) => Object.fromEntries(Object.entries(CUES[name] ?? {}).map(([n, v]) => [`s${n}`, v]));
+const C = MEASURED[LANG] ?? fromVoice(LANG);
 for (const k of Object.keys(C)) C[k] = C[k].map((v) => v + LEAD);
 
 // ---------- Timeline helpers ----------
@@ -78,7 +115,8 @@ const inout = (p) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2);
 const prog = (t, at, dur = 0.6, e = out3) => e(clamp((t - at) / dur));
 const lerp = (a, b, p) => a + (b - a) * p;
 const num = (s) => `<bdi class="num">${s}</bdi>`;
-const money = (v, plus) => `${v < 0 ? "−" : plus && v > 0 ? "+" : ""}${Math.round(Math.abs(v)).toLocaleString("en-US")} DH`;
+const dec = (v) => v.toFixed(1).replace(".", decimalMark()); // 21.9, or 21,9 in French
+const money = (v, plus) => `${v < 0 ? "−" : plus && v > 0 ? "+" : ""}${formatNumber(Math.round(Math.abs(v)))}${LANG === "fr" ? "\u00a0" : " "}DH`;
 /** An element that rises into place at `at`. */
 const rise = (at, html, cls = "", style = "") => `<div class="${cls}" style="${style}" data-at="${at}">${html}</div>`;
 const mark = '<span class="mark"><i></i><i></i><i></i></span>';
@@ -91,7 +129,7 @@ const ICON = {
 
 // The strip, green (yours) first; pieces are cut from the far end.
 const PIECES = [["net", net], ["rest", rest], ["shipping", share.shipping], ["ads", share.ads], ["productCost", share.productCost]];
-const stripHtml = (labels, text = (v) => v.toFixed(1)) => {
+const stripHtml = (labels, text = dec) => {
   let x = 0;
   return `<div class="bar">${PIECES.map(([k, v]) => {
     const html = `<div class="pc ${k === "productCost" ? "big" : ""}" data-k="${k}" style="inset-inline-start:${x}%;inline-size:${v}%"><i></i>${k === "net" ? "" : "<b></b>"}</div>` +
@@ -131,7 +169,7 @@ const colChart = (key, i) => {
   const neg = Math.min(0, ...vals);
   const span = Math.max(...vals) - neg;
   const zero = (Math.max(...vals) / span) * 100;
-  return `<div class="ch" data-ch="${key}"><h3>${T.ch[i]}</h3><p class="v ${key === "cash" ? "is-neg" : ""}">${num("")}</p><p class="n">${T.notes[i].replace(/[+−]?[\d,.]+(%| DH)/, (m) => num(m))}</p>
+  return `<div class="ch" data-ch="${key}"><h3>${T.ch[i]}</h3><p class="v ${key === "cash" ? "is-neg" : ""}">${num("")}</p><p class="n">${T.notes[i].replace(/[+−]?\d[\d,.\s]*(%|DH)/, (m) => num(m))}</p>
     <div class="plot">${vals.map((v, j) => `<div class="col ${j === 3 ? "now" : ""} ${v < 0 ? "neg" : ""}"><i data-v="${v}" style="${v < 0 ? `top:${zero}%` : `bottom:${100 - zero}%`}" data-h="${(Math.abs(v) / span) * 100}"></i><span>${T.qn[j]}</span></div>`).join("")}<div class="zero" style="top:${zero}%"></div></div></div>`;
 };
 
@@ -157,7 +195,7 @@ const drawCharts = (r, t, cues, last) => {
 const q4 = months.slice(-3);
 const maxCash = Math.max(...q4.flatMap((m) => [m.cashIn, m.cashOut]));
 const monthsHtml = `${q4.map((m, i) => `<div class="mo">
-      ${[["cashIn", ""], ["cashOut", i === 1 ? "out hotable" : "out"]].map(([k, c]) => `<div class="b ${c}"><i data-h="${(m[k] / maxCash) * 88}"></i><em data-h="${(m[k] / maxCash) * 88}">${num(m[k].toLocaleString("en-US"))}</em></div>`).join("")}
+      ${[["cashIn", ""], ["cashOut", i === 1 ? "out hotable" : "out"]].map(([k, c]) => `<div class="b ${c}"><i data-h="${(m[k] / maxCash) * 88}"></i><em data-h="${(m[k] / maxCash) * 88}">${num(formatNumber(m[k]))}</em></div>`).join("")}
       <span>${monthLabel(m.id).split(" ")[0]}</span></div>`).join("")}`;
 /** Cash in and out by month; the big stock purchase grows at stockAt. */
 const drawMonths = (r, t, at, stockAt) => {
@@ -205,7 +243,7 @@ const typeAnswers = (r, t, t0, t1, isExample) => { // isExample: keep the label 
     const n = Math.floor(clamp((t - t0 - i * per) / (per * 0.75)) * full.length + 1e-6);
     const input = r.querySelector(`[data-field="${k}"].quick-in`);
     const txt = full.slice(0, n);
-    input.value = n === full.length ? quick[k].toLocaleString("en-US") : txt;
+    input.value = n === full.length ? formatNumber(quick[k]) : txt;
     if (n) m[k] = Number(txt);
     if (t >= t0 + i * per && t < t1 + 0.05) active = i;
     input.parentElement.style.cssText = "";
@@ -217,6 +255,8 @@ const typeAnswers = (r, t, t0, t1, isExample) => { // isExample: keep the label 
   if (side.dataset.h !== html) { side.dataset.h = html; side.innerHTML = html; }
 };
 const formHtml = `<div class="start"><form class="quick">${buildQuickForm({ currency: "MAD", monthId: src.id, monthIds: [src.id], values: {}, example: quick })}</form><div class="start-side"><div class="sheet"></div></div></div>`;
+// French and English questions are longer: smaller, so the whole form shows.
+const FORM_ZOOM = { en: 1.4, fr: 1.3 }[LANG] ?? 1.5;
 const resultHtml = renderQuickResult(ctx, quick, false);
 const exampleHtml = renderQuickResult(ctx, quick, true);
 
@@ -257,7 +297,7 @@ const MAIN = [
     const p = PIECES.map(([k, v]) => { const x = k === "net" ? 0 : prog(t, at[k], 0.8, inout); left -= x * v; return x; });
     PIECES.forEach(([k], i) => i && cut(r, k, p[i]));
     whole(r, p);
-    r.querySelector(".huge .num").textContent = left > 99.95 ? "100" : left.toFixed(1);
+    r.querySelector(".huge .num").textContent = left > 99.95 ? "100" : dec(left);
     r.querySelector(".keep").style.opacity = prog(t, C.s5[4] - 1.2, 0.6);
   }],
 
@@ -271,14 +311,14 @@ const MAIN = [
   }],
 
   [7, 13, `<h1 class="ttl" style="font-size:60px">${T.diag}</h1>
-    <div class="app" style="zoom:1.62;inset-inline:92px;top:148px" data-at="${C.s7[0]}">${diagHtml}</div>`,
+    <div class="app" style="zoom:${MEASURED[LANG] ? 1.62 : 1.5};inset-inline:${MEASURED[LANG] ? 92 : 100}px;top:148px" data-at="${C.s7[0]}">${diagHtml}</div>`,
   (r, t) => {
     drawFindings(r, t, [[0, C.s7[1] - 0.5, C.s7[2] - 0.2], [1, C.s7[2] - 0.2, C.s7[3] - 0.2], [4, C.s7[3] - 0.2, 99]]);
   }],
 
   [9, 12, `${T.steps.map(([h, s], i) => `<div class="step" data-step="${i}" style="position:absolute;top:78px"><b class="num">${i + 1}</b><span>${h}</span>${s ? `<small>${s}</small>` : ""}</div>`).join("")}
     <div class="win" data-at="${C.s9[0] - 1.6}" style="inset-inline:150px;top:206px;height:790px">
-      <div class="app-form" style="zoom:${AR ? 1.5 : 1.4}">${formHtml}</div>
+      <div class="app-form" style="zoom:${FORM_ZOOM}">${formHtml}</div>
       <div class="app-diag" style="zoom:1.5;position:absolute;inset:0;padding:32px 36px;background:var(--bg)"><h2 class="section-title">${renderDiagnosis(ctx).title}</h2>${diagHtml}</div>
       <svg class="cursor" viewBox="0 0 24 24"><path d="M5 2l14 11-6.5.8L16.5 21l-3 1.3-3.3-7L5 19z" fill="#14211B" stroke="#fff" stroke-width="1.5"/></svg></div>`,
   (r, t) => {
@@ -329,7 +369,8 @@ const MAIN = [
 
 // What the other videos build with.
 const KIT = {
-  T, LEAD, months, quarters, share, rest, net, PIECES, ICON, mark, diagHtml, formHtml, exampleHtml, monthsHtml,
+  LANG, RTL, CUES: CUES[`${LANG}-${Q.get("video")}`], ASK: RTL ? "؟" : "?", dec,
+  T, LEAD, months, quarters, share, rest, net, PIECES, ICON, mark, diagHtml, formHtml, FORM_ZOOM, exampleHtml, monthsHtml,
   clamp, inout, prog, lerp, num, money, rise, stripHtml, cut, whole, colChart, drawCharts, drawMonths, drawFindings, typeAnswers,
 };
 const SCENES = OTHER ? OTHER.scenes(KIT) : MAIN;

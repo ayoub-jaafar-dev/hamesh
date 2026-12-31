@@ -1,5 +1,5 @@
 {
-  "_about": "Voice-over text. \"en\" and \"ar\" have 12 entries; the main video uses 1, 2, 3, 5, 8, 7, 9, 11 and 12, in that order (VOICE in deck.js); 4, 6 and 10 are kept but not used. \"ar-problem\" (7 scenes) and \"ar-reel\" (one text) are the voices of the other two Darija videos (--video problem, --video reel). Numbers come from the example data and are written out in words so text-to-speech reads them correctly. One audio file per entry, slide-01.<ext>, slide-02.<ext>…; the main video's are in voice/<lang>/. Then run render-video.cjs with --audio.",
+  "_about": "Voice-over text. \"en\" and \"ar\" have 12 entries; the main video uses 1, 2, 3, 5, 8, 7, 9, 11 and 12, in that order (VOICE in deck.js); 4, 6 and 10 are kept but not used. \"fr\" and \"arb\" (Standard Arabic) have only the 9 used entries, the others are null. \"<lang>-problem\" (7 scenes) and \"<lang>-reel\" (one text) are the voices of the other two videos (--video problem, --video reel). In the texts made with make-voice.py, \"|\" marks the word on which something appears on screen: it is not read. Numbers come from the example data and are written out in words so text-to-speech reads them correctly. One audio file per entry, slide-01.<ext>, slide-02.<ext>…; the main video's are in voice/<lang>/. Then run render-video.cjs with --audio.",
   "_tts": {
     "en": {
       "engine": "edge-tts",
@@ -12,6 +12,33 @@
       "voice": "Sadachbia",
       "style": "energetic, friendly, clear, steady pace",
       "note": "The style goes in its own field (speech_metadata), never in the text, or it may be read aloud. One request per video, so the voice stays the same from scene to scene: the 9 entries of the main video in playing order, with a line <long pause> between them; the reel is a single text. Vowel marks are only on words the voice misread without them; <short pause> is a tag, not a word. Afterwards, on a copy: rushed phrases slowed by up to 15% without changing the pitch, slides levelled by at most 1.5 dB, cut at the pauses, saved as mp3. Entries 4, 6 and 10 are older clips (voice Charon) and are not in the video."
+    },
+    "en-problem, en-reel": {
+      "engine": "edge-tts (make-voice.py)",
+      "voice": "en-US-AndrewMultilingualNeural",
+      "rate": "-2%",
+      "rate-reel": "+4%",
+      "note": "For en-problem and en-reel only."
+    },
+    "fr": {
+      "engine": "edge-tts (make-voice.py)",
+      "voice": "fr-FR-YvesNeural",
+      "rate": "+4%",
+      "rate-reel": "+7%",
+      "say": {
+        "Hamesh": "Hameche"
+      },
+      "note": "A native French voice. \"say\": how a word is written for the voice only."
+    },
+    "arb": {
+      "engine": "edge-tts (make-voice.py)",
+      "voice": "ar-SA-HamedNeural",
+      "rate": "+24%",
+      "rate-reel": "+32%",
+      "say": {
+        "هامش": "هامِش"
+      },
+      "note": "Vowel marks are only on words that could be misread."
     }
   },
   "en": [
@@ -53,5 +80,69 @@
   ],
   "ar-reel": [
     "شوف فين كيمشيو الأرباح ديالك! كتبيع مزيان، وفآخر الشهر ما كتلقاش الفلوس؟! هادا متجر كمثال. من كل مْية دَرْهم: تقريبا تْنين وتلاتين للسلعة. رَبْعة وعشرين ونص للأَدْز. حْداش للتَّوْصيل والروتور. وحْداش للمصاريف. شحال بقا؟ <short pause> واحد وعشرين دَرْهم، وتسعين سنتيم! ونتا، شحال كيبقى ليك؟ جاوب على خمسة ديال الأسئلة، وهامْش يقول ليك. مجاني، وبلا حساب. الرابط فالبيو!"
+  ],
+  "en-problem": [
+    "Sales are good… |but at the end of the month, where is the money? |See where your profit goes!",
+    "This is a shop, just an example. |Out of every hundred dirhams it sells: |about thirty-two go to the products. |Twenty-four and a half to ads. |Eleven to shipping and returns. |And eleven to tools and other expenses. |So what is left? |Twenty-one point nine dirhams!",
+    "And even that |profit is not the cash in your pocket! Over the last three months, |profit on paper was about seventy-two thousand five hundred dirhams. But |cash went down by fifty-four thousand!",
+    "Why? In |November, the shop bought |a lot of stock. |And you, where is your money stuck? |In stock? |In returns? |Or with the delivery company?",
+    "Hamesh shows you. |Answer five questions, |and it tells you how much you keep out of every hundred dirhams.",
+    "And every three months, it shows |which layer shrank, |and where to look.",
+    "|It's free! |No account! |And your numbers never leave your device. |Open the link, |and see where your profit goes!"
+  ],
+  "en-reel": [
+    "See where your profit goes! |Sales are good, |but no money at the end of the month? |Here is an example shop. |Out of every hundred dirhams: |about thirty-two for the products. |Twenty-four and a half for ads. |Eleven for shipping and returns. |Eleven for other costs. |What is left? |Twenty-one point nine dirhams! |And you, how much do you keep? |Answer five questions, |and Hamesh tells you. |Free, no account. |Link in bio!"
+  ],
+  "fr": [
+    "Voici Hamesh : un outil gratuit et open source, qui vous montre |votre marge étape par étape, |et si votre trésorerie suit vos ventes.",
+    "Les ventes montent… |mais où est l'argent ? |Le bénéfice sur le papier, ce n'est pas l'argent dans votre poche. Et un seul mois peut vous tromper : |le stock acheté, |les retours, |et l'argent encore chez la société de livraison.",
+    "Prenons un exemple : une boutique avec paiement à la livraison. Au dernier trimestre, |les ventes ont augmenté de presque dix-huit pour cent, |pour atteindre trois cent trente-deux mille dirhams. |Le bénéfice sur le papier semble bon… |Mais la trésorerie a chuté : de plus trente et un mille, |à moins cinquante-quatre mille dirhams.",
+    null,
+    "Voici où part chaque dirham : |le coût des produits, |la publicité, |la livraison et les retours, |les outils et les autres dépenses. Sur cent dirhams de ventes, il reste à la boutique |vingt et un virgule neuf dirhams.",
+    null,
+    "|Hamesh vous dit où est le problème, et où regarder. |La trésorerie ? Regardez le stock et la société de livraison. |La publicité ? Regardez le coût de chaque commande, et les visuels qui ne marchent plus. |La livraison ? Regardez la confirmation et les retours.",
+    "|Le bénéfice sur le papier : environ soixante-douze mille cinq cents dirhams. |Mais la trésorerie : |moins cinquante-quatre mille ! En novembre, |la boutique a acheté beaucoup de stock. Le bénéfice n'a presque pas bougé, |mais la trésorerie a chuté.",
+    "C'est très simple, en trois étapes. |Ouvrez la page, sans compte. |Saisissez vos chiffres de chaque mois, ou essayez l'exemple. |Puis, tous les trois mois, lisez le diagnostic.",
+    null,
+    "Vos chiffres ne quittent jamais votre appareil. |Sans compte. |Sans serveur. |Sans pistage. |Enregistrez simplement une copie de temps en temps.",
+    "À vous de jouer ! Essayez Hamesh avec l'exemple, en une minute. |Puis saisissez vos chiffres, et voyez où part votre bénéfice !"
+  ],
+  "fr-problem": [
+    "Vous vendez bien… |mais à la fin du mois, où est l'argent ? |Voyez où part votre bénéfice !",
+    "Voici une boutique, juste un exemple. |Sur cent dirhams de ventes : |environ trente-deux partent dans les produits. |Vingt-quatre et demi dans la publicité. |Onze dans la livraison et les retours. |Et onze dans les outils et les autres dépenses. |Que reste-t-il ? |Vingt et un virgule neuf dirhams !",
+    "Et même |ce bénéfice, ce n'est pas l'argent dans votre poche ! Sur les trois derniers mois, |le bénéfice sur le papier était d'environ soixante-douze mille cinq cents dirhams. Mais |la trésorerie a baissé de cinquante-quatre mille !",
+    "Pourquoi ? |En novembre, la boutique a acheté |beaucoup de stock. |Et vous, où est bloqué votre argent ? |Dans le stock ? |Dans les retours ? |Ou chez la société de livraison ?",
+    "Hamesh vous le montre. |Répondez à cinq questions, |et il vous dit combien il vous reste sur cent dirhams de ventes.",
+    "Et tous les trois mois, il vous montre |ce qui a baissé, |et où regarder.",
+    "|C'est gratuit ! |Sans compte ! |Et vos chiffres ne quittent jamais votre appareil. |Ouvrez le lien, |et voyez où part votre bénéfice !"
+  ],
+  "fr-reel": [
+    "Voyez où part votre bénéfice ! |Vous vendez bien, |mais pas d'argent à la fin du mois ? |Voici une boutique d'exemple. |Sur cent dirhams : |environ trente-deux pour les produits. |Vingt-quatre et demi pour la publicité. |Onze pour la livraison et les retours. |Onze pour les autres dépenses. |Que reste-t-il ? |Vingt et un virgule neuf dirhams ! |Et vous, combien vous reste-t-il ? |Répondez à cinq questions, |et Hamesh vous le dit. |Gratuit, sans compte. |Lien en bio !"
+  ],
+  "arb": [
+    "هَذَا هَامِشْ! أَدَاةٌ مَجَّانِيَّةٌ وَمَفْتُوحَةُ الْمَصْدَرِ، تُرِيكَ |هَامِشَ رِبْحِكَ طَبَقَةً بَعْدَ طَبَقَة، |وَهَلْ يَنْمُو نَقْدُكَ مَعَ مَبِيعَاتِك.",
+    "الْمَبِيعَاتُ تَرْتَفِع… |وَلَكِنْ أَيْنَ الْمَال؟ |الرِّبْحُ عَلَى الْوَرَقِ لَيْسَ الْمَالَ الَّذِي فِي جَيْبِك. وَشَهْرٌ وَاحِدٌ قَدْ يَخْدَعُك: |الْمَخْزُونُ الَّذِي اشْتَرَيْتَه، |وَالْمُرْتَجَعَات، |وَالْأَمْوَالُ الَّتِي مَا زَالَتْ لَدَى شَرِكَةِ التَّوْصِيل.",
+    "خُذْ مِثَالًا: مَتْجَرٌ يَبِيعُ بِالدَّفْعِ عِنْدَ الِاسْتِلَام. فِي آخِرِ ثَلَاثَةِ أَشْهُر، |ارْتَفَعَتِ الْمَبِيعَاتُ بِنَحْوِ ثَمَانِيَةَ عَشَرَ فِي الْمِئَة، |وَوَصَلَتْ إِلَى ثَلَاثِمِئَةٍ وَاثْنَيْنِ وَثَلَاثِينَ أَلْفَ دِرْهَم. |الرِّبْحُ عَلَى الْوَرَقِ يَبْدُو جَيِّدًا… |وَلَكِنَّ النَّقْدَ هَبَط: مِنْ زَائِدِ وَاحِدٍ وَثَلَاثِينَ أَلْفًا، |إِلَى نَاقِصِ أَرْبَعَةٍ وَخَمْسِينَ أَلْفَ دِرْهَم.",
+    null,
+    "هُنَا تَرَى أَيْنَ يَذْهَبُ كُلُّ دِرْهَم: |تَكْلِفَةُ الْمُنْتَجَات، |الْإِعْلَانَات، |الشَّحْنُ وَالْمُرْتَجَعَات، |ثُمَّ الْأَدَوَاتُ وَالْمَصَارِيف. وَمِنْ كُلِّ مِئَةِ دِرْهَمٍ مِنَ الْمَبِيعَات، يَبْقَى لِلْمَتْجَرِ |وَاحِدٌ وَعِشْرُونَ دِرْهَمًا وَتِسْعُونَ سَنْتِيمًا.",
+    null,
+    "|هَامِشْ يُخْبِرُكَ أَيْنَ الْمُشْكِلَة، وَأَيْنَ تَبْحَث. |النَّقْد؟ رَاجِعِ الْمَخْزُونَ وَشَرِكَةَ التَّوْصِيل. |الْإِعْلَانَات؟ رَاجِعْ تَكْلِفَةَ كُلِّ طَلَب، وَالْإِعْلَانَاتِ الَّتِي لَمْ تَعُدْ تَجْذِبُ الزَّبَائِن. |التَّوْصِيل؟ رَاجِعْ تَأْكِيدَ الطَّلَبَاتِ وَالْمُرْتَجَعَات.",
+    "|الرِّبْحُ عَلَى الْوَرَق: نَحْوُ اثْنَيْنِ وَسَبْعِينَ أَلْفًا وَخَمْسِمِئَةِ دِرْهَم. |أَمَّا النَّقْدُ الَّذِي تَحَرَّكَ فِعْلًا: |نَاقِصُ أَرْبَعَةٍ وَخَمْسِينَ أَلْفًا! فِي شَهْرِ نُوَنْبِر، |اشْتَرَى الْمَتْجَرُ مَخْزُونًا كَبِيرًا. لَمْ يَتَغَيَّرِ الرِّبْحُ كَثِيرًا، |وَلَكِنَّ النَّقْدَ هَبَط.",
+    "اسْتِعْمَالُهُ سَهْل، فِي ثَلَاثِ خُطُوَات. |افْتَحِ الصَّفْحَة، بِلَا حِسَاب. |أَدْخِلْ أَرْقَامَ كُلِّ شَهْر، أَوْ جَرِّبِ الْمِثَال. |ثُمَّ اقْرَأِ التَّشْخِيصَ كُلَّ ثَلَاثَةِ أَشْهُر.",
+    null,
+    "أَرْقَامُكَ لَا تُغَادِرُ جِهَازَكَ أَبَدًا. |بِلَا حِسَاب. |بِلَا خَادِم. |بِلَا تَتَبُّع. |فَقَطِ احْفَظْ نُسْخَةً احْتِيَاطِيَّةً مِنْ حِينٍ إِلَى آخَر.",
+    "الْآنَ دَوْرُك! افْتَحْ هَامِشْ، وَجَرِّبِ الْمِثَالَ فِي دَقِيقَةٍ وَاحِدَة. |ثُمَّ أَدْخِلْ أَرْقَامَك، وَاكْتَشِفْ أَيْنَ تَذْهَبُ أَرْبَاحُك!"
+  ],
+  "arb-problem": [
+    "مَبِيعَاتُكَ جَيِّدَة… |وَفِي آخِرِ الشَّهْرِ لَا تَجِدُ الْمَال؟ |اكْتَشِفْ أَيْنَ تَذْهَبُ أَرْبَاحُك!",
+    "هَذَا مَتْجَر، عَلَى سَبِيلِ الْمِثَال. |مِنْ كُلِّ مِئَةِ دِرْهَمٍ مِنْ مَبِيعَاتِه: |نَحْوُ اثْنَيْنِ وَثَلَاثِينَ لِلْمُنْتَجَات. |أَرْبَعَةٌ وَعِشْرُونَ وَنِصْفٌ لِلْإِعْلَانَات. |أَحَدَ عَشَرَ لِلشَّحْنِ وَالْمُرْتَجَعَات. |وَأَحَدَ عَشَرَ لِلْأَدَوَاتِ وَالْمَصَارِيف. |كَمْ بَقِيَ؟ |وَاحِدٌ وَعِشْرُونَ دِرْهَمًا وَتِسْعُونَ سَنْتِيمًا!",
+    "وَحَتَّى |هَذَا الرِّبْحُ لَيْسَ الْمَالَ الَّذِي فِي جَيْبِك! فِي آخِرِ ثَلَاثَةِ أَشْهُر، |كَانَ الرِّبْحُ عَلَى الْوَرَقِ نَحْوَ اثْنَيْنِ وَسَبْعِينَ أَلْفًا وَخَمْسِمِئَةِ دِرْهَم. وَلَكِنَّ |النَّقْدَ نَقَصَ بِأَرْبَعَةٍ وَخَمْسِينَ أَلْفًا!",
+    "لِمَاذَا؟ |فِي شَهْرِ نُوَنْبِر، اشْتَرَى الْمَتْجَرُ |مَخْزُونًا كَبِيرًا. |وَأَنْتَ، أَيْنَ تَجَمَّدَتْ أَمْوَالُك؟ |فِي الْمَخْزُون؟ |فِي الْمُرْتَجَعَات؟ |أَمْ لَدَى شَرِكَةِ التَّوْصِيل؟",
+    "هَامِشْ يُرِيكَ ذَلِك. |أَجِبْ عَنْ خَمْسَةِ أَسْئِلَة، |وَيُخْبِرُكَ كَمْ يَبْقَى لَكَ مِنْ كُلِّ مِئَةِ دِرْهَم.",
+    "وَكُلَّ ثَلَاثَةِ أَشْهُر، يُرِيكَ |أَيُّ طَبَقَةٍ تَقَلَّصَتْ، |وَأَيْنَ تَبْحَث.",
+    "|مَجَّانِيّ! |بِلَا حِسَاب! |وَأَرْقَامُكَ لَا تُغَادِرُ جِهَازَكَ أَبَدًا. |افْتَحِ الرَّابِط، |وَاكْتَشِفْ أَيْنَ تَذْهَبُ أَرْبَاحُك!"
+  ],
+  "arb-reel": [
+    "اكْتَشِفْ أَيْنَ تَذْهَبُ أَرْبَاحُك! |مَبِيعَاتُكَ جَيِّدَة، |وَفِي آخِرِ الشَّهْرِ لَا تَجِدُ الْمَال؟ |هَذَا مَتْجَرٌ نَمُوذَجِيّ. |مِنْ كُلِّ مِئَةِ دِرْهَم: |نَحْوُ اثْنَيْنِ وَثَلَاثِينَ لِلْمُنْتَجَات. |أَرْبَعَةٌ وَعِشْرُونَ وَنِصْفٌ لِلْإِعْلَانَات. |أَحَدَ عَشَرَ لِلشَّحْنِ وَالْمُرْتَجَعَات. |وَأَحَدَ عَشَرَ لِلْمَصَارِيف. |كَمْ بَقِيَ؟ |وَاحِدٌ وَعِشْرُونَ دِرْهَمًا وَتِسْعُونَ سَنْتِيمًا! |وَأَنْتَ، كَمْ يَبْقَى لَك؟ |أَجِبْ عَنْ خَمْسَةِ أَسْئِلَة، |وَهَامِشْ يُخْبِرُك. |مَجَّانِيّ، وَبِلَا حِسَاب. |الرَّابِطُ فِي الْبَايُو!"
   ]
 }
