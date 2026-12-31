@@ -38,6 +38,9 @@ async def speak(text, voice, rate, out):
                         audio += part["data"]
                     else:
                         words.append((part["offset"] / 1e7, part["duration"] / 1e7, part["text"]))
+            # The service can stop early without an error: the last word must be there.
+            if not words or words[-1][2] not in text[-len(words[-1][2]) - 6:]:
+                raise ConnectionError("the voice stopped before the end")
             out.write_bytes(audio)
             return words
         except Exception as error:  # the free service drops a connection now and then
