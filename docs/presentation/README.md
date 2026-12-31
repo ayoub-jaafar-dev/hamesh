@@ -21,7 +21,9 @@ screenshots to refresh.
   node docs/presentation/render-video.cjs en docs/video/hamesh-presentation-english.mp4 --audio docs/presentation/voice/en --music docs/presentation/music/bed.mp3
   ```
 
-  The same for `fr` and `arb`, with the files `…-french.mp4` and `…-arabic.mp4`.
+  The same for `fr` and `arb`, with the files `…-french.mp4` and `…-arabic.mp4`. The three Standard
+  Arabic videos are not published yet: their layout and vowelled texts are ready, but the clips in
+  `voice/arb*` were judged badly pronounced and must be recorded again, with their moments in `cues.js`.
 
   Two more videos, in the four languages, use the same parts and numbers: `--video problem` starts with the
   problem (`video-problem.js`, 65 to 78 seconds), and `--video reel` is an Instagram reel (`video-reel.js`,
