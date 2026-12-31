@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Voice clips and their on-screen moments, for the texts of narration.json that carry "|" marks.
+"""English and French voice clips and their on-screen moments, for the texts of narration.json with "|" marks.
 
     pip install edge-tts
-    python3 docs/presentation/make-voice.py fr fr-problem fr-reel     (or any other set; none = all)
+    python3 docs/presentation/make-voice.py fr fr-problem fr-reel     (or another set of SETS; none = all)
     python3 docs/presentation/make-voice.py --missing                 (only the clips not made yet)
 
 Each "|" marks the word on which something appears on screen. The voice reports when it says each
@@ -17,7 +17,12 @@ import edge_tts
 
 HERE = pathlib.Path(__file__).parent
 DATA = json.loads((HERE / "narration.json").read_text())
-SETS = ["en-problem", "en-reel", "fr", "fr-problem", "fr-reel", "arb", "arb-problem", "arb-reel"]
+SETS = ["en-problem", "en-reel", "fr", "fr-problem", "fr-reel"]
+# Any other set is recorded elsewhere (Darija and Standard Arabic with Gemini, see README.md): this
+# script must never write over those clips or their moments in cues.js.
+NAMES = [a for a in sys.argv[1:] if a != "--missing"] or SETS
+if refused := [name for name in NAMES if name not in SETS]:
+    raise SystemExit(f"not made by this script: {', '.join(refused)}. Only: {', '.join(SETS)}")
 PAD = 0.05  # silence kept before the first word
 
 
@@ -99,16 +104,17 @@ async def main():
     file = HERE / "cues.js"
     old = json.loads(re.search(r"= (\{.*\});", file.read_text(), re.S).group(1)) if file.exists() else {}
     missing = "--missing" in sys.argv
-    for name in [a for a in sys.argv[1:] if a != "--missing"] or SETS:
+    for name in NAMES:
         old.setdefault(name, {})
         for i, text in enumerate(DATA[name], 1):
             if not text or (missing and str(i) in old[name]):
                 continue
             old[name][str(i)] = await clip(name, i, text)
             # Saved after every clip, so a lost connection loses nothing.
-            body = json.dumps({k: old[k] for k in SETS if k in old})
+            body = json.dumps(old)  # every set, also those this script does not make
             body = re.sub(r'("[a-z]+(?:-[a-z]+)?"): \{', r"\n  \1: {", body)
-            file.write_text("// Written by make-voice.py: seconds into each voice clip when a marked word is said.\n"
+            file.write_text("// Seconds into each voice clip when a marked word is said. Written by make-voice.py, except the\n"
+                            "// Standard Arabic sets (arb…): measured from the recorded voice; measure again if it is recorded again.\n"
                             f"export const CUES = {body[:-1]}\n}};\n")
 
 asyncio.run(main())

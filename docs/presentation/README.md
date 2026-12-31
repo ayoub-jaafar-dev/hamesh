@@ -21,12 +21,12 @@ screenshots to refresh.
   node docs/presentation/render-video.cjs en docs/video/hamesh-presentation-english.mp4 --audio docs/presentation/voice/en --music docs/presentation/music/bed.mp3
   ```
 
-  The same for `fr` and `arb`, with the files `…-french.mp4` and `…-arabic.mp4`. The three Standard
-  Arabic videos are not published yet: their layout and vowelled texts are ready, but the clips in
-  `voice/arb*` were judged badly pronounced and must be recorded again, with their moments in `cues.js`.
+  The same for `fr` and `arb`, with the files `…-french.mp4` and `…-arabic.mp4`. The Standard
+  Arabic reel is not made yet: its layout and vowelled text are ready, but the clip in `voice/arb-reel`
+  was judged badly pronounced and must be recorded again, with its moments in `cues.js`.
 
   Two more videos, in the four languages, use the same parts and numbers: `--video problem` starts with the
-  problem (`video-problem.js`, 65 to 78 seconds), and `--video reel` is an Instagram reel (`video-reel.js`,
+  problem (`video-problem.js`, 65 to 83 seconds), and `--video reel` is an Instagram reel (`video-reel.js`,
   under 30 seconds; Instagram buttons and texts cover the edges, so keep words inside its safe box).
 
   ```bash
@@ -50,7 +50,7 @@ sharp until the final encode.
 The narration is in [`narration.json`](narration.json), one text per scene; numbers are
 written out in words so text-to-speech reads them correctly.
 
-**French, Standard Arabic, and the two newer English videos** are made in one step. It writes the clips
+**French, and the two newer English videos** are made in one step. It writes the clips
 to `voice/<set>/` and the moments when things appear on screen to `cues.js`:
 
 ```bash
@@ -59,7 +59,8 @@ python3 docs/presentation/make-voice.py fr fr-problem fr-reel
 ```
 
 In their texts, `|` marks the word on which something appears. Change a text, run it again for that set,
-then render. The first English video and the Darija ones are older or recorded elsewhere, as follows.
+then render. It refuses any other set. The first English video, the Darija ones and the Standard Arabic
+ones are older or recorded elsewhere, as follows.
 
 1. Get one audio file per entry into `voice/<lang>/`, named `slide-01.<ext>` … `slide-12.<ext>`
    (mp3, wav, m4a… all fine). The voices and settings are in `_tts`.
@@ -91,8 +92,12 @@ then render. The first English video and the Darija ones are older or recorded e
      The answer holds a 24 kHz WAV in base64 (`steps[].content[].data`). Keep it unchanged and work on a copy.
    - Listen to all of it: numbers, missing words, the edges of each scene. Slow only the rushed phrases,
      by up to 15% (ffmpeg `atempo`, which keeps the pitch).
-   - Cut it at the long pauses, bring the clips to the same loudness with small gains (1.5 dB at most),
-     and save them as 160 kbit/s mp3.
+   - Cut it at the long pauses, never inside a word, bring the clips to the same loudness with small gains
+     (1.5 dB at most), and save them as 160 kbit/s mp3.
+
+   **Standard Arabic**, the same way, with the same voice and style: `arb` (same playing order) and
+   `arb-problem`. Remove the `|` marks before sending, and change no word or vowel mark: the texts are
+   approved. Then measure when each word after a `|` is said and write it in `cues.js` by hand.
 
 2. Render with `--audio`:
 
