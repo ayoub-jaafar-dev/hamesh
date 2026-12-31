@@ -121,7 +121,7 @@ whatever the browser prefers; the choice is stored in `hamesh:theme`).
 4. **My numbers**: month by month (month picker, one form with help under every field, that month's
    live result) or the full table. Autosave. Add the next or the previous month, change or delete a
    month (with undo). "See a full example" and "Start from zero" (confirm, then undo) at the top. "Copies and
-   files": JSON copy, CSV, open a file.
+   files": JSON copy, Excel file, open a file (JSON, Excel, CSV).
 5. Footer: privacy note, disclaimer (not accounting advice), open-source note.
 
 ## Quality bar

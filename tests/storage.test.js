@@ -1,8 +1,8 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {
-  STORAGE_KEY, defaultState, load, save, clear, exportJSON, importJSON, exportCSV, importCSV,
-  parseNumber, coerceNumber, normalizeState, ImportError, plainNumber,
+  STORAGE_KEY, defaultState, load, save, clear, exportJSON, importJSON, importCSV,
+  parseNumber, coerceNumber, normalizeState, ImportError,
 } from "../src/storage.js";
 import { FIELD_KEYS, emptyMonth } from "../src/calc.js";
 import { sampleMonths } from "../src/sample.js";
@@ -142,43 +142,7 @@ describe("parseNumber / coerceNumber (CSV number rule)", () => {
   });
 });
 
-describe("CSV import/export", () => {
-  test("header and rows", () => {
-    const m = { ...emptyMonth("2026-01"), revenue: 1000.5, ads: 0 };
-    const csv = exportCSV([m]);
-    const [header, row] = csv.trim().split("\n");
-    assert.equal(header, ["month", ...FIELD_KEYS].join(","));
-    assert.equal(row, "2026-01,1000.5,,0,,,,,,,,,");
-  });
-  test("empty months → header only", () => {
-    assert.equal(exportCSV([]).trim(), ["month", ...FIELD_KEYS].join(","));
-    assert.deepEqual(importCSV(exportCSV([])), []);
-  });
-  test("round trip with sample + nulls", () => {
-    const ms = sampleMonths();
-    ms[3].tax = null;
-    ms[5].revenue = null;
-    assert.deepEqual(importCSV(exportCSV(ms)), ms);
-  });
-  test("regression: tiny and huge values round-trip (no exponent notation in the CSV)", () => {
-    const m = emptyMonth("2026-01");
-    m.revenue = 1e21;
-    m.ads = 1e-7;
-    m.tax = 1.5e-10;
-    m.shipping = 123456789.125;
-    const csv = exportCSV([m]);
-    assert.ok(!/e/i.test(csv.split("\n")[1]), csv);
-    assert.deepEqual(importCSV(csv), [m]);
-  });
-  test("plainNumber spells out exponent forms exactly", () => {
-    for (const n of [0, 5, 12.5, 1e21, 1.25e22, 1e-7, 1.5e-10, 123456789.125, -2e-7, Number.MAX_SAFE_INTEGER * 1e10]) {
-      const s = plainNumber(n);
-      assert.ok(!/e/i.test(s), s);
-      assert.equal(Number(s), n);
-    }
-    assert.equal(plainNumber(1e21), "1000000000000000000000");
-    assert.equal(plainNumber(1e-7), "0.0000001");
-  });
+describe("CSV import", () => {
   test("semicolon separator, CRLF, spaces, thousands separators, BOM, header case", () => {
     const csv = "\uFEFFMonth ; Revenue ; ads\r\n 2026-02 ; 12 000 ; 1.500,50 \r\n2026-01;12,5;\r\n\r\n";
     const ms = importCSV(csv);

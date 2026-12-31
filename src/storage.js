@@ -1,4 +1,4 @@
-// Hamesh — persistence (localStorage) and import/export (JSON, CSV).
+// Hamesh — persistence (localStorage), JSON export, and import of JSON, CSV and Excel rows (xlsx.js).
 // Safe to import in Node: localStorage is only touched behind typeof guards.
 //
 // Errors thrown by importJSON / importCSV are `ImportError`s with a machine-readable `code`
@@ -25,7 +25,6 @@
 //                 several dots are grouping ("1.234.567" → 1234567)
 // Arabic digits and marks (٠-٩ ۰-۹ ٫ ٬ ،) are read as their Western equivalents.
 // Negative numbers are rejected (all fields are >= 0). Unknown columns are ignored.
-// exportCSV always writes plain numbers with "." decimals and no grouping, so it round-trips.
 // ----------------------------------------------------------------------------------------
 
 import { FIELD_KEYS, isMonthId, emptyMonth, sortMonths } from "./calc.js";
@@ -266,44 +265,6 @@ export function importJSON(text) {
   return state;
 }
 
-/**
- * A finite number as a plain decimal string, never in exponent notation
- * (String(1e21) is "1e+21" and String(1e-7) is "1e-7", which importCSV would reject).
- * Keeps every significant digit of String(n), so Number(plainNumber(n)) === n.
- */
-export function plainNumber(n) {
-  const s = String(n);
-  if (!/e/i.test(s)) return s;
-  const [mant, expText] = s.toLowerCase().split("e");
-  const negative = mant.startsWith("-");
-  const [int, frac = ""] = mant.replace(/^[-+]/, "").split(".");
-  const digits = int + frac;
-  const point = int.length + Number(expText);
-  let body;
-  if (point <= 0) body = `0.${"0".repeat(-point)}${digits}`;
-  else if (point >= digits.length) body = digits + "0".repeat(point - digits.length);
-  else body = `${digits.slice(0, point)}.${digits.slice(point)}`;
-  return (negative ? "-" : "") + body;
-}
-
-function csvCell(v) {
-  const s = v === null || v === undefined ? "" : String(v);
-  return /[",;\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
-/**
- * CSV with header `month,<FIELD_KEYS>`; null → empty cell; plain numbers with "." decimals.
- * Input is normalized first (like exportJSON), so every cell is a YYYY-MM id, a plain
- * non-negative number or empty: no cell can start with = + - @ (spreadsheet formula injection).
- */
-export function exportCSV(months) {
-  const lines = [["month", ...FIELD_KEYS].join(",")];
-  for (const m of normalizeState({ months: Array.isArray(months) ? months : [] }, false).months) {
-    lines.push([m.id, ...FIELD_KEYS.map((k) => (typeof m[k] === "number" && Number.isFinite(m[k]) ? plainNumber(m[k]) : null))].map(csvCell).join(","));
-  }
-  return lines.join("\n") + "\n";
-}
-
 /** Split CSV text into rows of cells (supports quotes, CRLF). Returns [{ cells, line }]. */
 function parseCSVRows(text, sep) {
   const rows = [];
@@ -346,29 +307,31 @@ function parseCSVRows(text, sep) {
 }
 
 /**
- * Parse a CSV of months (see the CSV number rule at the top of this file).
- * Header must contain a "month" column (case-insensitive); field columns may be in any order
- * and any subset; missing columns → null; unknown columns ignored.
+ * Rows of cells (CSV or Excel) → months. The first row is the header: a "month" column (required)
+ * and field columns, in any order and any subset; missing columns → null; unknown ones ignored.
+ * @param {{ cells: (string|number)[], line: number }[]} rows
+ * @param {Map<string, string>} [labels]  column titles in lower case → field key or "month"
  * @returns {import("./calc.js").Month[]} deduped (last wins), sorted ascending
  * @throws {ImportError} badHeader | badMonth | badCell | tooLarge
  */
-export function importCSV(text) {
-  const src = String(text ?? "").replace(/^\uFEFF/, "");
-  const firstLine = src.split(/\r?\n/).find((l) => l.trim() !== "") ?? "";
-  const sep = firstLine.includes(";") ? ";" : ",";
-  const rows = parseCSVRows(src, sep);
+export function importRows(rows, labels = new Map()) {
   if (rows.length === 0) throw new ImportError("badHeader", { reason: "empty" });
-  const header = rows[0].cells.map((h) => h.trim().toLowerCase());
+  const header = Array.from(rows[0].cells, (h) => {
+    const name = String(h ?? "").trim().toLowerCase();
+    return labels.get(name) ?? name;
+  });
+  // Titles saved in another encoding are unreadable: refuse the file instead of losing a column.
+  if (header.some((h) => h.includes("\ufffd"))) throw new ImportError("badHeader", { reason: "encoding" });
   const monthCol = header.indexOf("month");
   if (monthCol < 0) throw new ImportError("badHeader", { reason: "noMonth" });
   const colOf = {};
   for (const k of FIELD_KEYS) {
-    const idx = header.indexOf(k.toLowerCase());
+    const idx = header.findIndex((h) => h.toLowerCase() === k.toLowerCase());
     if (idx >= 0) colOf[k] = idx;
   }
   const months = [];
   for (const { cells, line } of rows.slice(1)) {
-    const id = (cells[monthCol] ?? "").trim();
+    const id = String(cells[monthCol] ?? "").trim();
     if (!isMonthId(id)) throw new ImportError("badMonth", { line, value: preview(id) });
     const m = emptyMonth(id);
     for (const k of FIELD_KEYS) {
@@ -381,4 +344,12 @@ export function importCSV(text) {
     months.push(m);
   }
   return checkMonthCount(finalizeMonths(months));
+}
+
+/** Parse a CSV of months (see the CSV number rule at the top of this file, and importRows). */
+export function importCSV(text, labels) {
+  const src = String(text ?? "").replace(/^\uFEFF/, "");
+  const firstLine = src.split(/\r?\n/).find((l) => l.trim() !== "") ?? "";
+  const sep = firstLine.includes(";") ? ";" : ",";
+  return importRows(parseCSVRows(src, sep), labels);
 }

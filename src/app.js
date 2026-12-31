@@ -5,9 +5,10 @@
 // are rebuilt only on structural changes, so typing never loses focus.
 
 import { FIELDS, FIELD_KEYS, emptyMonth, hasData, sortMonths, reportQuarters, nextMonthId, shiftMonth, monthIdOf, isMonthId } from "./calc.js";
-import { load, save, exportJSON, exportCSV, importJSON, importCSV, ImportError, MAX_MONTHS, MAX_IMPORT_BYTES, CURRENCY_CODES } from "./storage.js";
+import { load, save, exportJSON, importJSON, importCSV, importRows, ImportError, MAX_MONTHS, MAX_IMPORT_BYTES, CURRENCY_CODES } from "./storage.js";
+import { writeXlsx, readXlsx, isXlsx } from "./xlsx.js";
 import { sampleMonths } from "./sample.js";
-import { t, tHtml, setLang, getLang, LANGUAGES, monthLabel, esc } from "./i18n.js";
+import { t, tHtml, setLang, getLang, isArabic, LANGUAGES, columnTitles, columnLabels, monthLabel, esc } from "./i18n.js";
 import { formatNumber } from "./format.js";
 import { renderResult, periodOptions, hundredText, renderDiagnosis, renderWaterfall, renderQuarters, renderCash, quarterOptionLabel } from "./ui/report.js";
 import { buildGrid, parseCell, readCell, cleanTyped, cleanPasted, MAX_VALUE, rawValue, displayValue, cellId, GROUPS } from "./ui/grid.js";
@@ -171,7 +172,7 @@ function renderReport() {
   // Nothing to browse before the first numbers: the quick form is the whole page.
   showTabs(values || ui.view === "numbers");
   $('.tab[data-view="details"]').hidden = !has;
-  $$('[data-action="export-json"], [data-action="export-csv"]').forEach((b) => (b.closest("li").hidden = !values));
+  $$('[data-action="export-json"], [data-action="export-excel"]').forEach((b) => (b.closest("li").hidden = !values));
   $("#numbers-actions").hidden = !!ui.demo;
   $('[data-action="clear"]').hidden = !values;
   $("#leave-demo").textContent = t(ui.demo && anyValue(ui.demo) ? "demo.back" : "demo.leave");
@@ -667,8 +668,8 @@ function today() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
-function download(text, ext, type) {
-  const blob = new Blob([text], { type });
+function download(content, ext, type) {
+  const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -680,7 +681,12 @@ function download(text, ext, type) {
   showToast(t("toast.exported"));
 }
 const exportJson = () => download(exportJSON(state), "json", "application/json");
-const exportCsv = () => download("\uFEFF" + exportCSV(state.months), "csv", "text/csv;charset=utf-8");
+const exportExcel = () => download(writeXlsx({
+  sheet: t("app.name"),
+  rtl: isArabic(),
+  header: columnTitles(FIELD_KEYS),
+  rows: state.months.map((m) => ({ month: m.id, values: FIELD_KEYS.map((k) => m[k]) })),
+}), "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
 function importErrorText(err) {
   if (!(err instanceof ImportError)) return t("err.format");
@@ -709,9 +715,9 @@ async function importFile(file) {
     showToast(t("toast.importError", { reason: t("err.tooLarge", { max: MAX_MONTHS }) }), { sticky: true });
     return;
   }
-  let text;
+  let bytes;
   try {
-    text = await file.text();
+    bytes = new Uint8Array(await file.arrayBuffer());
   } catch {
     showToast(t("toast.importError", { reason: t("err.format") }), { sticky: true });
     return;
@@ -719,14 +725,16 @@ async function importFile(file) {
   let months;
   let currency = null;
   try {
-    const trimmed = text.replace(/^\uFEFF/, "").trimStart();
-    const isJson = /\.json$/i.test(file.name) || trimmed.startsWith("{") || trimmed.startsWith("[");
-    if (isJson) {
+    const labels = columnLabels(FIELD_KEYS);
+    const text = isXlsx(bytes) ? null : new TextDecoder().decode(bytes);
+    if (text === null) {
+      months = importRows(await readXlsx(bytes), labels);
+    } else if (/\.json$/i.test(file.name) || /^\s*[{[]/.test(text)) {
       const st = importJSON(text);
       months = st.months;
       if (/"currency"\s*:/.test(text)) currency = st.currency;
     } else {
-      months = importCSV(text);
+      months = importCSV(text, labels);
     }
     if (!months.length) throw new ImportError("noMonths");
   } catch (err) {
@@ -981,7 +989,7 @@ function bindEvents() {
       case "show-result": return setView("result", { push: true });
       case "import": return $("#file-input").click();
       case "export-json": return exportJson();
-      case "export-csv": return exportCsv();
+      case "export-excel": return exportExcel();
       case "clear": return clearAll();
       case "add-month": return addMonth();
       case "rename": return startRename(el.dataset.month);
