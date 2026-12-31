@@ -1,7 +1,7 @@
 # Hamesh presentation deck
 
 The animation behind the presentation videos in [`../video/`](../video/), in Darija (`?lang=ar`,
-default) and English (`?lang=en`): 9 scenes, under 2 minutes. Numbers come from the app's example data
+default), Standard Arabic (`arb`), French (`fr`) and English (`en`): 9 scenes, about 2 minutes. Numbers come from the app's example data
 (`src/sample.js`) through its own calculations, and the form, result and diagnosis on screen are the
 app's real components with its real stylesheet. After a design change, render again; there are no
 screenshots to refresh.
@@ -21,9 +21,11 @@ screenshots to refresh.
   node docs/presentation/render-video.cjs en docs/video/hamesh-presentation-english.mp4 --audio docs/presentation/voice/en --music docs/presentation/music/bed.mp3
   ```
 
-  Two more videos, in Darija only, use the same parts and numbers: `--video problem` starts with the
-  problem (`video-problem.js`, 65 seconds), and `--video reel` is an Instagram reel (`video-reel.js`,
-  29.5 seconds; Instagram buttons and texts cover the edges, so keep words inside its safe box).
+  The same for `fr` and `arb`, with the files `…-french.mp4` and `…-arabic.mp4`.
+
+  Two more videos, in the four languages, use the same parts and numbers: `--video problem` starts with the
+  problem (`video-problem.js`, 65 to 78 seconds), and `--video reel` is an Instagram reel (`video-reel.js`,
+  under 30 seconds; Instagram buttons and texts cover the edges, so keep words inside its safe box).
 
   ```bash
   node docs/presentation/render-video.cjs ar docs/video/hamesh-problem-first-darija.mp4 --video problem --audio docs/presentation/voice/ar-problem --music docs/presentation/music/bed.mp3
@@ -33,6 +35,9 @@ screenshots to refresh.
   node docs/presentation/render-video.cjs ar docs/video/hamesh-reel-darija.mp4 --video reel --audio docs/presentation/voice/ar-reel --music docs/presentation/music/bed.mp3
   ```
 
+  For another language, change `ar` and the clips' folder: `… en docs/video/hamesh-reel-english.mp4
+  --video reel --audio docs/presentation/voice/en-reel …`.
+
   To watch them live, add `&video=problem` or `&video=reel` to the address above.
 
 The videos are 2560×1440 (the reel 1080×1920) at 60 frames per second, H.264. Frames are captured as PNG, so text stays
@@ -40,8 +45,19 @@ sharp until the final encode.
 
 ## Voice-over
 
-The narration is in [`narration.json`](narration.json) (`en` and `ar`; numbers are
-written out in words so text-to-speech reads them correctly).
+The narration is in [`narration.json`](narration.json), one text per scene; numbers are
+written out in words so text-to-speech reads them correctly.
+
+**French, Standard Arabic, and the two newer English videos** are made in one step. It writes the clips
+to `voice/<set>/` and the moments when things appear on screen to `cues.js`:
+
+```bash
+pip install edge-tts
+python3 docs/presentation/make-voice.py fr fr-problem fr-reel
+```
+
+In their texts, `|` marks the word on which something appears. Change a text, run it again for that set,
+then render. The first English video and the Darija ones are older or recorded elsewhere, as follows.
 
 1. Get one audio file per entry into `voice/<lang>/`, named `slide-01.<ext>` … `slide-12.<ext>`
    (mp3, wav, m4a… all fine). The voices and settings are in `_tts`.
@@ -86,9 +102,9 @@ Each scene lasts as long as its audio plus a short pause, and the whole track is
 scene without an audio file stays silent. Entries 4, 6 and 10 have audio but no scene: the video was cut
 to the essentials. If you record a clip again, update its moments in `C`.
 
-The texts of the two other Darija videos are in `ar-problem` and `ar-reel`, and their clips in
-`voice/ar-problem/` and `voice/ar-reel/`; their moments are in `video-problem.js` (`CUES`) and
-`video-reel.js` (`PHRASES`). In both, 21.9 appears only when the voice says it: before that the screen
+The Darija texts of the two other videos are in `ar-problem` and `ar-reel`, and their clips in
+`voice/ar-problem/` and `voice/ar-reel/`; their moments are in `video-problem.js` (`DARIJA_CUES`) and
+`video-reel.js` (`DARIJA`). In both, 21.9 appears only when the voice says it: before that the screen
 shows "؟".
 
 ## Background music
