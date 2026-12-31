@@ -57,7 +57,7 @@ const SCALE = video === 'reel' ? 1 : 4 / 3; // 1920×1080 stage → 2560×1440 v
 const VIEW = { viewport: SIZE, deviceScaleFactor: 1 }; // enlarged by the capture itself, which redraws text at full size
 const TAIL = 0.6; // pause after the voice before the next scene
 if (!out) {
-  console.error('usage: render-video.cjs <ar|en> <out.mp4> [preview] [--audio <dir>] [--music <file>] [--music-lufs <n>] [--video problem|reel] [--jobs <n>] [--remix]');
+  console.error('usage: render-video.cjs <ar|arb|fr|en> <out.mp4> [preview] [--audio <dir>] [--music <file>] [--music-lufs <n>] [--video problem|reel] [--jobs <n>] [--remix]');
   process.exit(1);
 }
 

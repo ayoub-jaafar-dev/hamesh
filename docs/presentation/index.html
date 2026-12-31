@@ -37,6 +37,7 @@ body { position: relative; line-height: 1.5; }
 .spot { background: var(--surface); border-radius: 36px; padding: 48px 48px 44px; }
 .spot svg { inline-size: 120px; block-size: 120px; fill: none; stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .spot h3 { font-size: 46px; font-weight: 600; margin-block-start: 26px; line-height: 1.4; }
+[lang="fr"] .spot h3 { font-size: 38px; white-space: nowrap; line-height: 1.7; }
 .spot p { font-size: 32px; color: var(--muted); line-height: 1.5; }
 
 .grow { bottom: 0; block-size: 520px; display: flex; align-items: flex-end; gap: 18px; }
@@ -129,6 +130,12 @@ body { position: relative; line-height: 1.5; }
 .rform .money-in { margin-block-start: 4px; }
 .rres .start-side { position: static; }
 .rres .sheet { margin: 0; padding: 22px; }
+/* Latin text: the column on the left, its labels on the right */
+[dir="ltr"][data-video="reel"] p.extag.box { left: 70px; right: auto; font-size: 36px; }
+[dir="ltr"] .vp, [dir="ltr"] .vn { right: auto; left: 0; }
+[dir="ltr"] .vl { left: auto; right: 0; inline-size: 400px; }
+[dir="ltr"] .vl span { font-size: 40px; white-space: nowrap; }
+[dir="ltr"] .cap span { font-size: 48px; }
 [data-video="reel"] .credit { inset-inline-start: auto; left: 70px; right: 150px; top: 1410px; bottom: auto; font-size: 24px; line-height: 1.5; text-align: center; }
 </style>
 </head>
