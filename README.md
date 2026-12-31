@@ -23,7 +23,10 @@ A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers f
 <table>
 <tr>
 <td align="center"><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-presentation-darija.mp4"><img src="docs/screenshots/video-darija.jpg" alt="الفيديو بالدارجة" width="420"></a><br><b>بالدارجة</b><br><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-problem-first-darija.mp4">فيديو قصير: فين كيمشيو الأرباح ديالك؟</a></td>
-<td align="center"><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-presentation-english.mp4"><img src="docs/screenshots/video-english.jpg" alt="Video in English" width="420"></a><br><b>In English</b></td>
+<td align="center"><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-presentation-english.mp4"><img src="docs/screenshots/video-english.jpg" alt="Video in English" width="420"></a><br><b>In English</b><br><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-problem-first-english.mp4">Short video: where does your profit go?</a></td>
+</tr>
+<tr>
+<td align="center" colspan="2"><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-presentation-french.mp4"><img src="docs/screenshots/video-french.jpg" alt="Vidéo en français" width="420"></a><br><b>En français</b><br><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-problem-first-french.mp4">Vidéo courte : où part votre bénéfice ?</a></td>
 </tr>
 </table>
 
