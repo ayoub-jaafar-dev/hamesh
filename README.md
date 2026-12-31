@@ -13,7 +13,7 @@ A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers f
 <img src="https://img.shields.io/badge/license-MIT-1C7348" alt="MIT license">
 <img src="https://img.shields.io/badge/runs-100%25%20in%20your%20browser-2E3A9E" alt="Runs 100% in your browser">
 <img src="https://img.shields.io/badge/account-none%20needed-2E3A9E" alt="No account needed">
-<img src="https://img.shields.io/badge/languages-Darija%20%7C%20English-5D69C2" alt="Darija and English">
+<img src="https://img.shields.io/badge/languages-Darija%20%7C%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9%20%7C%20Fran%C3%A7ais%20%7C%20English-5D69C2" alt="Darija, Standard Arabic, French and English">
 <a href="https://github.com/ayoub-jaafar-dev/hamesh/actions/workflows/pages.yml"><img src="https://github.com/ayoub-jaafar-dev/hamesh/actions/workflows/pages.yml/badge.svg" alt="Tests and deploy"></a>
 
 <a href="https://ayoub-jaafar-dev.github.io/hamesh/"><img src="docs/screenshots/desktop-ar.png" alt="هامش: من كل 100 درهم كتبيع، شحال كيبقى ليك" width="880"></a>
@@ -74,7 +74,7 @@ A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers f
 | المارج طبقة بطبقة، بالدرهم وبالنسبة | ماشي محاسب، وماشي استشارة ديال الضرائب |
 | مقارنة الأرباع بالنقط (أخضر = مزيان، حمر = خايب) | ما مربوطش مع Shopify ولا YouCan: كتدخل الأرقام بيدك |
 | الكاش فلو حدا الربح فالورق، ونسبة التحصيل | ما كيبدلش العملات (MAD، USD، EUR غير للعرض) |
-| تشخيص بالدارجة ولا بالإنجليزية، مع فين تقلب | ما كيسنكرونيزيش بين الأجهزة: خاصك تصدر وتستورد |
+| تشخيص بالدارجة، العربية الفصحى، الفرنسية ولا الإنجليزية، مع فين تقلب | ما كيسنكرونيزيش بين الأجهزة: خاصك تصدر وتستورد |
 | نسخة احتياطية JSON و CSV (إكسيل، Google Sheets) | ما كيصلحش الأرقام الغالطين: النتيجة على قد الأرقام اللي دخلتي |
 | بلا حساب، بلا تسجيل، بلا إشهار، مجاني | ما كيعطيكش نصائح باش تخلص ضرائب قل |
 
@@ -343,7 +343,7 @@ It is built on three rules:
 | Your margin layer by layer, in money and % | Replace an accountant or give tax advice |
 | Quarter comparison in points (green = better, red = worse) | Connect to Shopify or YouCan: you type the numbers |
 | Cash flow next to profit on paper, and the collection rate | Convert currencies (MAD, USD, EUR are display only) |
-| A diagnosis in Darija or English, with where to look | Sync between devices: you export and import |
+| A diagnosis in Darija, Standard Arabic, French or English, with where to look | Sync between devices: you export and import |
 | JSON and CSV backups (Excel, Google Sheets) | Fix wrong numbers: the result is only as good as what you enter |
 | No account, no sign-up, no ads, free | Give tips to pay less tax |
 
@@ -604,7 +604,8 @@ src/app.js            state, rendering, events
 src/ui/               report sections, month form, data table, toasts and dialogs
 src/theme.js          applies the saved light/dark choice before first paint
 src/fonts/            Readex Pro (SIL Open Font License), Arabic and Latin
-src/i18n.js           every UI string, Darija and English
+src/i18n.js           UI strings in Darija and English, and the list of languages
+src/lang/             UI strings in French (fr.js) and Standard Arabic (arb.js)
 src/calc.js           calculation engine (pure functions)
 src/format.js         number, money and percentage formatting
 src/storage.js        localStorage, JSON and CSV import/export (validated)

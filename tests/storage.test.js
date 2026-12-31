@@ -49,7 +49,7 @@ describe("localStorage", () => {
   });
   test("partially corrupt: bad months dropped, bad values nulled, bad lang/currency defaulted", () => {
     const s = new MemoryStorage();
-    s.setItem(STORAGE_KEY, JSON.stringify({ version: 1, lang: "fr", currency: "GBP", months: [{ id: "2026-01", revenue: "abc", ads: -5, tools: 10 }, { id: "bad" }, 7] }));
+    s.setItem(STORAGE_KEY, JSON.stringify({ version: 1, lang: "xx", currency: "GBP", months: [{ id: "2026-01", revenue: "abc", ads: -5, tools: 10 }, { id: "bad" }, 7] }));
     const st = load(s);
     assert.equal(st.lang, "ar");
     assert.equal(st.currency, "MAD");

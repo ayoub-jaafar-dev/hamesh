@@ -1,4 +1,5 @@
-// Hamesh — every user-facing string, in Darija (Arabic script) and English.
+// Hamesh — every user-facing string: Darija (Arabic script) and English here, French and
+// Standard Arabic in src/lang/.
 // Source: DESIGN.md §6 (microcopy). Keys marked "added" are UI strings DESIGN.md implies
 // (aria labels, print header, extra import errors) but does not spell out.
 //
@@ -7,7 +8,21 @@
 //                     pre-escaped HTML such as <bdi class="num">…</bdi>). In Arabic, Latin
 //                     acronyms (CPA, ROAS, COD, JSON…) are wrapped in <bdi lang="en">.
 
+import { setNumberStyle } from "./format.js";
+import arb from "./lang/arb.js";
+import fr from "./lang/fr.js";
+
+/** The languages, in the order of the menu. tag: the page's lang attribute. */
+export const LANGUAGES = Object.freeze({
+  ar: { name: "الدارجة", tag: "ar-MA", dir: "rtl" },
+  arb: { name: "العربية", tag: "ar", dir: "rtl" },
+  fr: { name: "Français", tag: "fr", dir: "ltr" },
+  en: { name: "English", tag: "en", dir: "ltr" },
+});
+
 export const STRINGS = {
+  arb,
+  fr,
   ar: {
     "nav.result": "النتيجة",
     "nav.details": "التفاصيل",
@@ -81,6 +96,7 @@ export const STRINGS = {
     "app.name": "هامش",
     "app.promise": "شحال كيبقى ليك بصح من كل 100 درهم كتبيع.",
     "header.currency": "العملة",
+    "header.language": "اللغة",
     "nav.label": "الأقسام",
     "nav.numbers": "الأرقام ديالي",
     skip: "دوز للمحتوى",
@@ -341,6 +357,7 @@ export const STRINGS = {
     "app.name": "Hamesh",
     "app.promise": "What you really keep out of every 100 you sell.",
     "header.currency": "Currency",
+    "header.language": "Language",
     "nav.label": "Sections",
     "nav.numbers": "My numbers",
     skip: "Skip to content",
@@ -530,14 +547,20 @@ export const STRINGS = {
 
 let current = "ar";
 
-/** Set the active language ("ar" | "en"). */
+/** Set the active language (a key of LANGUAGES), and how numbers are written with it. */
 export function setLang(lang) {
-  current = STRINGS[lang] ? lang : "ar";
+  current = Object.hasOwn(LANGUAGES, lang) ? lang : "ar";
+  setNumberStyle(current);
 }
 
 /** Active language. */
 export function getLang() {
   return current;
+}
+
+/** True for Darija and Standard Arabic. */
+export function isArabic(lang = current) {
+  return LANGUAGES[lang]?.dir === "rtl";
 }
 
 function lookup(key, lang = current) {
@@ -569,7 +592,7 @@ export function tHtml(key, vars = {}, lang = current) {
   const keys = [];
   // Protect placeholders (as numeric tokens) so Latin-isolation never touches them.
   let s = esc(lookup(key, lang)).replace(/\{(\w+)\}/g, (m, k) => `\u0001${keys.push(k) - 1}\u0002`);
-  if (lang === "ar") s = isolateLatin(s);
+  if (isArabic(lang)) s = isolateLatin(s);
   return s.replace(/\u0001(\d+)\u0002/g, (m, i) => {
     const k = keys[Number(i)];
     return k in vars ? String(vars[k]) : `{${k}}`;
