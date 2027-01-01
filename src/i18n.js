@@ -95,7 +95,7 @@ export const STRINGS = {
     "month.addPrev": "كمل: زيد {month}",
     "month.result": "شوف النتيجة",
     "app.name": "هامش",
-    "app.promise": "شحال كيبقى ليك بصح من كل 100 درهم كتبيع.",
+    "app.promise": "شحال كيبقى ليك بصح من كل {hundred} كتبيع.",
     "header.currency": "العملة",
     "header.language": "اللغة",
     "nav.label": "الأقسام",
@@ -145,7 +145,6 @@ export const STRINGS = {
     "wf.reading": "على كل {hundred} كتبيع، كيبقاو ليك {net}. أكبر حاجة كتاكل المارج هي {line} ({pct}).",
     "wf.readingLoss": "على كل {hundred} كتبيع، كتخسر {net}. أكبر حاجة كتاكل المارج هي {line} ({pct}).",
     "wf.noRevenue": "زيد الشيفر دافير ديال هاد الربع باش يبان ليك المارج طبقة بطبقة.",
-    "wf.hundredMAD": "100 درهم", "wf.dirham": "درهم", // DESIGN.md note under wf.reading (ar + MAD only)
     "wf.rowLabel": "{layer}: {amount}، {pct} من الشيفر دافير", // added
     "wf.tableCaption": "المارج طبقة بطبقة ديال {quarter}", // added
     "wf.amount": "المبلغ", // added
@@ -188,7 +187,7 @@ export const STRINGS = {
     "hint.noRevenue": "تأكد واش دخلتي الشيفر دافير ديال كل شهر (المبيعات ديال الكوموندات اللي توصلات). إلا كان بصح 0، شوف علاش المصاريف خدامة بلا مبيعات.",
 
     "wf.title": "المارج طبقة بطبقة",
-    "wf.subtitle": "منين كيمشي كل درهم من الشيفر دافير.",
+    "wf.subtitle": "منين كيمشي كل {unit} من الشيفر دافير.",
     "wf.period": "الربع",
     "q.title": "شنو تبدل كل 3 شهور",
     "q.subtitle": "شحال كيبقى ليك من المبيعات مور كل مصروف، وشحال كياكل كل مصروف.",
@@ -235,6 +234,22 @@ export const STRINGS = {
     "cur.MAD": "الدرهم (DH)", // added
     "cur.USD": "الدولار ($)", // added
     "cur.EUR": "الأورو (€)", // added
+    "cur.SAR": "الريال السعودي (SAR)",
+    "cur.AED": "الدرهم الإماراتي (AED)",
+    "cur.QAR": "الريال القطري (QAR)",
+    "cur.KWD": "الدينار الكويتي (KWD)",
+    "cur.BHD": "الدينار البحريني (BHD)",
+    "cur.OMR": "الريال العُماني (OMR)",
+    "menu.MAD": "درهم مغربي",
+    "menu.USD": "دولار أمريكي",
+    "menu.EUR": "أورو",
+    "menu.SAR": "ريال سعودي",
+    "menu.AED": "درهم إماراتي",
+    "menu.QAR": "ريال قطري",
+    "menu.KWD": "دينار كويتي",
+    "menu.BHD": "دينار بحريني",
+    "menu.OMR": "ريال عُماني",
+    "toast.currency": "تبدلات غير العملة. الأرقام ديالك بقاو كيفما هوما، بلا تحويل.",
 
     "btn.example": "شوف مثال كامل",
     "btn.import": "حل ملف",
@@ -496,6 +511,22 @@ export const STRINGS = {
     "cur.MAD": "dirhams (DH)",
     "cur.USD": "dollars ($)",
     "cur.EUR": "euros (€)",
+    "cur.SAR": "Saudi riyals (SAR)",
+    "cur.AED": "UAE dirhams (AED)",
+    "cur.QAR": "Qatari riyals (QAR)",
+    "cur.KWD": "Kuwaiti dinars (KWD)",
+    "cur.BHD": "Bahraini dinars (BHD)",
+    "cur.OMR": "Omani rials (OMR)",
+    "menu.MAD": "Moroccan dirham",
+    "menu.USD": "US dollar",
+    "menu.EUR": "euro",
+    "menu.SAR": "Saudi riyal",
+    "menu.AED": "UAE dirham",
+    "menu.QAR": "Qatari riyal",
+    "menu.KWD": "Kuwaiti dinar",
+    "menu.BHD": "Bahraini dinar",
+    "menu.OMR": "Omani rial",
+    "toast.currency": "Only the currency changed. Your numbers stay the same, with no conversion.",
 
     "btn.example": "See a full example",
     "btn.import": "Open a file",

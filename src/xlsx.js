@@ -26,15 +26,16 @@ function columnName(i) {
 }
 
 // Cell styles, by index in styles.xml below.
-const STYLE = { header: 1, month: 2, whole: 3, decimals: 4 };
+const STYLE = { header: 1, month: 2, whole: 3, decimals: 4, thousandths: 5 };
 
 /**
- * @param {{ sheet: string, rtl: boolean, header: string[], rows: { month: string, values: (number|null)[] }[] }} table
- *   month: "YYYY-MM"
+ * @param {{ sheet: string, rtl: boolean, header: string[], decimals?: number, rows: { month: string, values: (number|null)[] }[] }} table
+ *   month: "YYYY-MM"; decimals: how many Excel shows, 2 or 3 (a CSV saved from Excel keeps only those)
  * @returns {Uint8Array}
  */
-export function writeXlsx({ sheet, rtl, header, rows }) {
+export function writeXlsx({ sheet, rtl, header, rows, decimals = 2 }) {
   const head = header.map((h, i) => `<c r="${columnName(i)}1" s="${STYLE.header}" t="s"><v>${i}</v></c>`).join("");
+  const fraction = decimals === 3 ? STYLE.thousandths : STYLE.decimals;
   const body = rows.map((row, r) => {
     const line = r + 2;
     const [y, m] = row.month.split("-").map(Number);
@@ -42,7 +43,7 @@ export function writeXlsx({ sheet, rtl, header, rows }) {
     const first = y > 1900
       ? `<c r="A${line}" s="${STYLE.month}"><v>${(Date.UTC(y, m - 1, 1) - EPOCH) / DAY}</v></c>`
       : `<c r="A${line}" t="inlineStr"><is><t>${xml(row.month)}</t></is></c>`;
-    const rest = row.values.map((v, i) => (v === null ? "" : `<c r="${columnName(i + 1)}${line}" s="${Number.isInteger(v) ? STYLE.whole : STYLE.decimals}"><v>${v}</v></c>`)).join("");
+    const rest = row.values.map((v, i) => (v === null ? "" : `<c r="${columnName(i + 1)}${line}" s="${Number.isInteger(v) ? STYLE.whole : fraction}"><v>${v}</v></c>`)).join("");
     return `<row r="${line}">${first}${rest}</row>`;
   }).join("");
   const widths = header.map((h, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(12, h.length + 3)}" customWidth="1"/>`).join("");
@@ -55,7 +56,7 @@ export function writeXlsx({ sheet, rtl, header, rows }) {
     "_rels/.rels": `${top}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
     "xl/workbook.xml": `${top}<workbook ${main} xmlns:r="${rel}"><sheets><sheet name="${xml(sheet)}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
     "xl/_rels/workbook.xml.rels": `${top}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/><Relationship Id="rId3" Type="${rel}/sharedStrings" Target="sharedStrings.xml"/></Relationships>`,
-    "xl/styles.xml": `${top}<styleSheet ${main}><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy\\-mm"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+    "xl/styles.xml": `${top}<styleSheet ${main}><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy\\-mm"/><numFmt numFmtId="165" formatCode="#,##0.000"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
     "xl/sharedStrings.xml": `${top}<sst ${main} count="${header.length}" uniqueCount="${header.length}">${header.map((h) => `<si><t>${xml(h)}</t></si>`).join("")}</sst>`,
     "xl/worksheets/sheet1.xml": `${top}<worksheet ${main}><sheetViews><sheetView workbookViewId="0"${rtl ? ' rightToLeft="1"' : ""}><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>${widths}</cols><sheetData><row r="1">${head}</row>${body}</sheetData></worksheet>`,
   });

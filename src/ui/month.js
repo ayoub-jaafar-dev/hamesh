@@ -17,7 +17,7 @@ function moneyInput(currency, attrs) {
   const c = CURRENCIES[currency];
   const unit = `<span class="unit-tag" aria-hidden="true">${esc(c.symbol)}</span>`;
   const input = `<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false" ${attrs}>`;
-  return `<span class="money-in">${symbolFirst(currency) ? unit + input : input + unit}</span>`;
+  return `<span class="money-in${c.symbol.length > 2 ? " is-code" : ""}">${symbolFirst(currency) ? unit + input : input + unit}</span>`;
 }
 
 /** Where the message about one input shows: right under it, not at the end of the page. */
@@ -25,10 +25,14 @@ const errorSlot = (inputId) => `<p class="field-err" id="err-${inputId}" aria-li
 
 // ---------- First visit ----------
 export function buildQuickForm({ currency, monthId, monthIds, values, example }) {
+  const shown = (text) => {
+    const v = parseCell(text, undefined, currency);
+    return v === undefined ? text : displayValue(v, currency);
+  };
   const rows = QUICK_FIELDS.map((k) => `<div class="q-row">
       <label for="quick-${k}">${esc(t(`quick.${k}`))}</label>
       <p class="q-help" id="quick-${k}-h">${esc(t(`quick.${k}.h`))}</p>
-      ${moneyInput(currency, `id="quick-${k}" class="quick-in" data-field="${k}" placeholder="${esc(displayValue(example[k]))}" value="${esc(parseCell(values[k]) === undefined ? values[k] : displayValue(parseCell(values[k])))}" aria-describedby="quick-${k}-h err-quick-${k}"`)}
+      ${moneyInput(currency, `id="quick-${k}" class="quick-in" data-field="${k}" placeholder="${esc(displayValue(example[k], currency))}" value="${esc(shown(values[k]))}" aria-describedby="quick-${k}-h err-quick-${k}"`)}
       ${errorSlot(`quick-${k}`)}
     </div>`).join("");
   return `<div class="q-row q-month"><label for="quick-month">${esc(t("quick.month"))}</label>
@@ -71,7 +75,7 @@ export function buildMonthForm({ month, currency, invalid, codOpen, prevId }) {
   const field = (f) => {
     const id = cellId(month.id, f.key);
     const bad = invalid.get(id);
-    const attrs = `class="cell fin" id="${id}" placeholder="0" value="${esc(bad !== undefined ? bad : displayValue(month[f.key]))}" data-month="${month.id}" data-field="${f.key}" aria-describedby="help-${f.key} err-${id}"${bad !== undefined ? ' aria-invalid="true"' : ""}`;
+    const attrs = `class="cell fin" id="${id}" placeholder="0" value="${esc(bad !== undefined ? bad : displayValue(month[f.key], currency))}" data-month="${month.id}" data-field="${f.key}" aria-describedby="help-${f.key} err-${id}"${bad !== undefined ? ' aria-invalid="true"' : ""}`;
     const input = f.group === "funnel"
       ? `<span class="money-in"><input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" ${attrs}></span>`
       : moneyInput(currency, attrs);

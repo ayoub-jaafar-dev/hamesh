@@ -7,14 +7,29 @@ export const DASH = "—";
 export const MINUS = "\u2212";
 
 /**
- * Currency display symbols (DESIGN.md §2): MAD → "12,500 DH", USD → "$12,500", EUR → "12,500 €".
- * French puts every symbol after the amount: "12 500 $".
+ * The currencies, in the order of the menu. Everything reads this list: the menu, the saved data,
+ * the imports, and what may be written next to a number (storage.js).
+ *   symbol   shown with amounts (DESIGN.md §2): "12,500 DH", "$12,500", "12,500 €", "12,500 SAR".
+ *            French puts every symbol after the amount: "12 500 $". The Gulf currencies show their
+ *            code: many phones have no glyph for the riyal sign.
+ *   word     its name in Arabic sentences ("100 ريال"). With sign: true they keep the symbol.
+ *   decimals the most an amount can have: fils and baisa are thousandths.
+ *   also     other ways it is written next to a number. Display never uses them.
  */
 export const CURRENCIES = Object.freeze({
-  MAD: { symbol: "DH", prefix: false },
-  USD: { symbol: "$", prefix: true },
-  EUR: { symbol: "€", prefix: false },
+  MAD: { symbol: "DH", prefix: false, word: "درهم", decimals: 2, also: ["DHS"] },
+  USD: { symbol: "$", prefix: true, sign: true, word: "دولار", decimals: 2 },
+  EUR: { symbol: "€", prefix: false, sign: true, word: "أورو", decimals: 2 },
+  SAR: { symbol: "SAR", prefix: false, word: "ريال", decimals: 2, also: ["ر.س"] },
+  AED: { symbol: "AED", prefix: false, word: "درهم", decimals: 2, also: ["د.إ"] },
+  QAR: { symbol: "QAR", prefix: false, word: "ريال", decimals: 2, also: ["ر.ق"] },
+  KWD: { symbol: "KWD", prefix: false, word: "دينار", decimals: 3, also: ["د.ك"] },
+  BHD: { symbol: "BHD", prefix: false, word: "دينار", decimals: 3, also: ["د.ب"] },
+  OMR: { symbol: "OMR", prefix: false, word: "ريال", decimals: 3, also: ["ر.ع"] },
 });
+
+/** The word Arabic sentences use instead of the symbol, or null when they keep it ($ and €). */
+export const arabicWord = (currency) => (CURRENCIES[currency].sign ? null : CURRENCIES[currency].word);
 
 /**
  * How numbers are written. French reads "12,500" as twelve and a half, so it gets "12 500" and
@@ -78,7 +93,7 @@ export function formatNumber(value, decimals = 0) {
  *   formatMoney(-50, "EUR", "en")    → "−50 €"      formatMoney(1234, "USD", "fr") → "1 234 $"
  * In RTL text, wrap the result in an element with dir="ltr" (or <bdi>) so the minus stays left.
  * @param {number|null} value
- * @param {"MAD"|"USD"|"EUR"} [currency="MAD"]
+ * @param {string} [currency="MAD"]  a key of CURRENCIES
  * @param {"ar"|"arb"|"fr"|"en"} [lang]  default: the active language
  * @param {{ decimals?: number }} [opts]  decimals defaults to 0 (whole units)
  */

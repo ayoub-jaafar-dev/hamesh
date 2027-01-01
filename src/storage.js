@@ -15,7 +15,8 @@
 // Separator: ";" if the header line contains ";" , otherwise ",". Cells may be "quoted"
 // (RFC 4180 style, "" = literal quote). An empty cell (after trimming) → null.
 // A number cell may contain spaces (incl. no-break spaces) as thousands separators, and an
-// optional currency word/symbol (MAD, DH, $, €) which are stripped. Then:
+// optional currency before or after it (any way of writing one in CURRENCIES, format.js: "MAD",
+// "DH", "$", "SAR", "ريال", "ر.س"…) which is stripped. Then:
 //   - both "." and "," present → the LAST of them is the decimal mark, the other is grouping
 //        "12,000.50" → 12000.5     "12.000,50" → 12000.5     "1,23.5" → rejected
 //   - only ","  → grouping if every "," is followed by exactly 3 digits ("12,000", "1,234,567")
@@ -28,11 +29,12 @@
 // ----------------------------------------------------------------------------------------
 
 import { FIELD_KEYS, isMonthId, emptyMonth, sortMonths } from "./calc.js";
+import { CURRENCIES } from "./format.js";
 
 export const STORAGE_KEY = "hamesh:v1";
 /** "ar" is Darija (the first language of the app, kept as is in saved data), "arb" Standard Arabic. */
 export const LANGS = Object.freeze(["ar", "arb", "fr", "en"]);
-export const CURRENCY_CODES = Object.freeze(["MAD", "USD", "EUR"]);
+export const CURRENCY_CODES = Object.freeze(Object.keys(CURRENCIES));
 
 export class ImportError extends Error {
   /** @param {string} code @param {object} [details] */
@@ -69,7 +71,7 @@ export function preview(v) {
   return s.length > PREVIEW_MAX ? `${s.slice(0, PREVIEW_MAX)}…` : s;
 }
 
-/** @returns {{ version: 1, lang: "ar"|"arb"|"fr"|"en", currency: "MAD"|"USD"|"EUR", months: import("./calc.js").Month[] }} */
+/** @returns {{ version: 1, lang: "ar"|"arb"|"fr"|"en", currency: string, months: import("./calc.js").Month[] }} */
 export function defaultState() {
   return { version: 1, lang: "ar", currency: "MAD", months: [] };
 }
@@ -108,6 +110,19 @@ export function westernDigits(text) {
     .replace(/[\u066c\u060c]/g, ",");
 }
 
+/** Every way a currency may be written next to a number, in lower case. */
+export const UNITS = Object.freeze([...new Set(Object.entries(CURRENCIES)
+  .flatMap(([code, c]) => [code, c.symbol, c.word, ...(c.also ?? [])]).map((u) => u.toLowerCase()))]);
+// "ر.س" is also written "ر.س.": that last dot belongs to it, not to the number.
+const ANY_UNIT = UNITS.map((u) => u.replace(/[.$]/g, "\\$&") + (u.includes(".") ? "\\.?" : "")).join("|");
+const UNIT_BEFORE = new RegExp(`^(?:${ANY_UNIT})`, "i");
+const UNIT_AFTER = new RegExp(`(?:${ANY_UNIT})$`, "i");
+
+/** Remove the currency before and after a number, and the invisible direction marks Excel adds in Arabic. */
+export function stripUnit(text) {
+  return text.replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, "").trim().replace(UNIT_BEFORE, "").replace(UNIT_AFTER, "").trim();
+}
+
 /**
  * Parse a localized number string per the CSV number rule above.
  * @returns {number|null|undefined} null for empty, undefined for unparseable. May be negative.
@@ -115,7 +130,7 @@ export function westernDigits(text) {
 export function parseNumber(text) {
   if (typeof text === "number") return Number.isFinite(text) ? text : undefined;
   if (typeof text !== "string") return undefined;
-  let s = westernDigits(text).replace(/[\s\u00a0\u202f\u2009]/g, "").replace(/^(MAD|DH|\$|€)|(MAD|DH|\$|€)$/gi, "");
+  let s = stripUnit(westernDigits(text).replace(/[\s\u00a0\u202f\u2009]/g, ""));
   if (s === "") return null;
   let negative = false;
   if (/^[-\u2212]/.test(s)) {

@@ -9,9 +9,9 @@ import { load, save, readText, parseState, normalizeState, mergeStates, exportJS
 import { writeXlsx, readXlsx, isXlsx } from "./xlsx.js";
 import { sampleMonths } from "./sample.js";
 import { t, tHtml, setLang, getLang, isArabic, LANGUAGES, columnTitles, columnLabels, monthLabel, esc } from "./i18n.js";
-import { formatNumber } from "./format.js";
-import { renderResult, periodOptions, hundredText, renderDiagnosis, renderWaterfall, renderQuarters, renderCash, quarterOptionLabel } from "./ui/report.js";
-import { buildGrid, parseCell, readCell, cleanTyped, cleanPasted, MAX_VALUE, rawValue, displayValue, cellId, GROUPS } from "./ui/grid.js";
+import { CURRENCIES, formatNumber } from "./format.js";
+import { renderResult, periodOptions, hundredText, hundredPlain, renderDiagnosis, renderWaterfall, renderQuarters, renderCash, quarterOptionLabel } from "./ui/report.js";
+import { buildGrid, parseCell, readCell, cleanTyped, cleanPasted, typedUnit, MAX_VALUE, rawValue, displayValue, cellId, GROUPS } from "./ui/grid.js";
 import { QUICK_FIELDS, buildQuickForm, renderQuickResult, buildMonthPicker, buildMonthForm, renderMonthLive, pillNet } from "./ui/month.js";
 import { showToast, hideToast, confirmDialog } from "./ui/feedback.js";
 
@@ -147,7 +147,7 @@ function keepPlace(redraw) {
     // Entering a box selects it all, and the next digit would replace what is half typed. Only a
     // number the other tab changed is shown anew.
     const { month, field } = old.dataset;
-    if (el && isBox && (!month || ui.invalid.has(el.id) || parseCell(typed.text, field) === findMonth(month)[field])) {
+    if (el && isBox && (!month || ui.invalid.has(el.id) || parseCell(typed.text, field, state.currency) === findMonth(month)[field])) {
       el.value = typed.text;
       el.setSelectionRange(...typed.caret);
     }
@@ -163,6 +163,8 @@ function keepPlace(redraw) {
 }
 
 // ---------- Typing numbers ----------
+/** A currency being typed (see typedUnit): its letters so far, and the box as it was before them. */
+let unitTyped = { keys: "", text: "", caret: 0 };
 /**
  * Keep what cannot be part of a number out of the box while typing. Pasted text is not cut:
  * "-5" or "12/5" must be flagged, not turned into another number.
@@ -179,7 +181,17 @@ function filterInput(input, e) {
     input.value = text;
     input.setSelectionRange(caret, caret);
   }
-  if (dropped) noteRefused(input.id);
+  const key = typed ? e.data ?? "" : "";
+  const { keys, whole } = typedUnit(unitTyped.keys, key);
+  const goesOn = unitTyped.keys && keys.length > key.trim().length;
+  unitTyped = goesOn ? { ...unitTyped, keys } : { keys, text: input.value, caret: input.selectionStart };
+  if (whole) { // "12.5 ر.س" is complete: its dot goes too, and nothing was refused
+    if (input.value !== unitTyped.text) {
+      input.value = unitTyped.text;
+      input.setSelectionRange(unitTyped.caret, unitTyped.caret);
+    }
+    noteRefused(null);
+  } else if (dropped) noteRefused(input.id);
 }
 
 /**
@@ -187,6 +199,7 @@ function filterInput(input, e) {
  * selection, changing the value here makes "55" typed over "29,200" read 2,920,055.
  */
 function enterBox(input, value) {
+  unitTyped = { keys: "", text: "", caret: 0 };
   if (value !== undefined) input.value = rawValue(value);
   input.select();
 }
@@ -220,17 +233,30 @@ const setText = (el, text) => el.textContent !== text && (el.textContent = text)
 // ---------- Static text ----------
 function applyStaticText() {
   const lang = getLang();
+  const amount = { hundred: hundredPlain(context()), unit: CURRENCIES[state.currency].word };
   document.documentElement.lang = LANGUAGES[lang].tag;
   document.documentElement.dir = LANGUAGES[lang].dir;
-  document.title = `${t("app.name")} · ${t("app.promise")}`;
-  $$("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  document.title = `${t("app.name")} · ${t("app.promise", amount)}`;
+  $$("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n, amount)));
   $$("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
   $("#empty .start-copy p").innerHTML = tHtml("empty.intro", { hundred: hundredText(context()) });
-  $("#currency-select").value = state.currency;
+  applyCurrencyMenu(lang);
   $("#lang-select").value = lang;
   $("#numbers-subtitle").textContent = t("numbers.subtitle", { currency: t(`cur.${state.currency}`) });
   const date = lang === "fr" ? today().split("-").reverse().join("/") : today();
   $("#print-meta").textContent = `${t("print.generated", { date })} · ${t("print.currency", { currency: t(`cur.${state.currency}`) })}`;
+}
+
+/** "SAR · Saudi riyal" in the list, and only the short form when it is closed: a phone has no room for more. */
+function applyCurrencyMenu(lang) {
+  const short = (code) => (CURRENCIES[code].sign ? code : CURRENCIES[code].symbol);
+  const select = $("#currency-select");
+  if (select.dataset.lang !== lang) { // not on every change: another tab's must not close an open list
+    select.innerHTML = CURRENCY_CODES.map((c) => `<option value="${c}">${esc(`${short(c)} · ${t(`menu.${c}`)}`)}</option>`).join("");
+    select.dataset.lang = lang;
+  }
+  select.value = state.currency;
+  $("#currency-short").textContent = short(state.currency);
 }
 
 // ---------- Report ----------
@@ -356,7 +382,7 @@ function quickMonth() {
   const m = emptyMonth(ui.quick.month);
   let invalid = null;
   for (const k of QUICK_FIELDS) {
-    const v = parseCell(ui.quick.values[k], k);
+    const v = parseCell(ui.quick.values[k], k, state.currency);
     if (v === undefined) invalid ??= k;
     else m[k] = v;
   }
@@ -380,7 +406,7 @@ function showQuickErrors({ needRevenue = false } = {}) {
   for (const k of QUICK_FIELDS) {
     const input = $(`#quick-${k}`);
     if (!input) return;
-    const { error } = readCell(ui.quick.values[k], k);
+    const { error } = readCell(ui.quick.values[k], k, state.currency);
     const missing = needRevenue && k === "revenue";
     if (error || missing) input.setAttribute("aria-invalid", "true");
     else input.removeAttribute("aria-invalid");
@@ -489,7 +515,7 @@ function renderNumbers({ toLatest = false } = {}) {
   const host = $("#grid-host");
   $$("#mode-seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === ui.mode)));
   if (ui.mode === "table") {
-    host.innerHTML = buildGrid({ months: state.months, groups: ui.groups, invalid: ui.invalid });
+    host.innerHTML = buildGrid({ months: state.months, currency: state.currency, groups: ui.groups, invalid: ui.invalid });
     bindScrollShadows();
     alignColumns();
     if (toLatest) scrollToLatest($("#grid-scroll"), $$("#grid-scroll .month-th").pop());
@@ -567,7 +593,7 @@ function setGridError() {
 
 function onCellInput(input) {
   const id = input.id;
-  const v = parseCell(input.value, input.dataset.field);
+  const v = parseCell(input.value, input.dataset.field, state.currency);
   const inline = document.getElementById(`err-${id}`); // the form describes its inputs once and for all
   if (v === undefined) {
     ui.invalid.set(id, input.value);
@@ -774,6 +800,7 @@ const exportExcel = () => download(writeXlsx({
   sheet: t("app.name"),
   rtl: isArabic(),
   header: columnTitles(FIELD_KEYS),
+  decimals: CURRENCIES[state.currency].decimals,
   rows: state.months.map((m) => ({ month: m.id, values: FIELD_KEYS.map((k) => m[k]) })),
 }), "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
@@ -1025,11 +1052,11 @@ function bindEvents() {
   $("#quick-form").addEventListener("focusin", (e) => {
     const k = e.target.dataset.field;
     // Read what was typed, not the text shown: French shows 3.125 as "3,125".
-    if (e.target.matches(".quick-in")) enterBox(e.target, parseCell(ui.quick.values[k], k));
+    if (e.target.matches(".quick-in")) enterBox(e.target, parseCell(ui.quick.values[k], k, state.currency));
   });
   $("#quick-form").addEventListener("focusout", (e) => {
-    const v = e.target.matches(".quick-in") ? parseCell(e.target.value, e.target.dataset.field) : undefined;
-    if (v !== undefined) e.target.value = displayValue(v);
+    const v = e.target.matches(".quick-in") ? parseCell(e.target.value, e.target.dataset.field, state.currency) : undefined;
+    if (v !== undefined) e.target.value = displayValue(v, state.currency);
   });
   keepSelectionOnClick($("#quick-form"), ".quick-in");
   $("#quick-form").addEventListener("change", (e) => {
@@ -1046,6 +1073,8 @@ function bindEvents() {
     renderReport();
     if (!anyData()) renderQuick();
     saveNow();
+    // The user's own numbers, not the example shop's.
+    if (anyValue(ui.demo ?? state.months) || Object.values(ui.quick.values).some((v) => v.trim())) showToast(t("toast.currency"));
   });
   $("#wf-quarter").addEventListener("change", (e) => {
     ui.wfQuarter = e.target.value;
@@ -1130,7 +1159,7 @@ function bindEvents() {
     const c = e.target;
     if (!c.matches(".cell") || ui.invalid.has(c.id)) return;
     const m = findMonth(c.dataset.month);
-    if (m) c.value = displayValue(m[c.dataset.field]);
+    if (m) c.value = displayValue(m[c.dataset.field], state.currency);
   });
   host.addEventListener("keydown", (e) => {
     if (e.target.matches(".cell") && e.key === "Enter") {

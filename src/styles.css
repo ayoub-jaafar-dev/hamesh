@@ -243,6 +243,16 @@ a { color: inherit; text-underline-offset: 3px; }
 .select-quiet:hover { background-color: var(--surface-2); border-color: transparent; color: var(--text); }
 .select option { background: var(--surface); color: var(--text); }
 @media (max-width: 359px) { .header-inner { gap: 4px; padding-inline: 12px; } }
+/* Closed, the currency menu shows only "DH" or "SAR", written over the select; its list has the full names. */
+.currency-menu { position: relative; display: inline-flex; }
+#currency-select { inline-size: 4.5rem; color: transparent; }
+#currency-short {
+  position: absolute; inset-block: 0; inset-inline-start: 8px;
+  display: flex; align-items: center; pointer-events: none;
+  color: var(--muted); font-size: var(--fs-sm); font-weight: var(--fw-medium);
+}
+.currency-menu:hover #currency-short { color: var(--text); }
+@media (forced-colors: active) { #currency-short { display: none; } } /* there the select's own text shows */
 /* On a phone the language menu is a globe: the four names do not fit next to the currency. */
 @media (max-width: 479px) {
   #lang-select {
@@ -399,6 +409,7 @@ body:not([data-view]) .view:not([data-view="result"]) { display: none; }
    instead of running out of the card. Any other amount stays on one line. */
 .num.is-long, .finding-fig { white-space: normal; overflow-wrap: anywhere; }
 .facts dd, .finding-fig, .wf-value { min-inline-size: 0; }
+@media (max-width: 359px) { .num.is-wide { font-size: .84em; } }
 /* …and only then: the label beside an amount wraps first. */
 .facts dt, .mini-head > :first-child { flex: 1 1 0; min-inline-size: min-content; }
 .month-live .facts { margin-block-start: var(--sp-3); padding-block-start: var(--sp-3); border-block-start: 1px solid var(--border); }
@@ -475,6 +486,9 @@ body:not([data-view]) .view:not([data-view="result"]) { display: none; }
 .money-in input::placeholder { color: var(--muted); opacity: .75; font-weight: var(--fw-regular); }
 .unit-tag { color: var(--muted); font-size: var(--fs-sm); padding-inline: 0 14px; }
 .unit-tag:first-child { padding-inline: 14px 0; }
+/* "SAR" takes more of the box than "DH", and "118,000,000.345" is the longest amount. */
+.money-in.is-code input { padding-inline: 8px; }
+@media (min-width: 600px) { .field:has(.is-code) { grid-template-columns: minmax(0, 1fr) 214px; } }
 
 /* ---------- 8. What to look at ---------- */
 .findings { background: var(--surface); border-radius: var(--r-sheet); padding-inline: 20px; }
@@ -708,6 +722,9 @@ body:not([data-view]) .view:not([data-view="result"]) { display: none; }
 .grid { border-collapse: separate; border-spacing: 0; table-layout: fixed; }
 .grid th, .grid td { padding: 0; border-block-end: 1px solid var(--border); }
 .grid col.c-label { inline-size: var(--label-col); }
+/* One more decimal (KWD, BHD, OMR) needs a wider month. */
+.grid-scroll.has-fils { --month-col: 122px; }
+@media (min-width: 1024px) { .grid-scroll.has-fils { --month-col: 138px; } }
 .grid col.c-month { inline-size: var(--month-col); }
 .grid col.c-add { inline-size: var(--add-col, 120px); }
 .grid th[scope="row"],
