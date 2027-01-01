@@ -21,9 +21,7 @@ screenshots to refresh.
   node docs/presentation/render-video.cjs en docs/video/hamesh-presentation-english.mp4 --audio docs/presentation/voice/en --music docs/presentation/music/bed.mp3
   ```
 
-  The same for `fr` and `arb`, with the files `…-french.mp4` and `…-arabic.mp4`. The Standard
-  Arabic reel is not made yet: its layout and vowelled text are ready, but the clip in `voice/arb-reel`
-  was judged badly pronounced and must be recorded again, with its moments in `cues.js`.
+  The same for `fr` and `arb`, with the files `…-french.mp4` and `…-arabic.mp4`.
 
   Two more videos, in the four languages, use the same parts and numbers: `--video problem` starts with the
   problem (`video-problem.js`, 65 to 83 seconds), and `--video reel` is an Instagram reel (`video-reel.js`,
@@ -95,9 +93,12 @@ ones are older or recorded elsewhere, as follows.
    - Cut it at the long pauses, never inside a word, bring the clips to the same loudness with small gains
      (1.5 dB at most), and save them as 160 kbit/s mp3.
 
-   **Standard Arabic**, the same way, with the same voice and style: `arb` (same playing order) and
-   `arb-problem`. Remove the `|` marks before sending, and change no word or vowel mark: the texts are
-   approved. Then measure when each word after a `|` is said and write it in `cues.js` by hand.
+   **Standard Arabic**, the same way, with the same voice and style: `arb` (same playing order),
+   `arb-problem` and `arb-reel` (a single text). Remove the `|` marks before sending, and change no word
+   or vowel mark: the texts are approved. Then measure when each word after a `|` is said and write it in
+   `cues.js` by hand.
+   The finished reel must stay under 30 seconds: its calm phrases and pauses were also made faster, by up
+   to 1.15 times, pitch kept.
 
 2. Render with `--audio`:
 
