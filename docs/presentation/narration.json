@@ -1,5 +1,5 @@
 {
-  "_about": "Voice-over text. \"en\" and \"ar\" have 12 entries; the main video uses 1, 2, 3, 5, 8, 7, 9, 11 and 12, in that order (VOICE in deck.js); 4, 6 and 10 are kept but not used. \"fr\" and \"arb\" (Standard Arabic) have only the 9 used entries, the others are null. \"<lang>-problem\" (7 scenes) and \"<lang>-reel\" (one text) are the voices of the other two videos (--video problem, --video reel). In the texts made with make-voice.py, \"|\" marks the word on which something appears on screen: it is not read. Numbers come from the example data and are written out in words so text-to-speech reads them correctly. One audio file per entry, slide-01.<ext>, slide-02.<ext>…; the main video's are in voice/<lang>/. Then run render-video.cjs with --audio.",
+  "_about": "Voice-over text. \"en\" and \"ar\" have 12 entries; the main video uses 1, 2, 3, 5, 8, 7, 9, 11 and 12, in that order (VOICE in deck.js); 4, 6 and 10 are kept but not used. \"fr\" and \"arb\" (Standard Arabic) have only the 9 used entries, the others are null. \"<lang>-problem\" (7 scenes) and \"<lang>-reel\" (one text) are the voices of the other two videos (--video problem, --video reel). In the texts made with make-voice.py and the Standard Arabic ones, \"|\" marks the word on which something appears on screen: it is not read. Numbers come from the example data and are written out in words so text-to-speech reads them correctly. One audio file per entry, slide-01.<ext>, slide-02.<ext>…; the main video's are in voice/<lang>/. Then run render-video.cjs with --audio.",
   "_tts": {
     "en": {
       "engine": "edge-tts",
@@ -31,14 +31,10 @@
       "note": "A native French voice. \"say\": how a word is written for the voice only."
     },
     "arb": {
-      "engine": "edge-tts (make-voice.py)",
-      "voice": "ar-SA-HamedNeural",
-      "rate": "+24%",
-      "rate-reel": "+32%",
-      "say": {
-        "هامش": "هامِش"
-      },
-      "note": "Vowel marks are only on words that could be misread."
+      "engine": "gemini-3.8-flash-tts (Gemini API, v1beta/interactions)",
+      "voice": "Sadachbia",
+      "style": "energetic, friendly, clear, steady pace",
+      "note": "For arb and arb-problem, recorded like the Darija voice (see \"ar\"): one request per video, the 9 entries of the main video in playing order (1, 2, 3, 5, 8, 7, 9, 11, 12), a line <long pause> between the scenes, and \"|\" removed. The texts are fully vowelled and approved: do not change a word or a vowel mark. Afterwards, on a copy: rushed phrases slowed by up to 15% without changing the pitch, cut at the pauses, saved as mp3. The clip of arb-reel is still an older one (edge-tts, ar-SA-HamedNeural), not approved: to be recorded the same way. make-voice.py refuses these three sets."
     }
   },
   "en": [

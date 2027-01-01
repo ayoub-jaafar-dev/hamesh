@@ -28,6 +28,9 @@ A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers f
 <tr>
 <td align="center" colspan="2"><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-presentation-french.mp4"><img src="docs/screenshots/video-french.jpg" alt="Vidéo en français" width="420"></a><br><b>En français</b><br><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-problem-first-french.mp4">Vidéo courte : où part votre bénéfice ?</a></td>
 </tr>
+<tr>
+<td align="center" colspan="2"><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-presentation-arabic.mp4"><img src="docs/screenshots/video-arabic.jpg" alt="الفيديو بالعربية" width="420"></a><br><b>بالعربية</b><br><a href="https://ayoub-jaafar-dev.github.io/hamesh/docs/video/hamesh-problem-first-arabic.mp4">فيديو قصير: أين تذهب أرباحك؟</a></td>
+</tr>
 </table>
 
 <sub>Music: “Eternity” by <a href="https://incompetech.com/">Kevin MacLeod</a> (incompetech.com), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></sub>
