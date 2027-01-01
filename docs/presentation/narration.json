@@ -34,7 +34,7 @@
       "engine": "gemini-3.8-flash-tts (Gemini API, v1beta/interactions)",
       "voice": "Sadachbia",
       "style": "energetic, friendly, clear, steady pace",
-      "note": "For arb and arb-problem, recorded like the Darija voice (see \"ar\"): one request per video, the 9 entries of the main video in playing order (1, 2, 3, 5, 8, 7, 9, 11, 12), a line <long pause> between the scenes, and \"|\" removed. The texts are fully vowelled and approved: do not change a word or a vowel mark. Afterwards, on a copy: rushed phrases slowed by up to 15% without changing the pitch, cut at the pauses, saved as mp3. The clip of arb-reel is still an older one (edge-tts, ar-SA-HamedNeural), not approved: to be recorded the same way. make-voice.py refuses these three sets."
+      "note": "For arb, arb-problem and arb-reel, recorded like the Darija voice (see \"ar\"): one request per video, the 9 entries of the main video in playing order (1, 2, 3, 5, 8, 7, 9, 11, 12), a line <long pause> between the scenes (the reel is a single text), and \"|\" removed. The texts are fully vowelled and approved: do not change a word or a vowel mark. Afterwards, on a copy: rushed phrases slowed by up to 15% without changing the pitch, cut at the pauses, saved as mp3. In the reel, which must stay under 30 seconds, the calm phrases and the pauses are also faster, by up to 1.15 times. make-voice.py refuses these three sets."
     }
   },
   "en": [

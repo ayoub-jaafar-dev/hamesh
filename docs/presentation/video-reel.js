@@ -37,7 +37,7 @@ const WORDS = {
  },
  arb: {
   hook: "اكتشف أين<br>تذهب<br>أرباحك", hook2: "اكتشف أين تذهب أرباحك", sell: "المبيعات ترتفع", empty: "والمال؟", tag: "متجر نموذجي · آخر 3 أشهر",
-  cuts: { productCost: "المنتجات", ads: "الإعلانات", shipping: '<small style="font-size:38px">الشحن<br>والمرتجعات</small>', rest: "المصاريف" },
+  cuts: { productCost: "المنتجات", ads: "الإعلانات", shipping: '<small style="font-size:38px">الشحن<br>والمرتجعات</small>', rest: '<small style="font-size:43px">المصاريف</small>' },
   left: "يبقى له", of: "درهم من كل 100", you: "وأنت؟", ask: "5 أسئلة", answer: "وهذا جوابك",
   free: "مجاني، وبلا حساب", link: "الرابط في البايو",
   size: { link: 98 },
