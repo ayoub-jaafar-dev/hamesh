@@ -2,7 +2,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import {
   STORAGE_KEY, defaultState, load, save, clear, exportJSON, importJSON, importCSV,
-  parseNumber, coerceNumber, normalizeState, ImportError,
+  parseNumber, coerceNumber, normalizeState, readText, parseState, mergeStates, ImportError,
 } from "../src/storage.js";
 import { FIELD_KEYS, emptyMonth } from "../src/calc.js";
 import { sampleMonths } from "../src/sample.js";
@@ -63,6 +63,54 @@ describe("localStorage", () => {
     assert.deepEqual(load(b), defaultState());
     assert.equal(save(defaultState(), b), false);
     assert.equal(clear(b), false);
+  });
+});
+
+describe("two tabs on the same saved state", () => {
+  const month = (id, values = {}) => ({ ...emptyMonth(id), ...values });
+  const state = (months, more = {}) => ({ version: 1, lang: "ar", currency: "MAD", months, ...more });
+  const ids = (s) => s.months.map((m) => m.id);
+
+  test("readText / parseState: null, never an error, when there is nothing usable", () => {
+    const s = new MemoryStorage();
+    assert.equal(readText(s), null);
+    assert.equal(readText(null), null);
+    assert.equal(readText(new BrokenStorage()), null);
+    for (const bad of [null, "", "{oops", "42", "null", "{}", '{"months":"x"}']) assert.equal(parseState(bad), null, String(bad));
+    const st = state([month("2026-01", { revenue: 5 })]);
+    save(st, s);
+    assert.deepEqual(parseState(readText(s)), st);
+  });
+  test("nothing changed here: the other tab's state is taken as it is", () => {
+    const base = state([month("2026-01", { revenue: 1 }), month("2026-02", { revenue: 2 })]);
+    const theirs = state([month("2025-12", { ads: 4 }), month("2026-02", { revenue: null, tax: 3 })], { lang: "fr", currency: "EUR" });
+    assert.deepEqual(mergeStates(base, normalizeState(base), theirs), theirs);
+  });
+  test("both changed: each keeps its own fields, and the same field is this tab's", () => {
+    const base = state([month("2026-01", { revenue: 1, ads: 1, tax: 1 })]);
+    const mine = state([month("2026-01", { revenue: 10, ads: 1, tax: null })], { lang: "en" });
+    const theirs = state([month("2026-01", { revenue: 99, ads: 20, tax: 1 }), month("2026-02", { ads: 7 })], { currency: "USD" });
+    assert.deepEqual(mergeStates(base, mine, theirs), state([month("2026-01", { revenue: 10, ads: 20 }), month("2026-02", { ads: 7 })], { lang: "en", currency: "USD" }));
+  });
+  test("deleted in one tab: gone, unless the other tab changed it meanwhile", () => {
+    const base = state([month("2026-01", { revenue: 1 }), month("2026-02", { revenue: 2 })]);
+    const without = state([month("2026-02", { revenue: 2 })]);
+    const typed = state([month("2026-01", { revenue: 1, ads: 5 }), month("2026-02", { revenue: 2 })]);
+    assert.deepEqual(ids(mergeStates(base, without, base)), ["2026-02"]);
+    assert.deepEqual(ids(mergeStates(base, base, without)), ["2026-02"]);
+    assert.deepEqual(mergeStates(base, without, typed), typed);
+    assert.deepEqual(mergeStates(base, typed, without), typed);
+  });
+  test("the same month added in both tabs", () => {
+    const merged = mergeStates(state([]), state([month("2026-01", { revenue: 1 })]), state([month("2026-01", { ads: 2 })]));
+    assert.deepEqual(merged.months, [month("2026-01", { revenue: 1, ads: 2 })]);
+  });
+  test("the result shares no month with its sources, so typing later cannot change them", () => {
+    const base = state([]);
+    const mine = state([month("2026-01", { revenue: 1 })]);
+    const theirs = state([month("2026-02", { revenue: 2 })]);
+    for (const m of mergeStates(base, mine, theirs).months) m.revenue = 0;
+    assert.equal(mine.months[0].revenue + theirs.months[0].revenue, 3);
   });
 });
 

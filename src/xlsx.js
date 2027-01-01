@@ -7,7 +7,7 @@
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
-/** Largest XML accepted once unpacked: a small crafted ZIP can otherwise unpack to gigabytes. */
+/** Most XML accepted once unpacked, all files together: a tiny crafted ZIP can otherwise unpack to gigabytes. */
 const MAX_UNPACKED = 20 * 1024 * 1024;
 
 const DAY = 86400000;
@@ -126,6 +126,7 @@ function unzip(bytes) {
   while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
   if (end < 0) throw new Error("not a zip");
   const files = new Map();
+  const budget = { left: MAX_UNPACKED };
   let at = v.getUint32(end + 16, true);
   for (let i = v.getUint16(end + 10, true); i > 0; i--) {
     if (v.getUint32(at, true) !== 0x02014b50) throw new Error("bad zip");
@@ -135,25 +136,24 @@ function unzip(bytes) {
     const local = v.getUint32(at + 42, true);
     files.set(decoder.decode(bytes.subarray(at + 46, at + 46 + nameLength)), () => {
       const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
-      return unpack(bytes.subarray(start, start + size), method);
+      return unpack(bytes.subarray(start, start + size), method, budget);
     });
     at += 46 + nameLength + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
   }
   return files;
 }
 
-async function unpack(data, method) {
+async function unpack(data, method, budget) {
   if (method === 0) return decoder.decode(data);
   if (method !== 8) throw new Error("unknown compression");
   const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
   const text = new TextDecoder();
   let out = "";
-  let total = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) return out + text.decode();
-    total += value.length;
-    if (total > MAX_UNPACKED) {
+    budget.left -= value.length;
+    if (budget.left < 0) {
       await reader.cancel();
       throw new Error("too large");
     }
@@ -161,11 +161,48 @@ async function unpack(data, method) {
   }
 }
 
-const unescapeXml = (s) => s.replace(/&(?:#x([\da-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi, (m, hex, dec, name) =>
-  name ? { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[name.toLowerCase()] : String.fromCodePoint(Math.min(parseInt(hex ?? dec, hex ? 16 : 10), 0x10ffff)));
+/** Longest text accepted in one tag. Excel stops at 32767 characters, so no real file comes near. */
+const MAX_TEXT = 1024 * 1024;
+
+function unescapeXml(s) {
+  if (s.length > MAX_TEXT) throw new Error("too large");
+  return s.replace(/&(?:#x([\da-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi, (m, hex, dec, name) =>
+    name ? { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" }[name.toLowerCase()] : String.fromCodePoint(Math.min(parseInt(hex ?? dec, hex ? 16 : 10), 0x10ffff)));
+}
+
+// The patterns below never look past the next "<": a tag cannot contain one, and a search that goes on
+// to the end of the file from every "<row" turns a tiny crafted file into hours of work.
+const tags = (name) => [new RegExp(`<(?:\\w+:)?${name}(?=[\\s/>])([^<>]*)>`, "g"), new RegExp(`</(?:\\w+:)?${name}>`, "g")];
+const ROW = tags("row");
+const CELL = tags("c");
+const ITEM = tags("si");
+
+/** Each element as [attributes, content], in one pass. Throws when one is never closed: the file is damaged. */
+function* elements(text, [open, close]) {
+  open.lastIndex = 0;
+  for (let start; (start = open.exec(text)); ) {
+    const from = open.lastIndex;
+    if (start[1].endsWith("/")) yield [start[1], ""];
+    else {
+      close.lastIndex = from;
+      const end = close.exec(text);
+      if (!end) throw new Error("unclosed tag");
+      open.lastIndex = close.lastIndex;
+      yield [start[1], text.slice(from, end.index)];
+    }
+  }
+}
 
 /** The text of a string item: its <t> parts joined, without phonetic hints (<rPh>). */
-const itemText = (s) => [...s.replace(/<(\w+:)?rPh\b[\s\S]*?<\/(\w+:)?rPh>/g, "").matchAll(/<(?:\w+:)?t(?:\s[^>]*)?>([^<]*)</g)].map((m) => unescapeXml(m[1])).join("");
+function itemText(s) {
+  let out = "";
+  let hint = false;
+  for (const [, end, name, attrs, text] of s.matchAll(/<(\/?)(?:\w+:)?(rPh|t)(?=[\s/>])([^<>]*)>([^<]*)/g)) {
+    if (name === "rPh") hint = !end && !attrs.endsWith("/");
+    else if (!end && !hint && !attrs.endsWith("/")) out += unescapeXml(text);
+  }
+  return out;
+}
 
 /** An Excel date → "YYYY-MM". */
 const monthOfSerial = (n) => new Date(EPOCH + Math.floor(n) * DAY).toISOString().slice(0, 7);
@@ -181,28 +218,37 @@ export async function readXlsx(bytes) {
   const files = unzip(bytes);
   const text = async (path) => (files.has(path) ? files.get(path)() : "");
   const book = await text("xl/workbook.xml");
-  const id = /<(?:\w+:)?sheet\s[^>]*?r:id="([^"]+)"/.exec(book)?.[1];
-  const link = [...(await text("xl/_rels/workbook.xml.rels")).matchAll(/<(?:\w+:)?Relationship\s[^>]*>/g)].map((m) => m[0]).find((r) => r.includes(`Id="${id}"`));
+  const id = /<(?:\w+:)?sheet\s[^<>]*?r:id="([^"]+)"/.exec(book)?.[1];
+  const link = [...(await text("xl/_rels/workbook.xml.rels")).matchAll(/<(?:\w+:)?Relationship\s[^<>]*>/g)].map((m) => m[0]).find((r) => r.includes(`Id="${id}"`));
   const target = /Target="([^"]+)"/.exec(link ?? "")?.[1] ?? "worksheets/sheet1.xml";
   const sheet = await text(target.startsWith("/") ? target.slice(1) : `xl/${target}`);
   if (!sheet) throw new Error("no sheet");
-  const strings = [...(await text("xl/sharedStrings.xml")).matchAll(/<(?:\w+:)?si>([\s\S]*?)<\/(?:\w+:)?si>/g)].map((m) => itemText(m[1]));
+  const strings = Array.from(elements(await text("xl/sharedStrings.xml"), ITEM), ([, item]) => item && itemText(item));
   const shift = /date1904="(1|true)"/.test(book) ? 1462 : 0; // files from old Macs count from 1904
 
+  // What the rows may take in memory. A few bytes of XML can ask for much more: a cell in column ZZZ
+  // needs 18277 empty ones before it, and thousands of cells can point to the same long text.
+  let left = MAX_UNPACKED;
   const rows = [];
-  for (const [, attrs, inner] of sheet.matchAll(/<(?:\w+:)?row\b([^>]*[^/])?>([\s\S]*?)<\/(?:\w+:)?row>/g)) {
-    const line = Number(/\br="(\d+)"/.exec(attrs ?? "")?.[1] ?? rows.length + 1);
+  for (const [attrs, inner] of elements(sheet, ROW)) {
+    const line = Number(/\br="(\d+)"/.exec(attrs)?.[1] ?? rows.length + 1);
     const cells = [];
-    for (const [, a, content = ""] of inner.matchAll(/<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g)) {
+    let next = 0;
+    for (const [a, content] of elements(inner, CELL)) {
       const letters = /\br="([A-Z]{1,3})\d+"/.exec(a)?.[1];
-      const col = letters ? [...letters].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1 : cells.length;
+      const col = letters ? [...letters].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1 : next;
+      next = Math.max(next, col + 1);
+      if (content === "") continue;
       const kind = /\bt="(\w+)"/.exec(a)?.[1] ?? "n";
-      const raw = unescapeXml(/<(?:\w+:)?v(?:\s[^>]*)?>([^<]*)</.exec(content)?.[1] ?? "");
+      const raw = unescapeXml(/<(?:\w+:)?v(?:\s[^<>]*)?>([^<]*)</.exec(content)?.[1] ?? "");
       let value = raw;
       if (kind === "s") value = strings[Number(raw)] ?? "";
       else if (kind === "inlineStr") value = itemText(content);
       else if (kind === "n" && raw !== "") value = Number(raw);
       if (col === 0 && typeof value === "number" && value >= 61 && value < 2958466) value = monthOfSerial(value + shift);
+      if (value === "") continue;
+      left -= Math.max(0, col + 1 - cells.length) * 8 + (value.length ?? 0);
+      if (left < 0) throw new Error("too large");
       while (cells.length < col) cells.push("");
       cells[col] = value;
     }

@@ -321,6 +321,7 @@ body:not([data-view]) .view:not([data-view="result"]) { display: none; }
   position: relative;
 }
 .seg button::after { content: ""; position: absolute; inset: -3px 0; }
+@media (max-width: 359px) { .seg button { padding-inline: 6px; } } /* "12 months" must not leave the card */
 .seg button:hover { color: var(--text); }
 .seg button[aria-pressed="true"] { background: var(--selected); color: var(--on-selected); }
 

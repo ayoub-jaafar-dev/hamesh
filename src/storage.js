@@ -204,20 +204,61 @@ export function normalizeState(raw, strict = false) {
   };
 }
 
+/** The saved text as it is, or null when there is none or it cannot be read. Never throws. */
+export function readText(storage = getStorage()) {
+  try {
+    return storage?.getItem(STORAGE_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Saved text → state, or null when it does not hold one. Never throws. */
+export function parseState(text) {
+  try {
+    const raw = JSON.parse(text);
+    return Array.isArray(raw?.months ?? raw) ? normalizeState(raw, false) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Load state from localStorage. Never throws: missing, corrupt or unavailable → default state.
  * Corrupt individual months are dropped, bad values become null.
  * @param {Storage|null} [storage]  injectable for tests
  */
 export function load(storage = getStorage()) {
-  if (!storage) return defaultState();
-  try {
-    const text = storage.getItem(STORAGE_KEY);
-    if (!text) return defaultState();
-    return normalizeState(JSON.parse(text), false);
-  } catch {
-    return defaultState();
+  return parseState(readText(storage)) ?? defaultState();
+}
+
+/**
+ * Two tabs changed the same saved state: keep both changes. What this tab changed since "base"
+ * (the copy both started from) wins; everything else is the other tab's. A month deleted in one
+ * tab stays when the other one changed it meanwhile: a month too many can be seen and deleted
+ * again, lost numbers cannot.
+ * @returns a new state that shares no month object with the three given
+ */
+export function mergeStates(base, mine, theirs) {
+  const pick = (b, m, t) => (m === b ? t : m);
+  const [inBase, inMine, inTheirs] = [base, mine, theirs].map((s) => new Map(s.months.map((m) => [m.id, m])));
+  const months = [];
+  for (const id of new Set([...inMine.keys(), ...inTheirs.keys()])) {
+    const b = inBase.get(id);
+    const m = inMine.get(id);
+    const t = inTheirs.get(id);
+    const only = m && t ? null : m ?? t;
+    if (only && b && FIELD_KEYS.every((k) => only[k] === b[k])) continue; // deleted in the other copy
+    const out = emptyMonth(id);
+    for (const k of FIELD_KEYS) out[k] = only ? only[k] : pick(b ? b[k] : null, m[k], t[k]);
+    months.push(out);
   }
+  return {
+    version: 1,
+    lang: pick(base.lang, mine.lang, theirs.lang),
+    currency: pick(base.currency, mine.currency, theirs.currency),
+    months: sortMonths(months),
+  };
 }
 
 /** Save state. Returns true on success, false if storage is unavailable or full. Never throws. */
