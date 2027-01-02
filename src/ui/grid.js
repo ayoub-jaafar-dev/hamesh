@@ -4,8 +4,9 @@
 
 import { FIELDS } from "../calc.js";
 import { CURRENCIES, formatNumber, decimalMark } from "../format.js";
-import { coerceNumber, westernDigits, stripUnit, UNITS } from "../storage.js";
-import { t, esc, monthLabel } from "../i18n.js";
+import { coerceNumber, westernDigits, stripUnit, UNITS, UNIT_INSIDE } from "../storage.js";
+import { t, tHtml, esc, monthLabel } from "../i18n.js";
+import { bdi } from "./report.js";
 
 export const GROUPS = Object.freeze([
   { id: "pnl", label: "group.pl" },
@@ -20,6 +21,12 @@ export const MAX_VALUE = 999_999_999;
 /** Fields that count orders: no decimals. */
 const COUNT_FIELDS = new Set(FIELDS.filter((f) => f.group === "funnel").map((f) => f.key));
 
+/** As many decimals as the currency has: cents or fils. */
+function toUnit(n, currency) {
+  const unit = 10 ** CURRENCIES[currency].decimals;
+  return Math.round(n * unit) / unit;
+}
+
 /**
  * Read a typed number. Same rules as CSV import: "12,5" → 12.5, "12,000" / "12 000" → 12000.
  * @param {string} text
@@ -29,14 +36,13 @@ const COUNT_FIELDS = new Set(FIELDS.filter((f) => f.group === "funnel").map((f) 
  *   The error is the end of an "input.*" message key.
  */
 export function readCell(text, field, currency = "MAD") {
-  const s = westernDigits(String(text ?? "")).trim();
+  const s = stripUnit(westernDigits(String(text ?? "")));
   if (s === "") return { value: null };
   const n = /^[\d\s.,]+$/.test(s) ? coerceNumber(s) : undefined;
   if (typeof n !== "number") return { error: "invalid" };
   if (n > MAX_VALUE) return { error: "tooBig" };
   if (COUNT_FIELDS.has(field) && !Number.isInteger(n)) return { error: "whole" };
-  const unit = 10 ** CURRENCIES[currency].decimals;
-  return { value: Math.round(n * unit) / unit }; // cents or fils, as displayed
+  return { value: toUnit(n, currency) }; // as displayed
 }
 
 /** @returns {number|null|undefined} null = empty, undefined = invalid */
@@ -45,13 +51,42 @@ export function parseCell(text, field, currency) {
 }
 
 /**
+ * A number with two meanings: "12.000" is read as 12, but many people write twelve thousand that way.
+ * With thousandths (KWD, BHD, OMR) "12.345" is normal, and the doubt is "12,345" in French, read as
+ * 12345. Order counts have no decimals, so for them it is always the dot. Only for what is typed or
+ * pasted in a box: files are not asked about.
+ * @returns {{ read: number, other: number } | null} null: only one meaning
+ */
+export function otherReading(text, field, currency = "MAD") {
+  const s = stripUnit(westernDigits(String(text ?? "")));
+  const thousandths = CURRENCIES[currency].decimals > 2 && !COUNT_FIELDS.has(field);
+  if (thousandths && decimalMark() !== ",") return null;
+  if (!(thousandths ? /^[1-9]\d{0,2},\d{3}$/ : /^[1-9]\d{0,2}\.\d{3}$/).test(s)) return null;
+  return { read: toUnit(coerceNumber(s), currency), other: Number(thousandths ? s.replace(",", ".") : s.replace(".", "")) };
+}
+
+/** The question about such a number, as plain text. */
+export const askText = (ask, currency) => t("ask.question", { read: displayValue(ask.read, currency), other: displayValue(ask.other, currency) });
+
+/** The same under its box, with its one button, or "" when there is nothing to ask. */
+export function askHtml(inputId, ask, currency = "MAD") {
+  if (!ask) return "";
+  const [read, other] = [ask.read, ask.other].map((v) => bdi(displayValue(v, currency)));
+  return `<div class="ask" id="ask-${inputId}"><p id="ask-${inputId}-q">${tHtml("ask.question", { read, other })}</p><button type="button" class="ask-yes" data-action="use-other" data-for="${inputId}" aria-describedby="ask-${inputId}-q">${tHtml("ask.yes", { other })}</button></div>`;
+}
+/** What the box's aria-describedby starts with when there is a question. */
+export const askRef = (inputId, ask) => (ask ? `ask-${inputId}-q ` : "");
+
+/**
  * What typing leaves in a number box: digits, spaces and one "." or "," at a time. Anything else
  * ("/", "-", letters, a second dot) never gets in, and a leading "." reads "0.".
+ * A currency inside the number stays (see typeUnit): without it "12 DH 50" would read 1250.
  * @returns {{ text: string, dropped: boolean }} dropped: a character was refused
  */
 export function cleanTyped(text) {
   const marks = (s) => s.replace(/[^.,]/g, "").length;
   const western = westernDigits(text);
+  if (UNIT_INSIDE.test(western)) return { text: western, dropped: false };
   const kept = western.replace(/[^\d.,\s]/g, "");
   const clean = kept
     .replace(/^\s+/, "")
@@ -67,7 +102,7 @@ export function cleanTyped(text) {
  * @returns {{ keys: string, whole: boolean }} keys: still the start of a currency, or "";
  *   whole: a currency is complete, so nothing was refused after all
  */
-export function typedUnit(keys, key) {
+function typedUnit(keys, key) {
   const all = (keys + key).trim().toLowerCase();
   for (const k of [all, key.toLowerCase()]) {
     if (!/^[^\d.,\s]/.test(k)) continue;
@@ -78,12 +113,32 @@ export function typedUnit(keys, key) {
 }
 
 /**
- * Pasted text: only the currency around a number is removed; the rest is kept so it can be flagged.
- * The second step is older than the list in format.js and kept as it was: it also removes DH, $ and €
- * inside the text.
+ * Follow a currency typed in a box, key by key.
+ * @param {object} was   what the last call returned (any object with keys: "" to start)
+ * @param {string} key   what was just typed
+ * @param {string} text  the box after cleanTyped, and its caret
+ * @returns {{ keys: string, whole: boolean, text: string, caret: number, box?: { text: string, caret: number } }}
+ *   keys, whole: see typedUnit; text, caret: the box before the currency; box: what the box must become
  */
+export function typeUnit(was, key, text, caret) {
+  const digits = westernDigits(key).replace(/[^\d.,]/g, "");
+  const before = was.whole ? was.text.slice(0, was.caret).trimEnd() : "";
+  // A digit right after "12 DH": the currency is inside the number, so its letters come back.
+  if (/\d$/.test(before) && /^\d/.test(digits) && caret === was.caret + digits.length && text.startsWith(before)) {
+    const start = `${before} ${was.keys.toUpperCase()} ${digits}`;
+    const box = { text: start + was.text.slice(was.caret), caret: start.length };
+    return { keys: "", whole: false, ...box, box };
+  }
+  const { keys, whole } = typedUnit(was.keys, key);
+  const goesOn = was.keys && keys.length > key.trim().length;
+  const from = goesOn ? { text: was.text, caret: was.caret } : { text, caret };
+  // "12.5 ر.س" is complete: its dot goes too.
+  return { keys, whole, ...from, ...(whole && text !== from.text ? { box: from } : {}) };
+}
+
+/** Pasted text: only the currency around a number is removed; the rest is kept so it can be flagged. */
 export function cleanPasted(text) {
-  return stripUnit(westernDigits(text)).replace(/MAD|DHS?|درهم|[$€]/gi, "").trim();
+  return stripUnit(westernDigits(text));
 }
 
 const decimalsOf = (v) => (String(v).split(".")[1] || "").length;
@@ -106,10 +161,10 @@ export function displayValue(v, currency = "MAD") {
 export const cellId = (monthId, field) => `cell-${monthId}-${field}`;
 
 /**
- * @param {{ months: object[], currency?: string, groups: Record<string, boolean>, invalid: Map<string,string> }} model
+ * @param {{ months: object[], currency?: string, groups: Record<string, boolean>, invalid: Map<string,string>, asks?: Map<string,object> }} model
  */
 export function buildGrid(model) {
-  const { months, currency, groups, invalid } = model;
+  const { months, currency, groups, invalid, asks } = model;
   const span = months.length + 2;
 
   const cols = `<colgroup><col class="c-label">${months.map(() => '<col class="c-month">').join("")}<col class="c-add"></colgroup>`;
@@ -144,10 +199,11 @@ export function buildGrid(model) {
             const id = cellId(m.id, f.key);
             const bad = invalid.get(id);
             const value = bad !== undefined ? bad : displayValue(m[f.key], currency);
+            const ask = asks?.get(id);
             const label = t("numbers.cellLabel", { field: name, month: monthLabel(m.id) });
             return `<td><input class="cell" id="${id}" type="text" inputmode="${g.id === "funnel" ? "numeric" : "decimal"}" autocomplete="off" spellcheck="false"
               placeholder="—" value="${esc(value)}" data-month="${m.id}" data-field="${f.key}"
-              aria-label="${esc(label)}" aria-describedby="help-${f.key}${bad !== undefined ? " grid-error" : ""}"${bad !== undefined ? ' aria-invalid="true"' : ""}></td>`;
+              aria-label="${esc(label)}" aria-describedby="${askRef(id, ask)}help-${f.key}${bad !== undefined ? " grid-error" : ""}"${bad !== undefined ? ' aria-invalid="true"' : ""}>${askHtml(id, ask, currency)}</td>`;
           })
           .join("");
         return `<tr data-field="${f.key}">

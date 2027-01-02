@@ -6,7 +6,7 @@
 import { FIELDS, sumMonths, netMargin, hasData, hasCashData, cashFlow, nextMonthId, shiftMonth, isMonthId } from "../calc.js";
 import { CURRENCIES, symbolFirst, formatPct } from "../format.js";
 import { t, tHtml, esc, monthLabel } from "../i18n.js";
-import { GROUPS, cellId, displayValue, parseCell } from "./grid.js";
+import { GROUPS, cellId, displayValue, parseCell, askHtml, askRef } from "./grid.js";
 import { bdi, renderCut, renderVerdictLine, signedMoneyText } from "./report.js";
 
 /** The 5 questions of the first visit. "expenses" stands for everything else (tools, tax…). */
@@ -24,7 +24,7 @@ function moneyInput(currency, attrs) {
 const errorSlot = (inputId) => `<p class="field-err" id="err-${inputId}" aria-live="polite"></p>`;
 
 // ---------- First visit ----------
-export function buildQuickForm({ currency, monthId, monthIds, values, example }) {
+export function buildQuickForm({ currency, monthId, monthIds, values, example, asks }) {
   const shown = (text) => {
     const v = parseCell(text, undefined, currency);
     return v === undefined ? text : displayValue(v, currency);
@@ -32,8 +32,8 @@ export function buildQuickForm({ currency, monthId, monthIds, values, example })
   const rows = QUICK_FIELDS.map((k) => `<div class="q-row">
       <label for="quick-${k}">${esc(t(`quick.${k}`))}</label>
       <p class="q-help" id="quick-${k}-h">${esc(t(`quick.${k}.h`))}</p>
-      ${moneyInput(currency, `id="quick-${k}" class="quick-in" data-field="${k}" placeholder="${esc(displayValue(example[k], currency))}" value="${esc(shown(values[k]))}" aria-describedby="quick-${k}-h err-quick-${k}"`)}
-      ${errorSlot(`quick-${k}`)}
+      ${moneyInput(currency, `id="quick-${k}" class="quick-in" data-field="${k}" placeholder="${esc(displayValue(example[k], currency))}" value="${esc(shown(values[k]))}" aria-describedby="${askRef(`quick-${k}`, asks?.get(`quick-${k}`))}quick-${k}-h err-quick-${k}"`)}
+      ${errorSlot(`quick-${k}`)}${askHtml(`quick-${k}`, asks?.get(`quick-${k}`), currency)}
     </div>`).join("");
   return `<div class="q-row q-month"><label for="quick-month">${esc(t("quick.month"))}</label>
       <select id="quick-month" class="select">${monthIds
@@ -71,16 +71,17 @@ export function pillNet(m) {
   return `<span class="${typeof v === "number" ? (v < 0 ? "is-neg" : "is-pos") : ""}">${bdi(formatPct(v))}</span>`;
 }
 
-export function buildMonthForm({ month, currency, invalid, codOpen, prevId }) {
+export function buildMonthForm({ month, currency, invalid, codOpen, prevId, asks }) {
   const field = (f) => {
     const id = cellId(month.id, f.key);
     const bad = invalid.get(id);
-    const attrs = `class="cell fin" id="${id}" placeholder="0" value="${esc(bad !== undefined ? bad : displayValue(month[f.key], currency))}" data-month="${month.id}" data-field="${f.key}" aria-describedby="help-${f.key} err-${id}"${bad !== undefined ? ' aria-invalid="true"' : ""}`;
+    const ask = asks?.get(id);
+    const attrs = `class="cell fin" id="${id}" placeholder="0" value="${esc(bad !== undefined ? bad : displayValue(month[f.key], currency))}" data-month="${month.id}" data-field="${f.key}" aria-describedby="${askRef(id, ask)}help-${f.key} err-${id}"${bad !== undefined ? ' aria-invalid="true"' : ""}`;
     const input = f.group === "funnel"
       ? `<span class="money-in"><input type="text" inputmode="numeric" autocomplete="off" spellcheck="false" ${attrs}></span>`
       : moneyInput(currency, attrs);
     return `<div class="field" data-field="${f.key}"><div><label for="${id}">${esc(t(`field.${f.key}`))}</label>
-      <p class="q-help" id="help-${f.key}">${tHtml(`help.${f.key}`)}</p></div>${input}${errorSlot(id)}</div>`;
+      <p class="q-help" id="help-${f.key}">${tHtml(`help.${f.key}`)}</p></div>${input}${errorSlot(id)}${askHtml(id, ask, currency)}</div>`;
   };
   const groups = GROUPS.map((g) => {
     const fields = FIELDS.filter((f) => f.group === g.id).map(field).join("");

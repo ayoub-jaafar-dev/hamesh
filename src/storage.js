@@ -117,6 +117,8 @@ export const UNITS = Object.freeze([...new Set(Object.entries(CURRENCIES)
 const ANY_UNIT = UNITS.map((u) => u.replace(/[.$]/g, "\\$&") + (u.includes(".") ? "\\.?" : "")).join("|");
 const UNIT_BEFORE = new RegExp(`^(?:${ANY_UNIT})`, "i");
 const UNIT_AFTER = new RegExp(`(?:${ANY_UNIT})$`, "i");
+/** "12 DH 50": a currency inside a number, which is an error. */
+export const UNIT_INSIDE = new RegExp(`\\d\\s?(?:${ANY_UNIT})\\s?\\d`, "i");
 
 /** Remove the currency before and after a number, and the invisible direction marks Excel adds in Arabic. */
 export function stripUnit(text) {

@@ -213,6 +213,9 @@ python --version
 - الأرقام تقدر تكتبهم `12000` ولا `12 000` ولا `12,000`. الفاصلة العشرية: `12.5` ولا `12,5`.
   الحروف، `/` و `-` ما كيدخلوش للخانة. أكبر رقم هو `999,999,999`، والكوموندات خاصهم عدد كامل.
   إلا كان شي رقم غالط، الميساج كيبان تحت الخانة ديالو.
+  العملة كتكتب قبل الرقم ولا من بعدو (`1 200 DH`، `DH 300`)؛ فالوسط (`12 DH 50`) كتحسب غلط.
+- **رقم عندو جوج معاني**: `12.000` كتقرا 12، ولكن الخانة كتسولك واش قصدتي 12,000، وبكليكة وحدة كيتبدل.
+  بالدينار الكويتي والبحريني والريال العُماني، `12.345` رقم عادي؛ السؤال كيبان غير فالفرنسية على `12,345`.
 - **خانة خاوية** ماشي هي **0**: خاوية = «ما دخلتيش هاد الرقم». شهر كيتحسب «فيه أرقام» غير إلا
   دخلتي فيه **الشيفر دافير**.
 
@@ -468,7 +471,11 @@ At the top: the currency (display only, no conversion), the language (**EN / د�
 - **Autosave**: every number is saved immediately in your browser. There is no Save button.
 - Numbers can be typed `12000`, `12 000` or `12,000`; decimals `12.5` or `12,5`. Letters, `/`
   and `-` don't go in. The most is `999,999,999`, and orders are whole numbers. A wrong number gets a
-  message right under its box.
+  message right under its box. A currency goes before or after the number (`1 200 DH`, `DH 300`);
+  in the middle (`12 DH 50`) it is an error.
+- **A number with two meanings**: `12.000` is read as 12, and a question under the box offers 12,000
+  with one button. In KWD, BHD and OMR `12.345` is a normal amount, so only `12,345` in French asks
+  (order counts always follow the first rule). Imported files are never asked about.
 - **Empty is not 0**: empty means "not entered". A month counts as "with data" only when its
   **revenue** is entered.
 

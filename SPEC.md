@@ -19,6 +19,11 @@ quarter check which layer shrank.
   in French, where a comma is the decimal mark: `12 500,5` and `21,9 %`, currency symbol after the amount.
 - Currency selectable: MAD (default), USD, EUR, SAR, AED, QAR, KWD, BHD, OMR. Display only, no conversion.
   The one list is `CURRENCIES` in `src/format.js`. Amounts keep 3 decimals in KWD, BHD and OMR, else 2.
+- Typed and pasted numbers: a currency may stand before or after the number, never inside it. 1 to 3 digits
+  (not starting with 0), a dot and exactly 3 digits (`12.000`) keep their reading, 12, and the app asks under
+  the box if 12,000 was meant. With 3-decimal currencies the dot is normal, and only `12,345` in French asks
+  (read 12 345, or 12,345?); order counts follow the dot rule in every currency. The question blocks nothing
+  and stays until its button is pressed, or the number or the currency changes. Files are read without asking.
 - Works on mobile (≥360px) and desktop. Keyboard accessible, visible focus, WCAG AA contrast.
 
 ## Data model

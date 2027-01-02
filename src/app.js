@@ -11,7 +11,7 @@ import { sampleMonths } from "./sample.js";
 import { t, tHtml, setLang, getLang, isArabic, LANGUAGES, columnTitles, columnLabels, monthLabel, esc } from "./i18n.js";
 import { CURRENCIES, formatNumber } from "./format.js";
 import { renderResult, periodOptions, hundredText, hundredPlain, renderDiagnosis, renderWaterfall, renderQuarters, renderCash, quarterOptionLabel } from "./ui/report.js";
-import { buildGrid, parseCell, readCell, cleanTyped, cleanPasted, typedUnit, MAX_VALUE, rawValue, displayValue, cellId, GROUPS } from "./ui/grid.js";
+import { buildGrid, parseCell, readCell, cleanTyped, cleanPasted, typeUnit, otherReading, askText, askHtml, MAX_VALUE, rawValue, displayValue, cellId, GROUPS } from "./ui/grid.js";
 import { QUICK_FIELDS, buildQuickForm, renderQuickResult, buildMonthPicker, buildMonthForm, renderMonthLive, pillNet } from "./ui/month.js";
 import { showToast, hideToast, confirmDialog } from "./ui/feedback.js";
 
@@ -31,6 +31,8 @@ const ui = {
   wfAnimate: true,
   invalid: new Map(), // cellId → raw text the user typed
   lastError: null, // cellId whose message is shown
+  asks: new Map(), // input id → { text, read, other }: a number with two meanings, until it is settled
+  demoAsks: new Map(), // the same for the user's own months, while the example shop is shown
   refused: null, // id of the input that just refused a character
   swipeSeen: false,
   hadData: null,
@@ -118,6 +120,7 @@ function sync() {
   setLang(next.lang);
   if (differs("lang")) $("#save-status").textContent = ""; // it was in the old language
   for (const k of [...ui.invalid.keys()]) if (!findMonth(k.slice(5, 12))) ui.invalid.delete(k);
+  if (differs("currency")) forgetAsks();
   // An "undo" would put old numbers back among the other tab's.
   if (newMonths && !ui.demo && anyValue() && $(".toast-action")) hideToast();
   closeHelp();
@@ -163,8 +166,8 @@ function keepPlace(redraw) {
 }
 
 // ---------- Typing numbers ----------
-/** A currency being typed (see typedUnit): its letters so far, and the box as it was before them. */
-let unitTyped = { keys: "", text: "", caret: 0 };
+const NO_UNIT = Object.freeze({ keys: "", whole: false, text: "", caret: 0 });
+let unitTyped = NO_UNIT; // a currency being typed (see typeUnit)
 /**
  * Keep what cannot be part of a number out of the box while typing. Pasted text is not cut:
  * "-5" or "12/5" must be flagged, not turned into another number.
@@ -181,17 +184,14 @@ function filterInput(input, e) {
     input.value = text;
     input.setSelectionRange(caret, caret);
   }
-  const key = typed ? e.data ?? "" : "";
-  const { keys, whole } = typedUnit(unitTyped.keys, key);
-  const goesOn = unitTyped.keys && keys.length > key.trim().length;
-  unitTyped = goesOn ? { ...unitTyped, keys } : { keys, text: input.value, caret: input.selectionStart };
-  if (whole) { // "12.5 ر.س" is complete: its dot goes too, and nothing was refused
-    if (input.value !== unitTyped.text) {
-      input.value = unitTyped.text;
-      input.setSelectionRange(unitTyped.caret, unitTyped.caret);
-    }
-    noteRefused(null);
-  } else if (dropped) noteRefused(input.id);
+  unitTyped = typed ? typeUnit(unitTyped, e.data ?? "", input.value, input.selectionStart) : NO_UNIT;
+  const { box, whole } = unitTyped;
+  if (box) {
+    input.value = box.text;
+    input.setSelectionRange(box.caret, box.caret);
+  }
+  if (whole) noteRefused(null); // its letters are not in the box, but nothing was refused
+  else if (dropped) noteRefused(input.id);
 }
 
 /**
@@ -199,7 +199,7 @@ function filterInput(input, e) {
  * selection, changing the value here makes "55" typed over "29,200" read 2,920,055.
  */
 function enterBox(input, value) {
-  unitTyped = { keys: "", text: "", caret: 0 };
+  unitTyped = NO_UNIT;
   if (value !== undefined) input.value = rawValue(value);
   input.select();
 }
@@ -224,6 +224,67 @@ function noteRefused(id) {
   clearTimeout(refusedTimer);
   refusedTimer = setTimeout(show, 4000, null);
   show(id);
+}
+
+// ---------- A number with two meanings ----------
+/** After every change of a number: ask about it, or drop the question about the one before. */
+function noteAsk(input) {
+  const found = otherReading(input.value, input.dataset.field, state.currency);
+  if (found) ui.asks.set(input.id, { ...found, text: input.value });
+  else if (!ui.asks.delete(input.id)) return;
+  const ask = ui.asks.get(input.id);
+  const holder = document.createElement("template");
+  holder.innerHTML = askHtml(input.id, ask, state.currency);
+  document.getElementById(`ask-${input.id}`)?.remove();
+  (document.getElementById(`err-${input.id}`) ?? input).after(holder.content);
+  describe(input, `ask-${input.id}-q`, !!ask);
+  announce(ask ? askText(ask, state.currency) : "");
+}
+
+/** The button: the other number goes in the box, as if it had been typed. */
+function useOther(id) {
+  const ask = ui.asks.get(id);
+  const input = document.getElementById(id);
+  if (!ask || !input) return;
+  const top = input.getBoundingClientRect().top;
+  // The button is about to go: whoever pressed it from the keyboard continues from its box.
+  if (document.activeElement?.dataset.for === id) input.focus({ preventScroll: true });
+  input.value = rawValue(ask.other);
+  if (input.matches(".cell")) onCellInput(input);
+  else onQuickInput(input);
+  if (input === document.activeElement) input.select();
+  else input.value = displayValue(ask.other, state.currency);
+  // The result above the form may have grown by a line: the box stays where it was on the screen.
+  window.scrollBy({ top: input.getBoundingClientRect().top - top, behavior: "instant" });
+  announce(displayValue(ask.other, state.currency));
+}
+
+/** Questions stay while their number does: another tab, an import or a deleted month may change it. */
+function dropOldAsks() {
+  for (const [id, ask] of ui.asks) {
+    const now = id.startsWith("quick-") ? ui.quick.values[id.slice(6)] === ask.text
+      : ui.invalid.has(id) ? ui.invalid.get(id) === ask.text
+      : findMonth(id.slice(5, 12))?.[id.slice(13)] === ask.read;
+    if (!now) ui.asks.delete(id);
+  }
+}
+/** Another currency, another meaning. */
+function forgetAsks() {
+  ui.asks = new Map();
+  ui.demoAsks = new Map();
+}
+
+let announceTimer = null;
+/** For screen readers only. The text goes after a while, so it is not found again at the end of the page. */
+function announce(text) {
+  clearTimeout(announceTimer);
+  setText($("#ask-status"), text);
+  announceTimer = setTimeout(() => setText($("#ask-status"), ""), 8000);
+}
+/** Add or remove one id in an input's description. */
+function describe(input, id, on) {
+  const ids = (input.getAttribute("aria-describedby") ?? "").split(" ").filter((x) => x && x !== id);
+  input.setAttribute("aria-describedby", (on ? (id.startsWith("ask-") ? [id, ...ids] : [...ids, id]) : ids).join(" "));
 }
 
 const inputError = (code) => t(`input.${code}`, { max: formatNumber(MAX_VALUE) });
@@ -366,6 +427,7 @@ const quickExample = (() => {
 })();
 
 function renderQuick() {
+  dropOldAsks();
   const now = monthIdOf();
   $("#quick-form").innerHTML = buildQuickForm({
     currency: state.currency,
@@ -373,6 +435,7 @@ function renderQuick() {
     monthIds: Array.from({ length: 13 }, (_, i) => shiftMonth(now, -i)),
     values: ui.quick.values,
     example: quickExample,
+    asks: ui.asks,
   });
   showQuickErrors();
   renderQuickSide();
@@ -397,6 +460,7 @@ function renderQuickSide() {
 
 function onQuickInput(input) {
   ui.quick.values[input.dataset.field] = input.value;
+  noteAsk(input);
   showQuickErrors();
   renderQuickSide();
 }
@@ -425,6 +489,10 @@ function submitQuick() {
   const entered = Object.fromEntries(QUICK_FIELDS.filter((k) => month[k] !== null).map((k) => [k, month[k]]));
   const merged = { ...(findMonth(month.id) ?? month), ...entered };
   state.months = sortMonths([...state.months.filter((m) => m.id !== month.id && hasValue(m)), merged]);
+  for (const k of QUICK_FIELDS) { // a question still open moves to the month form
+    const ask = ui.asks.get(`quick-${k}`);
+    if (ask) ui.asks.set(cellId(month.id, k), ask);
+  }
   ui.quick.values = {};
   ui.holdQuick = false;
   ui.month = month.id;
@@ -512,10 +580,11 @@ function renderWaterfallSection(ctx = context()) {
 
 // ---------- Grid ----------
 function renderNumbers({ toLatest = false } = {}) {
+  dropOldAsks();
   const host = $("#grid-host");
   $$("#mode-seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === ui.mode)));
   if (ui.mode === "table") {
-    host.innerHTML = buildGrid({ months: state.months, currency: state.currency, groups: ui.groups, invalid: ui.invalid });
+    host.innerHTML = buildGrid({ months: state.months, currency: state.currency, groups: ui.groups, invalid: ui.invalid, asks: ui.asks });
     bindScrollShadows();
     alignColumns();
     if (toLatest) scrollToLatest($("#grid-scroll"), $$("#grid-scroll .month-th").pop());
@@ -523,7 +592,7 @@ function renderNumbers({ toLatest = false } = {}) {
     const month = findMonth(ui.month) ?? state.months[state.months.length - 1];
     ui.month = month.id;
     host.innerHTML = buildMonthPicker(state.months, month.id) +
-      buildMonthForm({ month, currency: state.currency, invalid: ui.invalid, codOpen: ui.groups.funnel, prevId: shiftMonth(state.months[0].id, -1) });
+      buildMonthForm({ month, currency: state.currency, invalid: ui.invalid, codOpen: ui.groups.funnel, prevId: shiftMonth(state.months[0].id, -1), asks: ui.asks });
     renderLive();
     // Bring the open month into the picker's visible part (only the row scrolls, never the page).
     const row = $(".month-pills");
@@ -595,17 +664,18 @@ function onCellInput(input) {
   const id = input.id;
   const v = parseCell(input.value, input.dataset.field, state.currency);
   const inline = document.getElementById(`err-${id}`); // the form describes its inputs once and for all
+  noteAsk(input);
   if (v === undefined) {
     ui.invalid.set(id, input.value);
     ui.lastError = id;
     input.setAttribute("aria-invalid", "true");
-    if (!inline) input.setAttribute("aria-describedby", `help-${input.dataset.field} grid-error`);
+    if (!inline) describe(input, "grid-error", true);
     setGridError();
     return;
   }
   if (ui.invalid.delete(id)) {
     input.removeAttribute("aria-invalid");
-    if (!inline) input.setAttribute("aria-describedby", `help-${input.dataset.field}`);
+    if (!inline) describe(input, "grid-error", false);
     if (ui.lastError === id) ui.lastError = null;
     setGridError();
   }
@@ -687,6 +757,10 @@ function startRename(monthId) {
     ui.month = v;
     state.months = sortMonths(state.months);
     for (const k of [...ui.invalid.keys()]) if (k.startsWith(`cell-${monthId}-`)) ui.invalid.delete(k);
+    for (const { key } of FIELDS) { // its open questions follow it
+      const ask = ui.asks.get(cellId(monthId, key));
+      if (ask) ui.asks.set(cellId(v, key), ask);
+    }
     setGridError();
     saveNow();
     renderReport();
@@ -873,12 +947,13 @@ async function importFile(file) {
   showToast(months.length === 1 ? t("toast.importedOne") : t("toast.imported", { n: months.length }));
 }
 
-function replaceMonths(months, currency) {
+function replaceMonths(months, currency, asks = new Map()) {
   hideToast(); // its "undo" would put a deleted month back among other numbers
   state.months = months.length ? months : [emptyMonth(monthIdOf())];
   if (currency && CURRENCY_CODES.includes(currency)) state.currency = currency;
   ui.holdQuick = false;
   ui.invalid.clear();
+  ui.asks = asks;
   ui.lastError = null;
   ui.groups.funnel = hasFunnelData();
   ui.wfQuarter = null;
@@ -897,6 +972,7 @@ function replaceMonths(months, currency) {
 function openDemo() {
   if (ui.demo) return;
   ui.demo = state.months;
+  ui.demoAsks = ui.asks;
   replaceMonths(sampleMonths(), null);
   setView("result", { push: true });
   window.scrollTo(0, 0);
@@ -905,7 +981,7 @@ function openDemo() {
 function leaveDemo() {
   const own = ui.demo ?? [];
   ui.demo = null;
-  replaceMonths(own, null);
+  replaceMonths(own, null, ui.demoAsks);
   setView("result", { push: true });
   window.scrollTo(0, 0);
   ($("#quick-revenue") ?? $("#main")).focus({ preventScroll: true });
@@ -1068,6 +1144,7 @@ function bindEvents() {
   });
   $("#currency-select").addEventListener("change", (e) => {
     state.currency = e.target.value;
+    forgetAsks();
     applyStaticText();
     renderNumbers();
     renderReport();
@@ -1106,6 +1183,7 @@ function bindEvents() {
       case "pick-month": return pickMonth(el.dataset.month);
       case "add-prev": return addMonth(-1);
       case "show-result": return setView("result", { push: true });
+      case "use-other": return useOther(el.dataset.for);
       case "import": return $("#file-input").click();
       case "export-json": return exportJson();
       case "export-excel": return exportExcel();
@@ -1117,6 +1195,9 @@ function bindEvents() {
       default:
     }
   });
+
+  // A click on a question's button leaves the focus where it is (and a phone's keyboard as it is).
+  document.addEventListener("mousedown", (e) => e.target.closest(".ask-yes") && e.preventDefault());
 
   $("#file-input").addEventListener("change", (e) => {
     const f = e.target.files?.[0];

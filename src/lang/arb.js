@@ -30,6 +30,8 @@ export default {
   "input.digits": "اكتب أرقامًا فقط، مثل 1200 أو 12.5.",
   "input.tooBig": "هذا الرقم كبير جدًا. الحد الأقصى هو {max}.",
   "input.whole": "اكتب عددًا صحيحًا بلا فاصلة، مثل 120.",
+  "ask.question": "قرأناها {read}. هل تقصد {other}؟",
+  "ask.yes": "نعم، {other}",
   "quick.example": "مثال",
   "quick.yours": "أرقامك",
   "quick.addCosts": "أضف مصاريفك لترى ما يبقى لك فعلًا.",
