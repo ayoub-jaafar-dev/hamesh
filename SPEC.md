@@ -17,11 +17,12 @@ quarter check which layer shrank.
   English (`en`), menu in the header, choice persisted. Strings in `src/i18n.js` and `src/lang/`, same keys
   and placeholders in all four (tested). Numbers always in Western digits: `12,500.5` and `21.9%`, except
   in French, where a comma is the decimal mark: `12 500,5` and `21,9 %`, currency symbol after the amount.
-- Currency selectable: MAD (default), USD, EUR. Display only, no conversion.
+- Currency selectable: MAD (default), USD, EUR, SAR, AED, QAR, KWD, BHD, OMR. Display only, no conversion.
+  The one list is `CURRENCIES` in `src/format.js`. Amounts keep 3 decimals in KWD, BHD and OMR, else 2.
 - Works on mobile (≥360px) and desktop. Keyboard accessible, visible focus, WCAG AA contrast.
 
 ## Data model
-`state = { version: 1, lang: "ar"|"arb"|"fr"|"en", currency: "MAD"|"USD"|"EUR", months: Month[] }`
+`state = { version: 1, lang: "ar"|"arb"|"fr"|"en", currency: "MAD"|"USD"|"EUR"|"SAR"|"AED"|"QAR"|"KWD"|"BHD"|"OMR", months: Month[] }`
 
 `Month` — keyed by `id: "YYYY-MM"`; every numeric field is a number ≥ 0 or `null` (not entered):
 | field | meaning |

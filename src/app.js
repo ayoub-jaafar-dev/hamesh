@@ -5,13 +5,13 @@
 // are rebuilt only on structural changes, so typing never loses focus.
 
 import { FIELDS, FIELD_KEYS, emptyMonth, hasData, sortMonths, reportQuarters, nextMonthId, shiftMonth, monthIdOf, isMonthId } from "./calc.js";
-import { load, save, exportJSON, importJSON, importCSV, importRows, ImportError, MAX_MONTHS, MAX_IMPORT_BYTES, CURRENCY_CODES } from "./storage.js";
+import { load, save, readText, parseState, normalizeState, mergeStates, exportJSON, importJSON, importCSV, importRows, ImportError, MAX_MONTHS, MAX_IMPORT_BYTES, CURRENCY_CODES } from "./storage.js";
 import { writeXlsx, readXlsx, isXlsx } from "./xlsx.js";
 import { sampleMonths } from "./sample.js";
 import { t, tHtml, setLang, getLang, isArabic, LANGUAGES, columnTitles, columnLabels, monthLabel, esc } from "./i18n.js";
-import { formatNumber } from "./format.js";
-import { renderResult, periodOptions, hundredText, renderDiagnosis, renderWaterfall, renderQuarters, renderCash, quarterOptionLabel } from "./ui/report.js";
-import { buildGrid, parseCell, readCell, cleanTyped, cleanPasted, MAX_VALUE, rawValue, displayValue, cellId, GROUPS } from "./ui/grid.js";
+import { CURRENCIES, formatNumber } from "./format.js";
+import { renderResult, periodOptions, hundredText, hundredPlain, renderDiagnosis, renderWaterfall, renderQuarters, renderCash, quarterOptionLabel } from "./ui/report.js";
+import { buildGrid, parseCell, readCell, cleanTyped, cleanPasted, typedUnit, MAX_VALUE, rawValue, displayValue, cellId, GROUPS } from "./ui/grid.js";
 import { QUICK_FIELDS, buildQuickForm, renderQuickResult, buildMonthPicker, buildMonthForm, renderMonthLive, pillNet } from "./ui/month.js";
 import { showToast, hideToast, confirmDialog } from "./ui/feedback.js";
 
@@ -21,6 +21,9 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 // ---------- State ----------
 const state = load();
 if (state.months.length === 0) state.months = [emptyMonth(monthIdOf())];
+// What this tab last read or wrote: the saved text, and a copy of the state at that moment.
+let stored = readText();
+let base = normalizeState(state);
 
 const ui = {
   groups: { pnl: true, cash: true, funnel: hasFunnelData() },
@@ -39,6 +42,7 @@ const ui = {
   stale: { result: true, details: true }, // views to redraw when next shown
   demo: null, // the user's own months, kept aside while the example shop is shown
   quick: { month: defaultQuickMonth(), values: {} },
+  holdQuick: false, // another tab saved numbers while the quick form was being filled: keep the form
 };
 const VIEWS = ["result", "details", "numbers"];
 
@@ -51,7 +55,7 @@ function defaultQuickMonth() {
 function hasFunnelData() {
   return state.months.some((m) => ["orders", "confirmed", "delivered"].some((k) => typeof m[k] === "number"));
 }
-const anyData = () => state.months.some(hasData);
+const anyData = () => !ui.holdQuick && state.months.some(hasData);
 const hasValue = (m) => FIELD_KEYS.some((k) => typeof m[k] === "number");
 const anyValue = (months = state.months) => months.some(hasValue);
 const findMonth = (id) => state.months.find((m) => m.id === id);
@@ -62,11 +66,17 @@ function scheduleSave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 300);
 }
+/** The example shop is never written: only the language and currency are kept. */
+const ownState = () => (ui.demo ? { ...state, months: ui.demo } : state);
 function saveNow() {
   clearTimeout(saveTimer);
   saveTimer = null;
-  // The example shop is never written: only the language and currency are kept.
-  const ok = save(ui.demo ? { ...state, months: ui.demo } : state);
+  sync();
+  const ok = save(ownState());
+  if (ok) {
+    stored = readText();
+    base = normalizeState(ownState());
+  }
   const el = $("#save-status");
   if (ok && (ui.demo || !anyValue())) {
     el.textContent = ""; // nothing entered yet: only the language or currency was stored
@@ -79,7 +89,82 @@ function saveNow() {
   }
 }
 
+/**
+ * Take over what another tab saved. Each tab writes the whole state, so without this the tab that
+ * saves last would silently undo the other one. It never saves: two tabs cannot answer each other.
+ */
+function sync() {
+  const text = readText();
+  if (text === stored) return;
+  const theirs = parseState(text);
+  // Removed, blocked or unreadable: what is on screen may be the only copy left, so it stays.
+  if (!theirs) return;
+  const mine = normalizeState(ownState());
+  const next = mergeStates(base, mine, theirs);
+  if (!next.months.length) next.months = [emptyMonth(monthIdOf())];
+  stored = text;
+  base = theirs;
+  const differs = (key) => JSON.stringify(next[key]) !== JSON.stringify(mine[key]);
+  const newMonths = differs("months");
+  const newLabels = differs("lang") || differs("currency");
+  if (!newMonths && !newLabels) return;
+
+  // Numbers half typed in the quick form would vanish with it: the form stays until it is sent or left.
+  ui.holdQuick = ui.view === "result" && !anyData() && Object.values(ui.quick.values).some((v) => v.trim());
+  if (ui.demo) ui.demo = next.months;
+  else state.months = next.months;
+  state.currency = next.currency;
+  state.lang = next.lang;
+  setLang(next.lang);
+  if (differs("lang")) $("#save-status").textContent = ""; // it was in the old language
+  for (const k of [...ui.invalid.keys()]) if (!findMonth(k.slice(5, 12))) ui.invalid.delete(k);
+  // An "undo" would put old numbers back among the other tab's.
+  if (newMonths && !ui.demo && anyValue() && $(".toast-action")) hideToast();
+  closeHelp();
+  keepPlace(() => {
+    applyStaticText();
+    // A month being renamed is redrawn when that ends.
+    if (!document.activeElement?.matches(".rename-input")) renderNumbers();
+    renderReport();
+    if (newLabels && !anyData()) renderQuick();
+  });
+}
+
+/** Redraw without moving the reader: same scroll, same focus, same text and caret in the box. */
+function keepPlace(redraw) {
+  const view = ui.view;
+  const y = window.scrollY;
+  const rows = ["#grid-scroll", ".month-pills", "#quarters-body .table-scroll"].map((sel) => [sel, $(sel)?.scrollLeft]);
+  const old = document.activeElement;
+  const isBox = old?.matches(".cell, .quick-in");
+  const typed = isBox && { text: old.value, caret: [old.selectionStart, old.selectionEnd, old.selectionDirection] };
+  redraw();
+  if (old && !old.isConnected) {
+    // Buttons have no id, but their data attributes say which one it is.
+    const data = [...old.attributes].filter((a) => a.name.startsWith("data-")).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`);
+    const el = old.id ? document.getElementById(old.id) : data.length ? $(old.localName + data.join("")) : null;
+    el?.focus({ preventScroll: true });
+    // Entering a box selects it all, and the next digit would replace what is half typed. Only a
+    // number the other tab changed is shown anew.
+    const { month, field } = old.dataset;
+    if (el && isBox && (!month || ui.invalid.has(el.id) || parseCell(typed.text, field, state.currency) === findMonth(month)[field])) {
+      el.value = typed.text;
+      el.setSelectionRange(...typed.caret);
+    }
+  }
+  if (ui.view !== view) return;
+  for (const [sel, x] of rows) {
+    const el = $(sel);
+    if (!el || !x) continue;
+    if (el.scrollLeft !== x) el.dataset.programmatic = "1"; // not a swipe of the user's
+    el.scrollLeft = x;
+  }
+  window.scrollTo(0, y);
+}
+
 // ---------- Typing numbers ----------
+/** A currency being typed (see typedUnit): its letters so far, and the box as it was before them. */
+let unitTyped = { keys: "", text: "", caret: 0 };
 /**
  * Keep what cannot be part of a number out of the box while typing. Pasted text is not cut:
  * "-5" or "12/5" must be flagged, not turned into another number.
@@ -96,7 +181,17 @@ function filterInput(input, e) {
     input.value = text;
     input.setSelectionRange(caret, caret);
   }
-  if (dropped) noteRefused(input.id);
+  const key = typed ? e.data ?? "" : "";
+  const { keys, whole } = typedUnit(unitTyped.keys, key);
+  const goesOn = unitTyped.keys && keys.length > key.trim().length;
+  unitTyped = goesOn ? { ...unitTyped, keys } : { keys, text: input.value, caret: input.selectionStart };
+  if (whole) { // "12.5 ر.س" is complete: its dot goes too, and nothing was refused
+    if (input.value !== unitTyped.text) {
+      input.value = unitTyped.text;
+      input.setSelectionRange(unitTyped.caret, unitTyped.caret);
+    }
+    noteRefused(null);
+  } else if (dropped) noteRefused(input.id);
 }
 
 /**
@@ -104,6 +199,7 @@ function filterInput(input, e) {
  * selection, changing the value here makes "55" typed over "29,200" read 2,920,055.
  */
 function enterBox(input, value) {
+  unitTyped = { keys: "", text: "", caret: 0 };
   if (value !== undefined) input.value = rawValue(value);
   input.select();
 }
@@ -137,17 +233,30 @@ const setText = (el, text) => el.textContent !== text && (el.textContent = text)
 // ---------- Static text ----------
 function applyStaticText() {
   const lang = getLang();
+  const amount = { hundred: hundredPlain(context()), unit: CURRENCIES[state.currency].word };
   document.documentElement.lang = LANGUAGES[lang].tag;
   document.documentElement.dir = LANGUAGES[lang].dir;
-  document.title = `${t("app.name")} · ${t("app.promise")}`;
-  $$("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  document.title = `${t("app.name")} · ${t("app.promise", amount)}`;
+  $$("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n, amount)));
   $$("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
   $("#empty .start-copy p").innerHTML = tHtml("empty.intro", { hundred: hundredText(context()) });
-  $("#currency-select").value = state.currency;
+  applyCurrencyMenu(lang);
   $("#lang-select").value = lang;
   $("#numbers-subtitle").textContent = t("numbers.subtitle", { currency: t(`cur.${state.currency}`) });
   const date = lang === "fr" ? today().split("-").reverse().join("/") : today();
   $("#print-meta").textContent = `${t("print.generated", { date })} · ${t("print.currency", { currency: t(`cur.${state.currency}`) })}`;
+}
+
+/** "SAR · Saudi riyal" in the list, and only the short form when it is closed: a phone has no room for more. */
+function applyCurrencyMenu(lang) {
+  const short = (code) => (CURRENCIES[code].sign ? code : CURRENCIES[code].symbol);
+  const select = $("#currency-select");
+  if (select.dataset.lang !== lang) { // not on every change: another tab's must not close an open list
+    select.innerHTML = CURRENCY_CODES.map((c) => `<option value="${c}">${esc(`${short(c)} · ${t(`menu.${c}`)}`)}</option>`).join("");
+    select.dataset.lang = lang;
+  }
+  select.value = state.currency;
+  $("#currency-short").textContent = short(state.currency);
 }
 
 // ---------- Report ----------
@@ -234,6 +343,10 @@ function setView(view, { push = false, top = true } = {}) {
   if (!changed) return;
   closeHelp();
   showTabs(anyValue() || view === "numbers");
+  if (ui.holdQuick) {
+    ui.holdQuick = false;
+    renderReport();
+  }
   renderView();
   // Widths can only be measured while visible.
   alignColumns();
@@ -269,7 +382,7 @@ function quickMonth() {
   const m = emptyMonth(ui.quick.month);
   let invalid = null;
   for (const k of QUICK_FIELDS) {
-    const v = parseCell(ui.quick.values[k], k);
+    const v = parseCell(ui.quick.values[k], k, state.currency);
     if (v === undefined) invalid ??= k;
     else m[k] = v;
   }
@@ -293,7 +406,7 @@ function showQuickErrors({ needRevenue = false } = {}) {
   for (const k of QUICK_FIELDS) {
     const input = $(`#quick-${k}`);
     if (!input) return;
-    const { error } = readCell(ui.quick.values[k], k);
+    const { error } = readCell(ui.quick.values[k], k, state.currency);
     const missing = needRevenue && k === "revenue";
     if (error || missing) input.setAttribute("aria-invalid", "true");
     else input.removeAttribute("aria-invalid");
@@ -313,6 +426,7 @@ function submitQuick() {
   const merged = { ...(findMonth(month.id) ?? month), ...entered };
   state.months = sortMonths([...state.months.filter((m) => m.id !== month.id && hasValue(m)), merged]);
   ui.quick.values = {};
+  ui.holdQuick = false;
   ui.month = month.id;
   ui.fresh = true;
   renderNumbers();
@@ -401,7 +515,7 @@ function renderNumbers({ toLatest = false } = {}) {
   const host = $("#grid-host");
   $$("#mode-seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === ui.mode)));
   if (ui.mode === "table") {
-    host.innerHTML = buildGrid({ months: state.months, groups: ui.groups, invalid: ui.invalid });
+    host.innerHTML = buildGrid({ months: state.months, currency: state.currency, groups: ui.groups, invalid: ui.invalid });
     bindScrollShadows();
     alignColumns();
     if (toLatest) scrollToLatest($("#grid-scroll"), $$("#grid-scroll .month-th").pop());
@@ -479,7 +593,7 @@ function setGridError() {
 
 function onCellInput(input) {
   const id = input.id;
-  const v = parseCell(input.value, input.dataset.field);
+  const v = parseCell(input.value, input.dataset.field, state.currency);
   const inline = document.getElementById(`err-${id}`); // the form describes its inputs once and for all
   if (v === undefined) {
     ui.invalid.set(id, input.value);
@@ -568,6 +682,7 @@ function startRename(monthId) {
       return;
     }
     const m = findMonth(monthId);
+    if (!m) return finish(monthId); // deleted in another tab
     m.id = v;
     ui.month = v;
     state.months = sortMonths(state.months);
@@ -601,8 +716,8 @@ async function deleteMonth(monthId) {
     body: t("confirm.delete.b"),
     ok: t("btn.delete"),
   });
-  if (!ok) return;
   const removed = findMonth(monthId);
+  if (!ok || !removed) return; // it may be deleted in another tab while the question is open
   state.months = state.months.filter((m) => m.id !== monthId);
   if (!state.months.length) state.months = [emptyMonth(monthIdOf())];
   for (const k of [...ui.invalid.keys()]) if (k.startsWith(`cell-${monthId}-`)) ui.invalid.delete(k);
@@ -685,6 +800,7 @@ const exportExcel = () => download(writeXlsx({
   sheet: t("app.name"),
   rtl: isArabic(),
   header: columnTitles(FIELD_KEYS),
+  decimals: CURRENCIES[state.currency].decimals,
   rows: state.months.map((m) => ({ month: m.id, values: FIELD_KEYS.map((k) => m[k]) })),
 }), "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
@@ -761,6 +877,7 @@ function replaceMonths(months, currency) {
   hideToast(); // its "undo" would put a deleted month back among other numbers
   state.months = months.length ? months : [emptyMonth(monthIdOf())];
   if (currency && CURRENCY_CODES.includes(currency)) state.currency = currency;
+  ui.holdQuick = false;
   ui.invalid.clear();
   ui.lastError = null;
   ui.groups.funnel = hasFunnelData();
@@ -935,11 +1052,11 @@ function bindEvents() {
   $("#quick-form").addEventListener("focusin", (e) => {
     const k = e.target.dataset.field;
     // Read what was typed, not the text shown: French shows 3.125 as "3,125".
-    if (e.target.matches(".quick-in")) enterBox(e.target, parseCell(ui.quick.values[k], k));
+    if (e.target.matches(".quick-in")) enterBox(e.target, parseCell(ui.quick.values[k], k, state.currency));
   });
   $("#quick-form").addEventListener("focusout", (e) => {
-    const v = e.target.matches(".quick-in") ? parseCell(e.target.value, e.target.dataset.field) : undefined;
-    if (v !== undefined) e.target.value = displayValue(v);
+    const v = e.target.matches(".quick-in") ? parseCell(e.target.value, e.target.dataset.field, state.currency) : undefined;
+    if (v !== undefined) e.target.value = displayValue(v, state.currency);
   });
   keepSelectionOnClick($("#quick-form"), ".quick-in");
   $("#quick-form").addEventListener("change", (e) => {
@@ -956,6 +1073,8 @@ function bindEvents() {
     renderReport();
     if (!anyData()) renderQuick();
     saveNow();
+    // The user's own numbers, not the example shop's.
+    if (anyValue(ui.demo ?? state.months) || Object.values(ui.quick.values).some((v) => v.trim())) showToast(t("toast.currency"));
   });
   $("#wf-quarter").addEventListener("change", (e) => {
     ui.wfQuarter = e.target.value;
@@ -1040,7 +1159,7 @@ function bindEvents() {
     const c = e.target;
     if (!c.matches(".cell") || ui.invalid.has(c.id)) return;
     const m = findMonth(c.dataset.month);
-    if (m) c.value = displayValue(m[c.dataset.field]);
+    if (m) c.value = displayValue(m[c.dataset.field], state.currency);
   });
   host.addEventListener("keydown", (e) => {
     if (e.target.matches(".cell") && e.key === "Enter") {
@@ -1084,7 +1203,10 @@ function bindEvents() {
   // The last number typed is saved even when the page is closed right away.
   const flush = () => saveTimer && saveNow();
   window.addEventListener("pagehide", flush);
-  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flush());
+  document.addEventListener("visibilitychange", () => (document.visibilityState === "hidden" ? flush() : sync()));
+  // Another tab saved. A frozen tab misses this event, so it also looks when it is shown again.
+  window.addEventListener("storage", sync);
+  window.addEventListener("pageshow", sync);
 
   // Print the whole report: every finding open, and the full table instead of one month.
   let before = null;

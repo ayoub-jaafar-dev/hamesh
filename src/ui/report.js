@@ -5,7 +5,7 @@ import {
   COST_LINES, LAYERS, QUARTER_MONTHS, trailing, waterfall, costShares, cashFlow, compare, netMargin,
   isPartialQuarter, periodGrowth, cashChange, hasCashData,
 } from "../calc.js";
-import { formatMoney, formatNumber, formatPct, formatGrowth, formatDelta, direction } from "../format.js";
+import { CURRENCIES, arabicWord, formatMoney, formatNumber, formatPct, formatGrowth, formatDelta, direction } from "../format.js";
 import { t, tHtml, esc, isArabic, quarterLabel, monthLabel } from "../i18n.js";
 
 const EPS = 1e-9;
@@ -18,7 +18,10 @@ export const LAYER_OF_LINE = Object.fromEntries(COST_LINES.map((l, i) => [l, LAY
 
 // ---------- number helpers (always LTR-isolated) ----------
 export function bdi(text, cls = "") {
-  return `<bdi class="num${cls ? " " + cls : ""}${String(text).length > 15 ? " is-long" : ""}">${esc(text)}</bdi>`;
+  const s = String(text);
+  // is-wide: tens of millions with a three-letter currency, a little smaller on the narrowest phones.
+  const size = s.length > 15 ? " is-long" : s.length > 13 && /[A-Z]{3}$/.test(s) ? " is-wide" : "";
+  return `<bdi class="num${cls ? " " + cls : ""}${size}">${esc(s)}</bdi>`;
 }
 export function money(ctx, v, opts) {
   return bdi(formatMoney(v, ctx.currency, ctx.lang, opts));
@@ -62,11 +65,15 @@ const per100Decimals = (abs) => (abs >= 1000 ? 0 : 1);
 /** Rough width of a figure in em, so the CSS can shrink one that would not fit its box. */
 const emWidth = (text) => [...text].reduce((w, c) => w + (/[\d$€]/.test(c) ? 0.62 : /[A-Z]/.test(c) ? 0.8 : 0.32), 0);
 
-/** An amount out of 100 in words: "21.9 درهم" (ar + MAD) or "21.9 DH" / "$21.9" / "21.9 €". */
+/** The currency's word when the sentence is in Arabic ("درهم", "ريال", "دينار"), else null. */
+const wordOf = (ctx) => (isArabic(ctx.lang) ? arabicWord(ctx.currency) : null);
+
+/** An amount out of 100 in words: "21.9 درهم" (Arabic, except $ and €) or "21.9 DH" / "$21.9" / "21.9 €". */
 export function per100Html(ctx, v) {
   const abs = Math.abs(v ?? 0);
-  return isArabic(ctx.lang) && ctx.currency === "MAD"
-    ? `${bdi(formatNumber(abs, per100Decimals(abs)))}<span class="unit">\u00a0${esc(t("wf.dirham"))}</span>`
+  const word = wordOf(ctx);
+  return word
+    ? `${bdi(formatNumber(abs, per100Decimals(abs)))}<span class="unit">\u00a0${esc(word)}</span>`
     : bdi(formatMoney(abs, ctx.currency, ctx.lang, { decimals: per100Decimals(abs) }));
 }
 
@@ -107,7 +114,7 @@ export function renderVerdictLine(ctx, net, tag = "h1") {
   const abs = Math.abs(net);
   const decimals = per100Decimals(abs);
   // 0.9em: "درهم", written smaller than the figure (.unit in styles.css).
-  const em = isArabic(ctx.lang) && ctx.currency === "MAD"
+  const em = wordOf(ctx)
     ? emWidth(formatNumber(abs, decimals)) + 0.9
     : emWidth(formatMoney(abs, ctx.currency, ctx.lang, { decimals }));
   return `<${tag} class="verdict${loss ? " is-loss" : ""}"><span class="verdict-line">${tHtml(loss ? "verdict.lose" : "verdict.keep", { hundred: hundredText(ctx) })}</span>
@@ -286,15 +293,15 @@ export function renderDiagnosis(ctx) {
 // ---------- 3. Waterfall ----------
 const clampPct = (v) => Math.max(0, Math.min(100, typeof v === "number" ? v : 0));
 
-function hundredPlain(ctx) {
-  return isArabic(ctx.lang) && ctx.currency === "MAD" ? t("wf.hundredMAD") : formatMoney(100, ctx.currency, ctx.lang);
+/** "100 درهم" / "100 ريال" in Arabic, else "100 DH" / "$100" / "100 SAR": plain text. */
+export function hundredPlain(ctx) {
+  const word = wordOf(ctx);
+  return word ? `100 ${word}` : formatMoney(100, ctx.currency, ctx.lang);
 }
+/** The same as HTML. */
 export function hundredText(ctx) {
-  if (isArabic(ctx.lang)) {
-    if (ctx.currency === "MAD") return esc(t("wf.hundredMAD"));
-    return bdi(`100 ${ctx.currency === "USD" ? "$" : "€"}`);
-  }
-  return bdi(formatMoney(100, ctx.currency, ctx.lang));
+  if (wordOf(ctx)) return esc(hundredPlain(ctx));
+  return bdi(isArabic(ctx.lang) ? `100 ${CURRENCIES[ctx.currency].symbol}` : hundredPlain(ctx));
 }
 
 /**
@@ -355,8 +362,8 @@ export function renderWaterfall(ctx, quarter, animate) {
   const readingKey = net.amount < 0 ? "wf.readingLoss" : "wf.reading";
   const reading = tHtml(readingKey, {
     hundred: hundredText(ctx),
-    net: isArabic(ctx.lang) && ctx.currency === "MAD"
-      ? `${bdi(formatNumber(netPer100, per100Decimals(netPer100)))}\u00a0${esc(t("wf.dirham"))}`
+    net: wordOf(ctx)
+      ? `${bdi(formatNumber(netPer100, per100Decimals(netPer100)))}\u00a0${esc(wordOf(ctx))}`
       : bdi(formatMoney(netPer100, ctx.currency, ctx.lang, { decimals: per100Decimals(netPer100) })),
     line: esc(t(`field.${biggest.line}`)),
     pct: pct(biggest.share),

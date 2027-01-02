@@ -79,7 +79,7 @@ A free, open-source tool for online sellers (Moroccan cash-on-delivery sellers f
 |---|---|
 | المارج طبقة بطبقة، بالدرهم وبالنسبة | ماشي محاسب، وماشي استشارة ديال الضرائب |
 | مقارنة الأرباع بالنقط (أخضر = مزيان، حمر = خايب) | ما مربوطش مع Shopify ولا YouCan: كتدخل الأرقام بيدك |
-| الكاش فلو حدا الربح فالورق، ونسبة التحصيل | ما كيبدلش العملات (MAD، USD، EUR غير للعرض) |
+| الكاش فلو حدا الربح فالورق، ونسبة التحصيل | ما كيبدلش العملات (MAD، USD، EUR، SAR، AED، QAR، KWD، BHD، OMR غير للعرض) |
 | تشخيص بالدارجة، العربية الفصحى، الفرنسية ولا الإنجليزية، مع فين تقلب | ما كيسنكرونيزيش بين الأجهزة: خاصك تصدر وتستورد |
 | نسخة احتياطية JSON وملف Excel (كيتحل حتى فـ Google Sheets) | ما كيصلحش الأرقام الغالطين: النتيجة على قد الأرقام اللي دخلتي |
 | بلا حساب، بلا تسجيل، بلا إشهار، مجاني | ما كيعطيكش نصائح باش تخلص ضرائب قل |
@@ -348,7 +348,7 @@ It is built on three rules:
 |---|---|
 | Your margin layer by layer, in money and % | Replace an accountant or give tax advice |
 | Quarter comparison in points (green = better, red = worse) | Connect to Shopify or YouCan: you type the numbers |
-| Cash flow next to profit on paper, and the collection rate | Convert currencies (MAD, USD, EUR are display only) |
+| Cash flow next to profit on paper, and the collection rate | Convert currencies (MAD, USD, EUR, SAR, AED, QAR, KWD, BHD and OMR are display only) |
 | A diagnosis in Darija, Standard Arabic, French or English, with where to look | Sync between devices: you export and import |
 | JSON backup and an Excel file (also for Google Sheets) | Fix wrong numbers: the result is only as good as what you enter |
 | No account, no sign-up, no ads, free | Give tips to pay less tax |
@@ -598,7 +598,8 @@ month,revenue,productCost,ads,shipping,tools,expenses,tax,cashIn,cashOut,orders,
   unknown columns are ignored.
 - An empty cell means "not entered" (different from `0`).
 - `;` works as a separator too (Excel in French locales). Numbers may use spaces or `,` as
-  thousands separators, `.` or `,` as the decimal mark, and may carry `MAD`, `DH`, `$` or `€`.
+  thousands separators, `.` or `,` as the decimal mark, and may carry a currency: `DH`, `$`, `€`,
+  a code such as `SAR`, or its Arabic name or short form (`ريال`, `ر.س`).
   Arabic digits are read too. A badly grouped number (`1,23.5`) is rejected.
   Negative numbers are rejected (in CSV and in JSON imports).
 

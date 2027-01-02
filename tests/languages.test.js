@@ -3,7 +3,7 @@ import { test, describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { STRINGS, LANGUAGES, setLang, getLang, isArabic, t, tHtml, monthLabel, quarterLabel } from "../src/i18n.js";
-import { LANGS, normalizeState } from "../src/storage.js";
+import { LANGS, CURRENCY_CODES, normalizeState } from "../src/storage.js";
 import { formatMoney, formatNumber, formatPct, formatDelta, formatGrowth, formatPts } from "../src/format.js";
 import { bdi, renderResult, renderDiagnosis, renderWaterfall, renderQuarters, renderCash } from "../src/ui/report.js";
 import { buildGrid, parseCell, displayValue, rawValue } from "../src/ui/grid.js";
@@ -11,7 +11,8 @@ import { buildQuickForm, buildMonthForm, buildMonthPicker, renderMonthLive } fro
 import { reportQuarters, emptyMonth } from "../src/calc.js";
 import { sampleMonths } from "../src/sample.js";
 
-const ARABIC_ONLY = ["wf.hundredMAD", "wf.dirham"]; // "100 درهم": the other languages use the symbol
+/** Arabic sentences that name an amount ("100 درهم") where the other languages name none. */
+const ARABIC_AMOUNT = ["app.promise", "wf.subtitle"];
 const marks = (s) => [...String(s).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
 const NB = "\u00a0";
 afterEach(() => setLang("ar"));
@@ -30,14 +31,14 @@ test("the menu, the saved state and the strings know the same languages", () => 
 for (const lang of Object.keys(LANGUAGES)) {
   describe(lang, () => {
     const S = STRINGS[lang];
-    const keys = Object.keys(STRINGS.en).concat(isArabic(lang) ? ARABIC_ONLY : []).sort();
+    const keys = Object.keys(STRINGS.en).sort();
     test("same keys, nothing empty, 12 different months", () => {
       assert.deepEqual(Object.keys(S).sort(), keys);
       for (const k of keys) assert.ok(S[k].length > 0, k);
       assert.equal(new Set(S.months).size, 12);
     });
     test("same placeholders as Darija", () => {
-      for (const k of Object.keys(STRINGS.en)) if (k !== "months") assert.equal(marks(S[k]), marks(STRINGS.ar[k]), k);
+      for (const k of Object.keys(STRINGS.en)) if (k !== "months" && !ARABIC_AMOUNT.includes(k)) assert.equal(marks(S[k]), marks(STRINGS.ar[k]), k);
     });
     test("no stray spaces, no HTML, no Arabic-Indic digits", () => {
       for (const k of keys) {
@@ -48,13 +49,13 @@ for (const lang of Object.keys(LANGUAGES)) {
     });
     test("every screen renders without a hole", () => {
       setLang(lang);
-      for (const currency of ["MAD", "USD", "EUR"]) {
+      for (const currency of CURRENCY_CODES) {
         for (const months of [sampleMonths(), sampleMonths().slice(0, 1), sampleMonths().slice(0, 7), [{ ...emptyMonth("2026-01"), revenue: 100, ads: 900 }]]) {
           const ctx = { lang, currency, months, quarters: reportQuarters(months) };
           const form = { month: months[0], currency, invalid: new Map(), codOpen: true, prevId: "2025-12" };
           const html = [renderResult(ctx, 3), renderDiagnosis(ctx).title, renderDiagnosis(ctx).html, renderWaterfall(ctx, ctx.quarters[0], false),
             renderQuarters(ctx), renderCash(ctx), renderMonthLive(ctx, months[0]), buildMonthForm(form), buildMonthPicker(months, months[0].id),
-            buildGrid({ months, groups: { pnl: true, cash: true, funnel: true }, invalid: new Map() }),
+            buildGrid({ months, currency, groups: { pnl: true, cash: true, funnel: true }, invalid: new Map() }),
             buildQuickForm({ currency, monthId: "2026-01", monthIds: ["2026-01"], values: {}, example: months[0] })].join("");
           assert.doesNotMatch(html, /undefined|NaN|\[object|\{\w+\}|>(?:[a-z]+\.)+[a-zA-Z]+</);
         }

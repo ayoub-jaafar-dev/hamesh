@@ -3,8 +3,8 @@
 // structural changes (months added/removed/renamed, language, import). Typing never rebuilds it.
 
 import { FIELDS } from "../calc.js";
-import { formatNumber, decimalMark } from "../format.js";
-import { coerceNumber, westernDigits } from "../storage.js";
+import { CURRENCIES, formatNumber, decimalMark } from "../format.js";
+import { coerceNumber, westernDigits, stripUnit, UNITS } from "../storage.js";
 import { t, esc, monthLabel } from "../i18n.js";
 
 export const GROUPS = Object.freeze([
@@ -24,22 +24,24 @@ const COUNT_FIELDS = new Set(FIELDS.filter((f) => f.group === "funnel").map((f) 
  * Read a typed number. Same rules as CSV import: "12,5" → 12.5, "12,000" / "12 000" → 12000.
  * @param {string} text
  * @param {string} [field] field key; order counts must be whole numbers
+ * @param {string} [currency] how many decimals are kept: 3 for KWD, BHD and OMR, else 2
  * @returns {{ value: number|null } | { error: "invalid"|"tooBig"|"whole" }} value null = empty.
  *   The error is the end of an "input.*" message key.
  */
-export function readCell(text, field) {
+export function readCell(text, field, currency = "MAD") {
   const s = westernDigits(String(text ?? "")).trim();
   if (s === "") return { value: null };
   const n = /^[\d\s.,]+$/.test(s) ? coerceNumber(s) : undefined;
   if (typeof n !== "number") return { error: "invalid" };
   if (n > MAX_VALUE) return { error: "tooBig" };
   if (COUNT_FIELDS.has(field) && !Number.isInteger(n)) return { error: "whole" };
-  return { value: Math.round(n * 100) / 100 }; // cents, as displayed
+  const unit = 10 ** CURRENCIES[currency].decimals;
+  return { value: Math.round(n * unit) / unit }; // cents or fils, as displayed
 }
 
 /** @returns {number|null|undefined} null = empty, undefined = invalid */
-export function parseCell(text, field) {
-  return readCell(text, field).value;
+export function parseCell(text, field, currency) {
+  return readCell(text, field, currency).value;
 }
 
 /**
@@ -58,9 +60,30 @@ export function cleanTyped(text) {
   return { text: clean, dropped: kept !== western || marks(clean) < marks(kept) };
 }
 
-/** Pasted text: only the currency around a number is removed; the rest is kept so it can be flagged. */
+/**
+ * A currency typed letter by letter: its letters never get in the box, but the dot of "ر.س" does,
+ * and "12.5" becomes "12.5.". This tells when the currency is complete, so that dot can go.
+ * Given the keys so far and the new one:
+ * @returns {{ keys: string, whole: boolean }} keys: still the start of a currency, or "";
+ *   whole: a currency is complete, so nothing was refused after all
+ */
+export function typedUnit(keys, key) {
+  const all = (keys + key).trim().toLowerCase();
+  for (const k of [all, key.toLowerCase()]) {
+    if (!/^[^\d.,\s]/.test(k)) continue;
+    const whole = UNITS.some((u) => k === u || (u.includes(".") && k === `${u}.`));
+    if (whole || UNITS.some((u) => u.startsWith(k))) return { keys: k, whole };
+  }
+  return { keys: "", whole: false };
+}
+
+/**
+ * Pasted text: only the currency around a number is removed; the rest is kept so it can be flagged.
+ * The second step is older than the list in format.js and kept as it was: it also removes DH, $ and €
+ * inside the text.
+ */
 export function cleanPasted(text) {
-  return westernDigits(text).replace(/MAD|DHS?|درهم|[$€]/gi, "").trim();
+  return stripUnit(westernDigits(text)).replace(/MAD|DHS?|درهم|[$€]/gi, "").trim();
 }
 
 const decimalsOf = (v) => (String(v).split(".")[1] || "").length;
@@ -74,19 +97,19 @@ export function rawValue(v) {
   return decimalsOf(v) <= 2 ? String(v).replace(".", decimalMark()) : String(v);
 }
 
-/** Value shown when the cell is not focused (grouped, no currency). */
-export function displayValue(v) {
+/** Value shown when the cell is not focused (grouped, no currency sign; the currency sets the decimals). */
+export function displayValue(v, currency = "MAD") {
   if (typeof v !== "number" || !Number.isFinite(v)) return "";
-  return formatNumber(v, Math.min(decimalsOf(v), 2));
+  return formatNumber(v, Math.min(decimalsOf(v), CURRENCIES[currency].decimals));
 }
 
 export const cellId = (monthId, field) => `cell-${monthId}-${field}`;
 
 /**
- * @param {{ months: object[], groups: Record<string, boolean>, invalid: Map<string,string> }} model
+ * @param {{ months: object[], currency?: string, groups: Record<string, boolean>, invalid: Map<string,string> }} model
  */
 export function buildGrid(model) {
-  const { months, groups, invalid } = model;
+  const { months, currency, groups, invalid } = model;
   const span = months.length + 2;
 
   const cols = `<colgroup><col class="c-label">${months.map(() => '<col class="c-month">').join("")}<col class="c-add"></colgroup>`;
@@ -120,7 +143,7 @@ export function buildGrid(model) {
           .map((m) => {
             const id = cellId(m.id, f.key);
             const bad = invalid.get(id);
-            const value = bad !== undefined ? bad : displayValue(m[f.key]);
+            const value = bad !== undefined ? bad : displayValue(m[f.key], currency);
             const label = t("numbers.cellLabel", { field: name, month: monthLabel(m.id) });
             return `<td><input class="cell" id="${id}" type="text" inputmode="${g.id === "funnel" ? "numeric" : "decimal"}" autocomplete="off" spellcheck="false"
               placeholder="—" value="${esc(value)}" data-month="${m.id}" data-field="${f.key}"
@@ -138,7 +161,7 @@ export function buildGrid(model) {
     return `${headRow}<tbody id="grp-${g.id}"${open ? "" : " hidden"}>${rows}</tbody>`;
   }).join("");
 
-  return `<div class="grid-scroll" id="grid-scroll" tabindex="0" role="region" aria-labelledby="numbers-title">
+  return `<div class="grid-scroll${CURRENCIES[currency ?? "MAD"].decimals > 2 ? " has-fils" : ""}" id="grid-scroll" tabindex="0" role="region" aria-labelledby="numbers-title">
     <table class="grid" style="inline-size:calc(var(--label-col) + ${months.length} * var(--month-col) + var(--add-col, 120px))"><caption class="visually-hidden">${esc(t("numbers.title"))}</caption>${cols}${head}${bodies}</table>
   </div>`;
 }

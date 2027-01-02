@@ -82,7 +82,7 @@ test("the light page colour app.js checks for is the one in styles.css", () => {
 test("the headline written in index.html is the Darija string", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(html.includes(`data-i18n="empty.title">${STRINGS.ar["empty.title"]}<`));
-  assert.ok(html.includes(`data-i18n="empty.intro">${STRINGS.ar["empty.intro"].replace("{hundred}", STRINGS.ar["wf.hundredMAD"])}<`));
+  assert.ok(html.includes(`data-i18n="empty.intro">${STRINGS.ar["empty.intro"].replace("{hundred}", "100 درهم")}<`));
 });
 
 test("with too few months: progress, and a tip about the biggest cost", () => {

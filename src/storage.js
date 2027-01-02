@@ -15,7 +15,8 @@
 // Separator: ";" if the header line contains ";" , otherwise ",". Cells may be "quoted"
 // (RFC 4180 style, "" = literal quote). An empty cell (after trimming) → null.
 // A number cell may contain spaces (incl. no-break spaces) as thousands separators, and an
-// optional currency word/symbol (MAD, DH, $, €) which are stripped. Then:
+// optional currency before or after it (any way of writing one in CURRENCIES, format.js: "MAD",
+// "DH", "$", "SAR", "ريال", "ر.س"…) which is stripped. Then:
 //   - both "." and "," present → the LAST of them is the decimal mark, the other is grouping
 //        "12,000.50" → 12000.5     "12.000,50" → 12000.5     "1,23.5" → rejected
 //   - only ","  → grouping if every "," is followed by exactly 3 digits ("12,000", "1,234,567")
@@ -28,11 +29,12 @@
 // ----------------------------------------------------------------------------------------
 
 import { FIELD_KEYS, isMonthId, emptyMonth, sortMonths } from "./calc.js";
+import { CURRENCIES } from "./format.js";
 
 export const STORAGE_KEY = "hamesh:v1";
 /** "ar" is Darija (the first language of the app, kept as is in saved data), "arb" Standard Arabic. */
 export const LANGS = Object.freeze(["ar", "arb", "fr", "en"]);
-export const CURRENCY_CODES = Object.freeze(["MAD", "USD", "EUR"]);
+export const CURRENCY_CODES = Object.freeze(Object.keys(CURRENCIES));
 
 export class ImportError extends Error {
   /** @param {string} code @param {object} [details] */
@@ -69,7 +71,7 @@ export function preview(v) {
   return s.length > PREVIEW_MAX ? `${s.slice(0, PREVIEW_MAX)}…` : s;
 }
 
-/** @returns {{ version: 1, lang: "ar"|"arb"|"fr"|"en", currency: "MAD"|"USD"|"EUR", months: import("./calc.js").Month[] }} */
+/** @returns {{ version: 1, lang: "ar"|"arb"|"fr"|"en", currency: string, months: import("./calc.js").Month[] }} */
 export function defaultState() {
   return { version: 1, lang: "ar", currency: "MAD", months: [] };
 }
@@ -108,6 +110,19 @@ export function westernDigits(text) {
     .replace(/[\u066c\u060c]/g, ",");
 }
 
+/** Every way a currency may be written next to a number, in lower case. */
+export const UNITS = Object.freeze([...new Set(Object.entries(CURRENCIES)
+  .flatMap(([code, c]) => [code, c.symbol, c.word, ...(c.also ?? [])]).map((u) => u.toLowerCase()))]);
+// "ر.س" is also written "ر.س.": that last dot belongs to it, not to the number.
+const ANY_UNIT = UNITS.map((u) => u.replace(/[.$]/g, "\\$&") + (u.includes(".") ? "\\.?" : "")).join("|");
+const UNIT_BEFORE = new RegExp(`^(?:${ANY_UNIT})`, "i");
+const UNIT_AFTER = new RegExp(`(?:${ANY_UNIT})$`, "i");
+
+/** Remove the currency before and after a number, and the invisible direction marks Excel adds in Arabic. */
+export function stripUnit(text) {
+  return text.replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, "").trim().replace(UNIT_BEFORE, "").replace(UNIT_AFTER, "").trim();
+}
+
 /**
  * Parse a localized number string per the CSV number rule above.
  * @returns {number|null|undefined} null for empty, undefined for unparseable. May be negative.
@@ -115,7 +130,7 @@ export function westernDigits(text) {
 export function parseNumber(text) {
   if (typeof text === "number") return Number.isFinite(text) ? text : undefined;
   if (typeof text !== "string") return undefined;
-  let s = westernDigits(text).replace(/[\s\u00a0\u202f\u2009]/g, "").replace(/^(MAD|DH|\$|€)|(MAD|DH|\$|€)$/gi, "");
+  let s = stripUnit(westernDigits(text).replace(/[\s\u00a0\u202f\u2009]/g, ""));
   if (s === "") return null;
   let negative = false;
   if (/^[-\u2212]/.test(s)) {
@@ -204,20 +219,61 @@ export function normalizeState(raw, strict = false) {
   };
 }
 
+/** The saved text as it is, or null when there is none or it cannot be read. Never throws. */
+export function readText(storage = getStorage()) {
+  try {
+    return storage?.getItem(STORAGE_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Saved text → state, or null when it does not hold one. Never throws. */
+export function parseState(text) {
+  try {
+    const raw = JSON.parse(text);
+    return Array.isArray(raw?.months ?? raw) ? normalizeState(raw, false) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Load state from localStorage. Never throws: missing, corrupt or unavailable → default state.
  * Corrupt individual months are dropped, bad values become null.
  * @param {Storage|null} [storage]  injectable for tests
  */
 export function load(storage = getStorage()) {
-  if (!storage) return defaultState();
-  try {
-    const text = storage.getItem(STORAGE_KEY);
-    if (!text) return defaultState();
-    return normalizeState(JSON.parse(text), false);
-  } catch {
-    return defaultState();
+  return parseState(readText(storage)) ?? defaultState();
+}
+
+/**
+ * Two tabs changed the same saved state: keep both changes. What this tab changed since "base"
+ * (the copy both started from) wins; everything else is the other tab's. A month deleted in one
+ * tab stays when the other one changed it meanwhile: a month too many can be seen and deleted
+ * again, lost numbers cannot.
+ * @returns a new state that shares no month object with the three given
+ */
+export function mergeStates(base, mine, theirs) {
+  const pick = (b, m, t) => (m === b ? t : m);
+  const [inBase, inMine, inTheirs] = [base, mine, theirs].map((s) => new Map(s.months.map((m) => [m.id, m])));
+  const months = [];
+  for (const id of new Set([...inMine.keys(), ...inTheirs.keys()])) {
+    const b = inBase.get(id);
+    const m = inMine.get(id);
+    const t = inTheirs.get(id);
+    const only = m && t ? null : m ?? t;
+    if (only && b && FIELD_KEYS.every((k) => only[k] === b[k])) continue; // deleted in the other copy
+    const out = emptyMonth(id);
+    for (const k of FIELD_KEYS) out[k] = only ? only[k] : pick(b ? b[k] : null, m[k], t[k]);
+    months.push(out);
   }
+  return {
+    version: 1,
+    lang: pick(base.lang, mine.lang, theirs.lang),
+    currency: pick(base.currency, mine.currency, theirs.currency),
+    months: sortMonths(months),
+  };
 }
 
 /** Save state. Returns true on success, false if storage is unavailable or full. Never throws. */
