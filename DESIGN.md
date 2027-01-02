@@ -569,7 +569,7 @@ Months ar: يناير، فبراير، مارس، أبريل، ماي، يوني
 | diag.seeWaterfall | شوف فالواترفول | See in waterfall |
 | diag.seeTable | شوف فالجدول | See in table |
 | wf.title | المارج طبقة بطبقة | Margin, layer by layer |
-| wf.subtitle | منين كيمشي كل درهم من الشيفر دافير. | Where each unit of revenue goes. |
+| wf.subtitle | فين كيمشي كل درهم من الشيفر دافير. | Where each unit of revenue goes. |
 | wf.period | الربع | Quarter |
 | q.title | مقارنة الأرباع | Quarter comparison |
 | q.subtitle | كل 3 شهور، گلس وشوف شمن طبقة اللي تنقصات. | Every 3 months, sit down and check which layer shrank. |

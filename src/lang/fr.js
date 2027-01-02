@@ -30,6 +30,8 @@ export default {
   "input.digits": "Chiffres uniquement, comme 1200 ou 12,5.",
   "input.tooBig": "Ce nombre est trop grand. Le maximum est {max}.",
   "input.whole": "Saisissez un nombre entier, comme 120.",
+  "ask.question": "Lu comme {read}. Vouliez-vous dire {other}\u00a0?",
+  "ask.yes": "Oui, {other}",
   "quick.example": "Exemple",
   "quick.yours": "Vos chiffres",
   "quick.addCosts": "Ajoutez vos dépenses pour voir ce qu’il vous reste vraiment.",

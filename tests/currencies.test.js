@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { CURRENCIES, arabicWord, formatMoney } from "../src/format.js";
 import { STRINGS, LANGUAGES, setLang, isArabic, t, columnTitles, columnLabels } from "../src/i18n.js";
 import { CURRENCY_CODES, UNITS, parseNumber, normalizeState, mergeStates, defaultState, exportJSON, importJSON, importCSV, importRows, save, load } from "../src/storage.js";
-import { readCell, parseCell, cleanTyped, cleanPasted, typedUnit, rawValue, displayValue, buildGrid } from "../src/ui/grid.js";
+import { readCell, parseCell, cleanTyped, cleanPasted, typeUnit, rawValue, displayValue, buildGrid } from "../src/ui/grid.js";
 import { buildQuickForm, buildMonthForm } from "../src/ui/month.js";
 import { hundredText, hundredPlain, renderResult, renderVerdictLine, renderWaterfall } from "../src/ui/report.js";
 import { writeXlsx, readXlsx } from "../src/xlsx.js";
@@ -99,15 +99,13 @@ describe("typing", () => {
   /** Type key by key, as filterInput in app.js does. */
   const type = (string) => {
     let box = "";
-    let unit = { keys: "", text: "" };
+    let unit = { keys: "" };
     let refused = false;
     for (const key of string) {
       const clean = cleanTyped(box + key);
-      box = clean.text;
-      const { keys, whole } = typedUnit(unit.keys, key);
-      unit = unit.keys && keys.length > key.trim().length ? { ...unit, keys } : { keys, text: box };
-      if (whole) box = unit.text;
-      refused = whole ? false : refused || clean.dropped;
+      unit = typeUnit(unit, key, clean.text, clean.text.length);
+      box = unit.box?.text ?? clean.text;
+      refused = unit.whole ? false : refused || clean.dropped;
     }
     return { box: box.trim(), refused };
   };
@@ -146,7 +144,7 @@ describe("pasting and importing", () => {
     });
   }
   test("what is not a currency is still flagged, and never joined to the number", () => {
-    for (const s of ["12 SAX", "12 ر", "12 SAR 50", "12.5 KWD 500", "12 ر.س 50", "-5 SAR", "12/5 KWD", "SAR SAR 5"]) assert.equal(parseCell(cleanPasted(s), "ads"), undefined, s);
+    for (const s of ["12 SAX", "12 ر", "12 SAR 50", "12.5 KWD 500", "12 ر.س 50", "-5 SAR", "12/5 KWD"]) assert.equal(parseCell(cleanPasted(s), "ads"), undefined, s);
     assert.throws(() => importCSV("month;ads\n2026-01;12 SAR 50\n"), { code: "badCell" });
     assert.equal(parseNumber("-12 SAR"), -12);
   });

@@ -432,6 +432,10 @@ body:not([data-view]) .view:not([data-view="result"]) { display: none; }
 .q-month { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .field-err { color: var(--negative); font-size: var(--fs-sm); font-weight: var(--fw-medium); line-height: 1.5; margin-block-start: 6px; }
 .field-err:empty { display: none; }
+/* "Read as 12. Did you mean 12,000?" under its box, with one button. */
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-block-start: 6px; font-size: var(--fs-sm); line-height: 1.5; }
+.ask-yes { min-block-size: 44px; padding: 4px 14px; border: 1px solid var(--border-strong); border-radius: var(--r-input); background: var(--surface); font-size: inherit; font-weight: var(--fw-medium); }
+.ask-yes:hover { background: var(--surface-2); }
 .start-alt { font-size: var(--fs-sm); color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
 .start-alt .link-btn { color: var(--text); }
 .start-side .sheet { margin-block-end: var(--sp-3); }
@@ -447,6 +451,7 @@ body:not([data-view]) .view:not([data-view="result"]) { display: none; }
   .q-row:not(.q-month) label { align-self: end; }
   .q-row .q-help { align-self: start; }
   .q-row .field-err { grid-column: 1 / -1; text-align: end; }
+  .q-row .ask { grid-column: 1 / -1; justify-content: flex-end; margin: 8px 0 0; }
   .q-month .select { inline-size: 180px; }
   .start-side { position: sticky; inset-block-start: calc(var(--header-h) + 16px); align-self: start; }
 }
@@ -705,7 +710,7 @@ body:not([data-view]) .view:not([data-view="result"]) { display: none; }
 .fgroup { margin-block-start: var(--sp-5); }
 .fgroup h4, .fgroup summary { font-size: var(--fs-md); font-weight: var(--fw-bold); padding-block: 8px; min-block-size: 44px; }
 .field { display: grid; gap: 6px var(--sp-5); padding-block: 14px; border-block-start: 1px solid var(--border); }
-@media (min-width: 600px) { .field { grid-template-columns: minmax(0, 1fr) 190px; align-items: center; } .field .field-err { grid-column: 1 / -1; text-align: end; margin: 0; } }
+@media (min-width: 600px) { .field { grid-template-columns: minmax(0, 1fr) 190px; align-items: center; } .field .field-err { grid-column: 1 / -1; text-align: end; margin: 0; } .field .ask { grid-column: 1 / -1; justify-content: flex-end; margin: 0; } }
 
 .month-next { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-block-start: var(--sp-5); padding-block-start: var(--sp-5); border-block-start: 1px solid var(--border); }
 
@@ -714,6 +719,7 @@ body:not([data-view]) .view:not([data-view="result"]) { display: none; }
   inline-size: fit-content;
   max-inline-size: 100%;
   overflow-x: auto;
+  scroll-padding-inline-start: var(--label-col); /* Tab never stops under the sticky names */
   overscroll-behavior-x: contain;
   background: var(--surface);
   border-radius: var(--r-sheet);
@@ -859,6 +865,9 @@ body:not([data-view]) .view:not([data-view="result"]) { display: none; }
 .cell:focus { outline: 2px solid var(--focus); outline-offset: -2px; background: var(--surface); }
 .cell[aria-invalid="true"] { border: 2px solid var(--negative); background: var(--negative-bg); }
 .grid td { background: var(--surface); }
+.grid tr:has(.ask) > * { vertical-align: top; }
+.grid .ask { display: grid; margin: 0; padding: 6px var(--sp-2) 8px; font-size: var(--fs-xs); line-height: 1.4; }
+.grid .ask-yes { padding-inline: 4px; }
 
 
 .swipe-hint, .save-status { font-size: var(--fs-xs); color: var(--muted); margin-block-start: var(--sp-2); }
@@ -974,7 +983,7 @@ body:not([data-view]) .view:not([data-view="result"]) { display: none; }
   body { background: #FFFFFF; color: #000000; font-size: 10.5pt; overflow: visible; }
   .toast-region, .dialog, .help-btn, .help-pop,
   .files, .numbers-actions, .start, .demo-bar, .seg, .chev, .month-pills, .swipe-hint, .skip-link, .month-tools, .add-th, .add-td,
-  .grid-error, .save-status, .link-btn, .title-control, .print-hide, button.group-btn .chev { display: none !important; }
+  .grid-error, .ask, .save-status, .link-btn, .title-control, .print-hide, button.group-btn .chev { display: none !important; }
   .app-header { display: none; }
   .print-header { display: block; margin-block-end: 12pt; }
   .wf-print-period { display: block; font-weight: 700; margin-block-end: 6pt; }
